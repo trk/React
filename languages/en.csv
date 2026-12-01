@@ -1269,10 +1269,8 @@ False,False,,site/modules/React/src/I18n/TranslationCatalogService.php,f8320b26d
 "Comparison source","Comparison source",,site/modules/React/src/I18n/TranslationCatalogService.php,94ff166c1c3f24597b67cf5e339b2b7c
 "Target comparison field for {field}","Target comparison field for {field}",,site/modules/React/src/I18n/TranslationCatalogService.php,f391c1ba48fa653fac6bd1d2bc680774
 "Select field...","Select field...",,site/modules/React/src/I18n/TranslationCatalogService.php,206d69f16e029f04e10017088c1f3e4e
-field_key,field_key,,site/modules/React/src/I18n/TranslationCatalogService.php,2ab3df1bc63417f9749a9e739fe0e397
 "Search fields...","Search fields...",,site/modules/React/src/I18n/TranslationCatalogService.php,81b821146a1918c100c41797ed6e22df
 "No matching fields","No matching fields",,site/modules/React/src/I18n/TranslationCatalogService.php,ca832bfdaea5c89b8d1dc8e958fc5350
-0,0,,site/modules/React/src/I18n/TranslationCatalogService.php,cfcd208495d565ef66e7dff9f98764da
 IF,IF,,site/modules/React/src/I18n/TranslationCatalogService.php,de6ee2b5d856295add4d5e3631fbfb93
 AND,AND,,site/modules/React/src/I18n/TranslationCatalogService.php,558ffc8f5770d8e4f95f51d822685532
 OR,OR,,site/modules/React/src/I18n/TranslationCatalogService.php,1d00e7dce692e8dc3f6877f035e3a616
@@ -1286,7 +1284,6 @@ Visual,Visual,,site/modules/React/src/I18n/TranslationCatalogService.php,4557e77
 Expression,Expression,,site/modules/React/src/I18n/TranslationCatalogService.php,a1a6657be79cc0fc1e9b23b9e108f043
 "Condition editor mode","Condition editor mode",,site/modules/React/src/I18n/TranslationCatalogService.php,0a14ca3b97c0e6e57b6292b5588230a6
 "Condition expression","Condition expression",,site/modules/React/src/I18n/TranslationCatalogService.php,fd4b9601ef10414ee9a0b63070fcccfa
-"status=active, subtotal>=100; tier=vip|gold","status=active, subtotal>=100; tier=vip|gold",,site/modules/React/src/I18n/TranslationCatalogService.php,5a0820838a361ce79da1efba1cb1a2f6
 "Separate AND clauses with commas (,) and OR branches with semicolons (;).","Separate AND clauses with commas (,) and OR branches with semicolons (;).",,site/modules/React/src/I18n/TranslationCatalogService.php,8016810af006108ef576c67d1dad2422
 "Invalid condition expression syntax.","Invalid condition expression syntax.",,site/modules/React/src/I18n/TranslationCatalogService.php,400d6ce3aafd1d541a3383d5b9871cb3
 "Some advanced rules (such as NOT groups, ranges, or OR inside ALL) cannot be represented in flat expression syntax. Applying a new expression will overwrite them.","Some advanced rules (such as NOT groups, ranges, or OR inside ALL) cannot be represented in flat expression syntax. Applying a new expression will overwrite them.",,site/modules/React/src/I18n/TranslationCatalogService.php,fd5aed7d98b9801464c7fd9620cbd66b
@@ -1590,6 +1587,8 @@ Restore,Restore,,site/modules/React/src/Viewport/MarkupReactViewport.php,2bd339d
 Table,Table,,site/modules/React/src/Viewport/MarkupReactViewport.php,51c45b795d5d18a3e4e0c37e8b20a141
 Cards,Cards,,site/modules/React/src/Viewport/MarkupReactViewport.php,cd81f9f55969c822377f076017bb3484
 Status,Status,,site/modules/React/src/Viewport/MarkupReactViewport.php,ec53a8c4f07baed5d8825072c89799be
+Yes,Yes,,site/modules/React/src/Viewport/MarkupReactViewport.php,93cba07454f06a4a960172bbd6e2a435
+No,No,,site/modules/React/src/Viewport/MarkupReactViewport.php,bafd7322c6e97d25b6299b5d6fe8920b
 Title,Title,,site/modules/React/src/Viewport/MarkupReactViewport.php,b78a3223503896721cca1303f776159b
 "New Item","New Item",,site/modules/React/src/Viewport/MarkupReactViewport.php,0534f4f9b4506ce58165489e030886fb
 Records,Records,,site/modules/React/src/Workspace/CommandSearchRegistry.php,db231ec39f2ce4d5ad1de0abfc8970d9

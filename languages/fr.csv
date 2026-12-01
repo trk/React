@@ -426,7 +426,7 @@ Teal,Sarcelle,,site/modules/React/React.module.php,e20385a2b41df1743f787ebef1822
 "Admin Icon Picker Preview Size (px)","Taille d’aperçu du sélecteur d’icônes Admin (px)",,site/modules/React/React.module.php,9d920b0b473219ed4c53e831fac3688f
 "Preview icon size on Edit Template and Edit Field screens (16–64).","Taille de l'aperçu sur les écrans Modifier le modèle et Modifier le champ (16–64).",,site/modules/React/React.module.php,6230677443f310b60dfb59d7c228f10f
 "Tiptap Mini-Blocks Renderer","Moteur de rendu des mini-blocs Tiptap",,site/modules/React/TextformatterTiptapMiniBlocks.info.php,7c3faead0795ac6b3010fb3c157f2feb
-"Renders inline content blocks from the Tiptap rich text editor using templates in ./site/templates/tiptap/.","Affiche les blocs de contenu du Tiptap éditeur à l’aide des modèles de ./site/templates/tiptap/.",,site/modules/React/TextformatterTiptapMiniBlocks.info.php,41713bc7294132fb564cbd8708c8b016
+"Renders inline content blocks from the Tiptap rich text editor using templates in ./site/templates/tiptap/.","Affiche les blocs de contenu de l’éditeur Tiptap à l’aide des modèles de ./site/templates/tiptap/.",,site/modules/React/TextformatterTiptapMiniBlocks.info.php,41713bc7294132fb564cbd8708c8b016
 Yes,Oui,,site/modules/React/src/Data/ReactRecord.php,93cba07454f06a4a960172bbd6e2a435
 No,Non,,site/modules/React/src/Data/ReactRecord.php,bafd7322c6e97d25b6299b5d6fe8920b
 Submit,Envoyer,,site/modules/React/src/Form/FormSchemaSerializer.php,a4d3b161ce1309df1c4e25df28694b7b
@@ -985,7 +985,7 @@ Reference,Référence,,site/modules/React/src/I18n/TranslationCatalogService.php
 Unlink,Dissocier,,site/modules/React/src/I18n/TranslationCatalogService.php,c1a39b6a60f8b2f87e23d60ab649d994
 "Unlink {label}","Délier {label}",,site/modules/React/src/I18n/TranslationCatalogService.php,400c37fc5635f0ed1793e997cdb2ba1c
 "Create New","Créer un nouveau",,site/modules/React/src/I18n/TranslationCatalogService.php,49e5878c7a1901b0a9baae9e0c774150
-"Save this record first before adding or linking related records.","Enregistrez d'\''abord cet enregistrement avant d'\''ajouter ou de lier des enregistrements associés.",,site/modules/React/src/I18n/TranslationCatalogService.php,7de375c1279a973f2dfe2251f9604e97
+"Save this record first before adding or linking related records.","Enregistrez d'abord cet enregistrement avant d'ajouter ou de lier des enregistrements associés.",,site/modules/React/src/I18n/TranslationCatalogService.php,7de375c1279a973f2dfe2251f9604e97
 "Filter incoming {resource}...","Filtrer les {resource} entrants...",,site/modules/React/src/I18n/TranslationCatalogService.php,db2c76a51a34ee96bf6853bf4d95f46d
 "Loading related records...","Chargement des enregistrements associés...",,site/modules/React/src/I18n/TranslationCatalogService.php,14314cc1a5e1d1ee5d1193578efe371c
 "Link Existing {resource}","Lier {resource} existant",,site/modules/React/src/I18n/TranslationCatalogService.php,c0913559c587ec8812933b48c8b7817c
@@ -1269,10 +1269,8 @@ False,Faux,,site/modules/React/src/I18n/TranslationCatalogService.php,f8320b26d3
 "Comparison source","Source de comparaison",,site/modules/React/src/I18n/TranslationCatalogService.php,94ff166c1c3f24597b67cf5e339b2b7c
 "Target comparison field for {field}","Champ de comparaison cible pour {field}",,site/modules/React/src/I18n/TranslationCatalogService.php,f391c1ba48fa653fac6bd1d2bc680774
 "Select field...","Sélectionner un champ...",,site/modules/React/src/I18n/TranslationCatalogService.php,206d69f16e029f04e10017088c1f3e4e
-field_key,cle_champ,,site/modules/React/src/I18n/TranslationCatalogService.php,2ab3df1bc63417f9749a9e739fe0e397
 "Search fields...","Rechercher des champs...",,site/modules/React/src/I18n/TranslationCatalogService.php,81b821146a1918c100c41797ed6e22df
 "No matching fields","Aucun champ correspondant",,site/modules/React/src/I18n/TranslationCatalogService.php,ca832bfdaea5c89b8d1dc8e958fc5350
-0,0,,site/modules/React/src/I18n/TranslationCatalogService.php,cfcd208495d565ef66e7dff9f98764da
 IF,SI,,site/modules/React/src/I18n/TranslationCatalogService.php,de6ee2b5d856295add4d5e3631fbfb93
 AND,ET,,site/modules/React/src/I18n/TranslationCatalogService.php,558ffc8f5770d8e4f95f51d822685532
 OR,OU,,site/modules/React/src/I18n/TranslationCatalogService.php,1d00e7dce692e8dc3f6877f035e3a616
@@ -1286,7 +1284,6 @@ Visual,Visuel,,site/modules/React/src/I18n/TranslationCatalogService.php,4557e77
 Expression,Expression,,site/modules/React/src/I18n/TranslationCatalogService.php,a1a6657be79cc0fc1e9b23b9e108f043
 "Condition editor mode","Mode de l’éditeur de condition",,site/modules/React/src/I18n/TranslationCatalogService.php,0a14ca3b97c0e6e57b6292b5588230a6
 "Condition expression","Expression de condition",,site/modules/React/src/I18n/TranslationCatalogService.php,fd4b9601ef10414ee9a0b63070fcccfa
-"status=active, subtotal>=100; tier=vip|gold","statut=actif, total>=100; niveau=vip|or",,site/modules/React/src/I18n/TranslationCatalogService.php,5a0820838a361ce79da1efba1cb1a2f6
 "Separate AND clauses with commas (,) and OR branches with semicolons (;).","Séparez les clauses ET par des virgules (,) et les branches OU par des points-virgules (;).",,site/modules/React/src/I18n/TranslationCatalogService.php,8016810af006108ef576c67d1dad2422
 "Invalid condition expression syntax.","Syntaxe d’expression de condition invalide.",,site/modules/React/src/I18n/TranslationCatalogService.php,400d6ce3aafd1d541a3383d5b9871cb3
 "Some advanced rules (such as NOT groups, ranges, or OR inside ALL) cannot be represented in flat expression syntax. Applying a new expression will overwrite them.","Certaines règles avancées (comme les groupes NON, les plages ou OU dans TOUS) ne peuvent pas être représentées en syntaxe plate. L’application d’une nouvelle expression les écrasera.",,site/modules/React/src/I18n/TranslationCatalogService.php,fd5aed7d98b9801464c7fd9620cbd66b
@@ -1590,6 +1587,8 @@ Restore,Restaurer,,site/modules/React/src/Viewport/MarkupReactViewport.php,2bd33
 Table,Tableau,,site/modules/React/src/Viewport/MarkupReactViewport.php,51c45b795d5d18a3e4e0c37e8b20a141
 Cards,Cartes,,site/modules/React/src/Viewport/MarkupReactViewport.php,cd81f9f55969c822377f076017bb3484
 Status,Statut,,site/modules/React/src/Viewport/MarkupReactViewport.php,ec53a8c4f07baed5d8825072c89799be
+Yes,Oui,,site/modules/React/src/Viewport/MarkupReactViewport.php,93cba07454f06a4a960172bbd6e2a435
+No,Non,,site/modules/React/src/Viewport/MarkupReactViewport.php,bafd7322c6e97d25b6299b5d6fe8920b
 Title,Titre,,site/modules/React/src/Viewport/MarkupReactViewport.php,b78a3223503896721cca1303f776159b
 "New Item","Nouvel élément",,site/modules/React/src/Viewport/MarkupReactViewport.php,0534f4f9b4506ce58165489e030886fb
 Records,Enregistrements,,site/modules/React/src/Workspace/CommandSearchRegistry.php,db231ec39f2ce4d5ad1de0abfc8970d9
@@ -1599,7 +1598,7 @@ Pages,Pages,,site/modules/React/src/Workspace/CommandSearchRegistry.php,453aceb0
 Sidebar,"Barre latérale",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,219ff7705d67d0c798779951dcf82e95
 "Collapsible left navigation sidebar with module switcher and account footer.","Barre latérale gauche rétractable avec sélecteur de module et pied de compte.",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,5af5cba992901f1b822ddcdcfec60788
 Workspace,"Espace de travail",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,03a21915504df93cf5dba0636080f62e
-"Access your registered workspaces, widgets, and administrative tools from one unified dashboard.","Accédez à vos espaces de travail enregistrés, widgets et outils d'\''administration depuis un tableau de bord unifié.",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,b30ee6c7992496dcfa7be0cbe5ea3741
+"Access your registered workspaces, widgets, and administrative tools from one unified dashboard.","Accédez à vos espaces de travail enregistrés, widgets et outils d'administration depuis un tableau de bord unifié.",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,b30ee6c7992496dcfa7be0cbe5ea3741
 "UI Showcase","Vitrine UI",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,6670953443b48f1a034c35c795d1189f
 "UI Showcase is available only to superusers when debug mode is active.","La vitrine UI est accessible uniquement aux superutilisateurs lorsque le mode débogage est actif.",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,42ba6141cb9b8fc389d92a8b5317db7e
 "Inspect form controls, media, links, relations, and UI primitives across responsive viewports.","Inspectez les contrôles de formulaire, les médias, les liens, les relations et les composants d’interface sur différentes résolutions.",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,4801ef02cbf3116c58695a238469e027

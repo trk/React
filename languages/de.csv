@@ -535,7 +535,7 @@ Preview,Vorschau,,site/modules/React/src/Form/ReactControlRegistry.php,31fde7b05
 "Optional JSON array of {key, label, type, group, options} definitions for available condition source/target fields.","Optionales JSON-Array mit {key, label, type, group, options}-Definitionen für verfügbare Quell-/Zielfelder.",,site/modules/React/src/Form/ReactControlRegistry.php,8ea9ca4adf19d77bb6602b46cac69370
 "Allow Field-to-Field Comparison","Feld-zu-Feld-Vergleich zulassen",,site/modules/React/src/Form/ReactControlRegistry.php,53789cda5cfb2398f2569e0456b42e73
 "Allow rules to compare a source field against another field in the list.","Ermöglicht Regeln, ein Quellfeld mit einem anderen Feld in der Liste zu vergleichen.",,site/modules/React/src/Form/ReactControlRegistry.php,b0f43f732b18c5d8876c049705a52afc
-"Allow Group Negation (NOT)","Gruppennegation (NOT) zulassen",,site/modules/React/src/Form/ReactControlRegistry.php,757b6d5f7893f9902513fadb4d5f6329
+"Allow Group Negation (NOT)","Gruppennegation (NICHT) zulassen",,site/modules/React/src/Form/ReactControlRegistry.php,757b6d5f7893f9902513fadb4d5f6329
 "Show Live Rule Summary","Live-Regelzusammenfassung anzeigen",,site/modules/React/src/Form/ReactControlRegistry.php,ed333cdc617d3b07874ea1b5069405b6
 "Builder Layout",Builder-Layout,,site/modules/React/src/Form/ReactControlRegistry.php,78c671e18400be51e3b696f5a1d7537c
 "Auto (Container Responsive)","Auto (Container-responsiv)",,site/modules/React/src/Form/ReactControlRegistry.php,d7da170111ee4e0415e9d3726a57bcb3
@@ -1269,10 +1269,8 @@ False,Falsch,,site/modules/React/src/I18n/TranslationCatalogService.php,f8320b26
 "Comparison source",Vergleichsquelle,,site/modules/React/src/I18n/TranslationCatalogService.php,94ff166c1c3f24597b67cf5e339b2b7c
 "Target comparison field for {field}","Zielvergleichsfeld für {field}",,site/modules/React/src/I18n/TranslationCatalogService.php,f391c1ba48fa653fac6bd1d2bc680774
 "Select field...","Feld auswählen...",,site/modules/React/src/I18n/TranslationCatalogService.php,206d69f16e029f04e10017088c1f3e4e
-field_key,feld_schluessel,,site/modules/React/src/I18n/TranslationCatalogService.php,2ab3df1bc63417f9749a9e739fe0e397
 "Search fields...","Felder durchsuchen...",,site/modules/React/src/I18n/TranslationCatalogService.php,81b821146a1918c100c41797ed6e22df
 "No matching fields","Keine passenden Felder",,site/modules/React/src/I18n/TranslationCatalogService.php,ca832bfdaea5c89b8d1dc8e958fc5350
-0,0,,site/modules/React/src/I18n/TranslationCatalogService.php,cfcd208495d565ef66e7dff9f98764da
 IF,WENN,,site/modules/React/src/I18n/TranslationCatalogService.php,de6ee2b5d856295add4d5e3631fbfb93
 AND,UND,,site/modules/React/src/I18n/TranslationCatalogService.php,558ffc8f5770d8e4f95f51d822685532
 OR,ODER,,site/modules/React/src/I18n/TranslationCatalogService.php,1d00e7dce692e8dc3f6877f035e3a616
@@ -1286,7 +1284,6 @@ Visual,Visuell,,site/modules/React/src/I18n/TranslationCatalogService.php,4557e7
 Expression,Ausdruck,,site/modules/React/src/I18n/TranslationCatalogService.php,a1a6657be79cc0fc1e9b23b9e108f043
 "Condition editor mode",Bedingungseditor-Modus,,site/modules/React/src/I18n/TranslationCatalogService.php,0a14ca3b97c0e6e57b6292b5588230a6
 "Condition expression",Bedingungsausdruck,,site/modules/React/src/I18n/TranslationCatalogService.php,fd4b9601ef10414ee9a0b63070fcccfa
-"status=active, subtotal>=100; tier=vip|gold","status=active, subtotal>=100; tier=vip|gold",,site/modules/React/src/I18n/TranslationCatalogService.php,5a0820838a361ce79da1efba1cb1a2f6
 "Separate AND clauses with commas (,) and OR branches with semicolons (;).","Trennen Sie UND-Klauseln mit Kommas (,) und ODER-Zweige mit Semikolons (;).",,site/modules/React/src/I18n/TranslationCatalogService.php,8016810af006108ef576c67d1dad2422
 "Invalid condition expression syntax.","Ungültige Syntax des Bedingungsausdrucks.",,site/modules/React/src/I18n/TranslationCatalogService.php,400d6ce3aafd1d541a3383d5b9871cb3
 "Some advanced rules (such as NOT groups, ranges, or OR inside ALL) cannot be represented in flat expression syntax. Applying a new expression will overwrite them.","Einige erweiterte Regeln (wie NICHT-Gruppen, Bereiche oder ODER innerhalb von ALLE) können in flacher Ausdruckssyntax nicht dargestellt werden. Das Anwenden eines neuen Ausdrucks überschreibt sie.",,site/modules/React/src/I18n/TranslationCatalogService.php,fd5aed7d98b9801464c7fd9620cbd66b
@@ -1590,6 +1587,8 @@ Restore,Wiederherstellen,,site/modules/React/src/Viewport/MarkupReactViewport.ph
 Table,Tabelle,,site/modules/React/src/Viewport/MarkupReactViewport.php,51c45b795d5d18a3e4e0c37e8b20a141
 Cards,Karten,,site/modules/React/src/Viewport/MarkupReactViewport.php,cd81f9f55969c822377f076017bb3484
 Status,Status,,site/modules/React/src/Viewport/MarkupReactViewport.php,ec53a8c4f07baed5d8825072c89799be
+Yes,Ja,,site/modules/React/src/Viewport/MarkupReactViewport.php,93cba07454f06a4a960172bbd6e2a435
+No,Nein,,site/modules/React/src/Viewport/MarkupReactViewport.php,bafd7322c6e97d25b6299b5d6fe8920b
 Title,Titel,,site/modules/React/src/Viewport/MarkupReactViewport.php,b78a3223503896721cca1303f776159b
 "New Item","Neuer Eintrag",,site/modules/React/src/Viewport/MarkupReactViewport.php,0534f4f9b4506ce58165489e030886fb
 Records,Datensätze,,site/modules/React/src/Workspace/CommandSearchRegistry.php,db231ec39f2ce4d5ad1de0abfc8970d9

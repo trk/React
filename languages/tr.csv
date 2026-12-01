@@ -1269,10 +1269,8 @@ False,Yanlış,,site/modules/React/src/I18n/TranslationCatalogService.php,f8320b
 "Comparison source","Karşılaştırma kaynağı",,site/modules/React/src/I18n/TranslationCatalogService.php,94ff166c1c3f24597b67cf5e339b2b7c
 "Target comparison field for {field}","{field} için hedef karşılaştırma alanı",,site/modules/React/src/I18n/TranslationCatalogService.php,f391c1ba48fa653fac6bd1d2bc680774
 "Select field...","Alan seçin...",,site/modules/React/src/I18n/TranslationCatalogService.php,206d69f16e029f04e10017088c1f3e4e
-field_key,alan_anahtari,,site/modules/React/src/I18n/TranslationCatalogService.php,2ab3df1bc63417f9749a9e739fe0e397
 "Search fields...","Alanları ara...",,site/modules/React/src/I18n/TranslationCatalogService.php,81b821146a1918c100c41797ed6e22df
 "No matching fields","Eşleşen alan yok",,site/modules/React/src/I18n/TranslationCatalogService.php,ca832bfdaea5c89b8d1dc8e958fc5350
-0,0,,site/modules/React/src/I18n/TranslationCatalogService.php,cfcd208495d565ef66e7dff9f98764da
 IF,EĞER,,site/modules/React/src/I18n/TranslationCatalogService.php,de6ee2b5d856295add4d5e3631fbfb93
 AND,VE,,site/modules/React/src/I18n/TranslationCatalogService.php,558ffc8f5770d8e4f95f51d822685532
 OR,VEYA,,site/modules/React/src/I18n/TranslationCatalogService.php,1d00e7dce692e8dc3f6877f035e3a616
@@ -1286,7 +1284,6 @@ Visual,Görsel,,site/modules/React/src/I18n/TranslationCatalogService.php,4557e7
 Expression,İfade,,site/modules/React/src/I18n/TranslationCatalogService.php,a1a6657be79cc0fc1e9b23b9e108f043
 "Condition editor mode","Koşul düzenleyici modu",,site/modules/React/src/I18n/TranslationCatalogService.php,0a14ca3b97c0e6e57b6292b5588230a6
 "Condition expression","Koşul ifadesi",,site/modules/React/src/I18n/TranslationCatalogService.php,fd4b9601ef10414ee9a0b63070fcccfa
-"status=active, subtotal>=100; tier=vip|gold","durum=aktif, toplam>=100; seviye=vip|altin",,site/modules/React/src/I18n/TranslationCatalogService.php,5a0820838a361ce79da1efba1cb1a2f6
 "Separate AND clauses with commas (,) and OR branches with semicolons (;).","VE koşullarını virgülle (,), VEYA dallarını noktalı virgülle (;) ayırın.",,site/modules/React/src/I18n/TranslationCatalogService.php,8016810af006108ef576c67d1dad2422
 "Invalid condition expression syntax.","Geçersiz koşul ifadesi söz dizimi.",,site/modules/React/src/I18n/TranslationCatalogService.php,400d6ce3aafd1d541a3383d5b9871cb3
 "Some advanced rules (such as NOT groups, ranges, or OR inside ALL) cannot be represented in flat expression syntax. Applying a new expression will overwrite them.","Bazı gelişmiş kurallar (DEĞİL grupları, aralıklar veya TÜMÜ içinde VEYA gibi) düz ifade söz diziminde temsil edilemez. Yeni bir ifade uygulamak bunların üzerine yazar.",,site/modules/React/src/I18n/TranslationCatalogService.php,fd5aed7d98b9801464c7fd9620cbd66b
@@ -1590,6 +1587,8 @@ Restore,"Geri Yükle",,site/modules/React/src/Viewport/MarkupReactViewport.php,2
 Table,Tablo,,site/modules/React/src/Viewport/MarkupReactViewport.php,51c45b795d5d18a3e4e0c37e8b20a141
 Cards,Kartlar,,site/modules/React/src/Viewport/MarkupReactViewport.php,cd81f9f55969c822377f076017bb3484
 Status,Durum,,site/modules/React/src/Viewport/MarkupReactViewport.php,ec53a8c4f07baed5d8825072c89799be
+Yes,Evet,,site/modules/React/src/Viewport/MarkupReactViewport.php,93cba07454f06a4a960172bbd6e2a435
+No,Hayır,,site/modules/React/src/Viewport/MarkupReactViewport.php,bafd7322c6e97d25b6299b5d6fe8920b
 Title,Başlık,,site/modules/React/src/Viewport/MarkupReactViewport.php,b78a3223503896721cca1303f776159b
 "New Item","Yeni Öğe",,site/modules/React/src/Viewport/MarkupReactViewport.php,0534f4f9b4506ce58165489e030886fb
 Records,Kayıtlar,,site/modules/React/src/Workspace/CommandSearchRegistry.php,db231ec39f2ce4d5ad1de0abfc8970d9
