@@ -180,13 +180,18 @@ class InputfieldReactIcon extends InputfieldReact
 		if ($val->isEmpty()) {
 			return '';
 		}
+		$w = ProcessWire::getCurrentInstance();
+		$sanitizer = $w instanceof ProcessWire ? $w->sanitizer : null;
+		$escape = static fn(string $v): string => $sanitizer !== null
+			? $sanitizer->entities($v)
+			: htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
 		if ($property !== '') {
 			$propVal = $val->data($property);
-			return is_scalar($propVal) ? htmlspecialchars((string) $propVal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : '';
+			return is_scalar($propVal) ? $escape((string) $propVal) : '';
 		}
 
 		$label = IconManager::formatLabel((string) $val->name);
-		$safeLabel = htmlspecialchars($label !== '' ? $label : (string) $val->name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$safeLabel = $escape($label !== '' ? $label : (string) $val->name);
 		$glyph = $val->customized
 			? (string) $val->html
 			: IconManager::renderSvgMarkup([

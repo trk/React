@@ -490,11 +490,12 @@ abstract class AbstractInputfieldReactRelation extends InputfieldReact
 		} finally {
 			$this->setQuietly('renderValueMode', $prevRenderValue);
 		}
+		$sanitizer = $this->wire()->sanitizer;
 		$items = is_array($data['selectedItems'] ?? null) ? $data['selectedItems'] : [];
 		if ($items === []) {
 			$raw = $data['value'] ?? '';
 			if (is_scalar($raw) && trim((string) $raw) !== '' && (string) $raw !== '0') {
-				$safe = htmlspecialchars((string) $raw, ENT_QUOTES, 'UTF-8');
+				$safe = $sanitizer->entities((string) $raw);
 				return "<span class=\"rw-relation-readonly\">{$safe}</span>";
 			}
 			return '<span class="rw-relation-empty">—</span>';
@@ -505,8 +506,8 @@ abstract class AbstractInputfieldReactRelation extends InputfieldReact
 			if (!is_array($item)) {
 				continue;
 			}
-			$label = htmlspecialchars((string) ($item['label'] ?? $item['value'] ?? ''), ENT_QUOTES, 'UTF-8');
-			$resBadge = htmlspecialchars((string) ($item['badge'] ?? $item['resourceLabel'] ?? ''), ENT_QUOTES, 'UTF-8');
+			$label = $sanitizer->entities((string) ($item['label'] ?? $item['value'] ?? ''));
+			$resBadge = $sanitizer->entities((string) ($item['badge'] ?? $item['resourceLabel'] ?? ''));
 			$suffix = $resBadge !== '' ? " <small>({$resBadge})</small>" : '';
 			$badges[] = "<span class=\"rw-relation-pill\">{$label}{$suffix}</span>";
 		}

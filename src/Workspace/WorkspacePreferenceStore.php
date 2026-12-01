@@ -611,7 +611,7 @@ final class WorkspacePreferenceStore extends Wire
 				if (@flock($lockFp, LOCK_EX)) {
 					clearstatcache(true, $path);
 					if (is_file($path) && @filetype($path) === 'file') {
-						@unlink($path);
+						$this->wire()->files->unlink($path);
 					}
 				}
 			} finally {
@@ -636,8 +636,11 @@ final class WorkspacePreferenceStore extends Wire
 			return;
 		}
 
+		$files = $this->wire()->files;
+		$cacheLimit = rtrim((string) $this->wire()->config->paths->cache, '/\\');
+		$rmdirOpts = $cacheLimit !== '' ? ['limitPath' => $cacheLimit] : [];
 		try {
-			$this->wire()->files->rmdir($dir, true);
+			$files->rmdir($dir, true, $rmdirOpts);
 
 			return;
 		} catch (\Throwable) {
@@ -646,10 +649,18 @@ final class WorkspacePreferenceStore extends Wire
 
 		foreach (glob($dir . '*.{json,lock}', GLOB_BRACE) ?: [] as $file) {
 			if (is_file($file)) {
-				@unlink($file);
+				try {
+					$files->unlink($file);
+				} catch (\Throwable) {
+					// Best-effort cleanup
+				}
 			}
 		}
-		@rmdir($dir);
+		try {
+			$files->rmdir($dir, false, $rmdirOpts);
+		} catch (\Throwable) {
+			// Best-effort cleanup
+		}
 	}
 
 	/**
@@ -738,10 +749,11 @@ final class WorkspacePreferenceStore extends Wire
 				return $current;
 			}
 
+			$files = $this->wire()->files;
 			$tmpPath = $dir . '.tmp.' . $userId . '.' . bin2hex(random_bytes(6));
-			if (@file_put_contents($tmpPath, $encoded) === false) {
+			if ($files->filePutContents($tmpPath, $encoded) === false) {
 				if (is_file($tmpPath)) {
-					@unlink($tmpPath);
+					$files->unlink($tmpPath);
 				}
 
 				return $current;
@@ -749,7 +761,7 @@ final class WorkspacePreferenceStore extends Wire
 			@chmod($tmpPath, 0600);
 			if (!@rename($tmpPath, $path)) {
 				if (is_file($tmpPath)) {
-					@unlink($tmpPath);
+					$files->unlink($tmpPath);
 				}
 
 				return $current;

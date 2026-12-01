@@ -136,6 +136,11 @@ abstract class MarkupReactViewport extends MarkupInertia
 	public array $bulkActions = [];
 
 	/**
+	 * Whether `$bulkActions` was explicitly configured (including `[]` to disable default bulk actions).
+	 */
+	public bool $bulkActionsExplicit = false;
+
+	/**
 	 * Per-row action definitions.
 	 *
 	 * @var list<array{key: string, label: string, icon?: string, variant?: string, href?: string, confirm?: string}>
@@ -466,6 +471,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 		$this->dateFrom = $source->dateFrom;
 		$this->dateTo = $source->dateTo;
 		$this->bulkActions = $source->bulkActions;
+		$this->bulkActionsExplicit = $source->bulkActionsExplicit;
 		$this->rowActions = $source->rowActions;
 		$this->inlineEditableFields = $source->inlineEditableFields;
 		$this->searchQuery = $source->searchQuery;
@@ -820,6 +826,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 		$this->dateFrom = '';
 		$this->dateTo = '';
 		$this->bulkActions = [];
+		$this->bulkActionsExplicit = false;
 		$this->rowActions = [];
 		$this->emptyTitle = '';
 		$this->emptyMessage = '';
@@ -938,6 +945,13 @@ abstract class MarkupReactViewport extends MarkupInertia
 				));
 				if (!array_key_exists('explicitViewModes', $props)) {
 					$this->explicitViewModes = true;
+				}
+				continue;
+			}
+			if ($key === 'bulkActions' && is_array($value)) {
+				$this->bulkActions = $value;
+				if (!array_key_exists('bulkActionsExplicit', $props)) {
+					$this->bulkActionsExplicit = true;
 				}
 				continue;
 			}
@@ -1256,8 +1270,8 @@ abstract class MarkupReactViewport extends MarkupInertia
 			$this->filters = $this->resolveProviderFilters($provider);
 		}
 
-		// Hydrate default bulk actions when not locked
-		if ($this->bulkActions === [] && !$this->locked) {
+		// Hydrate default bulk actions when not locked and not explicitly disabled
+		if ($this->bulkActions === [] && !$this->locked && !$this->bulkActionsExplicit && $this->selectable) {
 			$this->bulkActions = [
 				ReactDataProviderInterface::OP_PUBLISH => [
 					'label' => $this->_('Publish'),
@@ -1518,7 +1532,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 
 		foreach ($this->filterValues as $k => $v) {
 			$cleanKey = trim((string) $k);
-			if ($cleanKey === '' || !isset($allowedFilterKeys[$cleanKey]) || $v === '' || $v === null) {
+			if ($cleanKey === '' || !isset($allowedFilterKeys[$cleanKey]) || $v === '' || $v === null || !is_scalar($v)) {
 				continue;
 			}
 			$filteredValues[$cleanKey] = $v;
@@ -1541,7 +1555,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 				if (is_array($preset)) {
 					foreach (($preset['filters'] ?? []) as $pk => $pv) {
 						$cleanPk = trim((string) $pk);
-						if ($cleanPk === '' || !isset($allowedFilterKeys[$cleanPk])) {
+						if ($cleanPk === '' || !isset($allowedFilterKeys[$cleanPk]) || !is_scalar($pv)) {
 							continue;
 						}
 						if ($cleanPk === 'status') {
@@ -1559,7 +1573,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 				if (isset($viewDef['filters']) && is_array($viewDef['filters'])) {
 					$fieldFilters = array_replace($viewDef['filters'], $fieldFilters);
 				}
-				if ($sortBy === '' && !empty($viewDef['sort'])) {
+				if ($sortBy === '' && isset($viewDef['sort']) && is_scalar($viewDef['sort']) && (string) $viewDef['sort'] !== '') {
 					$sortBy = (string) $viewDef['sort'];
 				}
 			}
@@ -1592,49 +1606,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 	 */
 	protected function serializeReactRecord(ReactRecord $record): array
 	{
-		$resolvedThumb = self::resolveRecordThumb($record);
-		$row = array_replace($record->values, [
-			'id' => $record->id,
-			'title' => $record->title,
-			'name' => $record->name,
-			'status' => $record->statusLabel,
-			'_statusMask' => $record->status,
-			'_statusVariant' => $record->statusVariant,
-			'_statusLabel' => $record->statusLabel,
-			'_editUrl' => $record->editUrl,
-			'_viewUrl' => $record->viewUrl,
-			'_subtitle' => $record->subtitle,
-			'_hasDraft' => $record->hasDraft,
-			'hasDraft' => $record->hasDraft,
-			'_locked' => $record->isLocked(),
-			'_depth' => $record->depth,
-			'_sort' => $record->sort,
-			'_formatted' => $record->formatted,
-		]);
-
-		if ($record->icon !== '' && $record->icon !== []) {
-			$row['_icon'] = $record->icon;
-		}
-		if ($resolvedThumb !== null) {
-			$row['_thumb'] = $resolvedThumb;
-		}
-		if ($record->badges !== []) {
-			$row['_badges'] = $record->badges;
-		}
-		if ($record->cells !== []) {
-			$row['_cells'] = $record->cells;
-		}
-		if ($record->meta !== []) {
-			$row['_meta'] = $record->meta;
-		}
-
-		foreach ($record->formatted as $colKey => $formattedVal) {
-			if (!array_key_exists($colKey, $row)) {
-				$row[$colKey] = $formattedVal;
-			}
-		}
-
-		return $row;
+		return ViewportExportBuilder::serializeReactRecord($record);
 	}
 
 	/**
@@ -1644,53 +1616,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 	 */
 	protected static function resolveRecordThumb(ReactRecord $record): ?array
 	{
-		if (is_array($record->thumb)) {
-			$safeSrc = UrlSanitizer::sanitizeImageSrc((string) ($record->thumb['src'] ?? ''));
-			if ($safeSrc !== '') {
-				$out = [
-					'src' => $safeSrc,
-					'alt' => (string) ($record->thumb['alt'] ?? $record->title),
-					'count' => max(1, (int) ($record->thumb['count'] ?? 1)),
-				];
-				$rawDark = isset($record->thumb['darkSrc']) && is_string($record->thumb['darkSrc'])
-					? UrlSanitizer::sanitizeImageSrc($record->thumb['darkSrc'])
-					: '';
-				if ($rawDark !== '') {
-					$out['darkSrc'] = $rawDark;
-				}
-				$rawAspect = isset($record->thumb['aspect']) && is_string($record->thumb['aspect'])
-					? strtolower(trim($record->thumb['aspect']))
-					: '';
-				if ($rawAspect === 'video' || $rawAspect === 'square') {
-					$out['aspect'] = $rawAspect;
-				}
-
-				return $out;
-			}
-		}
-
-		if ($record->thumbHtml !== '' && preg_match('/\bsrc="([^"]+)"/i', $record->thumbHtml, $srcMatch) === 1) {
-			$decodedSrc = html_entity_decode($srcMatch[1], ENT_QUOTES, 'UTF-8');
-			$safeSrc = UrlSanitizer::sanitizeImageSrc($decodedSrc);
-			if ($safeSrc !== '') {
-				$alt = $record->title;
-				if (preg_match('/\balt="([^"]*)"/i', $record->thumbHtml, $altMatch) === 1) {
-					$alt = html_entity_decode($altMatch[1], ENT_QUOTES, 'UTF-8');
-				}
-				$count = 1;
-				if (preg_match('/>\+(\d+)</', $record->thumbHtml, $cntMatch) === 1) {
-					$count = 1 + max(0, (int) $cntMatch[1]);
-				}
-
-				return [
-					'src' => $safeSrc,
-					'alt' => $alt,
-					'count' => $count,
-				];
-			}
-		}
-
-		return null;
+		return ViewportExportBuilder::resolveRecordThumb($record);
 	}
 
 	/**
@@ -1724,11 +1650,13 @@ abstract class MarkupReactViewport extends MarkupInertia
 		if ($this->activeView === 'all' && isset($prefs['activeView']) && is_string($prefs['activeView']) && $prefs['activeView'] !== '') {
 			$this->activeView = $prefs['activeView'];
 		}
-		if ($this->sortField === '' && isset($prefs['sortField']) && is_string($prefs['sortField'])) {
-			$this->sortField = $prefs['sortField'];
-		}
-		if (isset($prefs['sortDirection']) && in_array($prefs['sortDirection'], ['asc', 'desc'], true)) {
-			$this->sortDirection = $prefs['sortDirection'];
+		if ($this->sortField === '') {
+			if (isset($prefs['sortField']) && is_string($prefs['sortField'])) {
+				$this->sortField = $prefs['sortField'];
+			}
+			if (isset($prefs['sortDirection']) && in_array($prefs['sortDirection'], ['asc', 'desc'], true)) {
+				$this->sortDirection = $prefs['sortDirection'];
+			}
 		}
 	}
 
@@ -1845,7 +1773,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'search':
-				$this->searchQuery = trim((string) ($payload['query'] ?? $payload['searchQuery'] ?? ''));
+				$this->searchQuery = trim(self::scalarString($payload['query'] ?? $payload['searchQuery'] ?? ''));
 				$this->pageNum = 1;
 				$this->selectedIds = [];
 				break;
@@ -1866,7 +1794,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 							if ($cleanKey === 'status') {
 								$this->statusFilter = '';
 							}
-						} else {
+						} elseif (is_scalar($v)) {
 							$this->filterValues[$cleanKey] = $v;
 							if ($cleanKey === 'status') {
 								$this->statusFilter = trim((string) $v);
@@ -1874,7 +1802,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 						}
 					}
 				} else {
-					$key = trim((string) ($payload['key'] ?? ''));
+					$key = is_scalar($payload['key'] ?? null) ? trim((string) $payload['key']) : '';
 					$val = $payload['value'] ?? null;
 					if ($key !== '' && isset($allowedFilterKeys[$key])) {
 						if ($val === '' || $val === null) {
@@ -1882,7 +1810,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 							if ($key === 'status') {
 								$this->statusFilter = '';
 							}
-						} else {
+						} elseif (is_scalar($val)) {
 							$this->filterValues[$key] = $val;
 							if ($key === 'status') {
 								$this->statusFilter = trim((string) $val);
@@ -1905,7 +1833,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'sort':
-				$field = trim((string) ($payload['field'] ?? ''));
+				$field = trim(self::scalarString($payload['field'] ?? ''));
 				if ($field !== '') {
 					if (isset($payload['direction']) && in_array($payload['direction'], ['asc', 'desc'], true)) {
 						$this->sortDirection = (string) $payload['direction'];
@@ -1922,31 +1850,33 @@ abstract class MarkupReactViewport extends MarkupInertia
 
 			case 'page':
 			case 'paginate':
-				if (isset($payload['limit'])) {
+				if (isset($payload['limit']) && is_numeric($payload['limit'])) {
 					$this->limit = max(1, min(500, (int) $payload['limit']));
 				}
-				$this->pageNum = max(1, (int) ($payload['page'] ?? $payload['pageNum'] ?? 1));
+				$rawPage = $payload['page'] ?? $payload['pageNum'] ?? 1;
+				$this->pageNum = is_numeric($rawPage) ? max(1, (int) $rawPage) : 1;
 				$this->selectedIds = [];
 				break;
 
 			case 'select_row':
-				$id = (string) ($payload['id'] ?? '');
+				$id = self::scalarString($payload['id'] ?? '');
 				if ($id !== '') {
-					$existing = array_map('strval', $this->selectedIds);
+					$existing = self::scalarStringList($this->selectedIds, 500);
 					if (in_array($id, $existing, true)) {
 						$this->selectedIds = array_values(array_filter(
-							$this->selectedIds,
-							static fn($v): bool => (string) $v !== $id
+							$existing,
+							static fn(string $v): bool => $v !== $id
 						));
 					} else {
-						$this->selectedIds[] = $id;
+						$existing[] = $id;
+						$this->selectedIds = $existing;
 					}
 				}
 				break;
 
 			case 'select_all':
 				if (isset($payload['ids']) && is_array($payload['ids'])) {
-					$this->selectedIds = array_values(array_map('strval', $payload['ids']));
+					$this->selectedIds = self::scalarStringList($payload['ids'], 500);
 				}
 				break;
 
@@ -1955,7 +1885,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'switch_view_mode':
-				$mode = strtolower(trim((string) ($payload['mode'] ?? '')));
+				$mode = strtolower(trim(self::scalarString($payload['mode'] ?? '')));
 				$availableModes = $this->resolveAvailableViewModes();
 				if ($mode === '' || !in_array($mode, $availableModes, true)) {
 					$actionError = 'Unsupported viewport mode.';
@@ -1968,12 +1898,18 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'select_view':
-				$viewKey = trim((string) ($payload['view'] ?? 'all'));
+				$viewKey = trim(self::scalarString($payload['view'] ?? 'all', 'all'));
 				$this->activeView = $viewKey !== '' ? $viewKey : 'all';
 				$this->pageNum = 1;
 				$this->selectedIds = [];
 				if (str_starts_with($this->activeView, 'saved:')) {
 					$savedKey = substr($this->activeView, 6);
+					if ($this->savedViews === [] && $store !== null) {
+						$prefs = $store->load($this);
+						if (isset($prefs['savedViews']) && is_array($prefs['savedViews'])) {
+							$this->savedViews = $prefs['savedViews'];
+						}
+					}
 					$preset = $this->savedViews[$savedKey] ?? null;
 					if (is_array($preset)) {
 						$allowedFilterKeys = $this->resolveAllowedClientFilterKeys();
@@ -1981,18 +1917,21 @@ abstract class MarkupReactViewport extends MarkupInertia
 						if (is_array($preset['filters'] ?? null)) {
 							foreach ($preset['filters'] as $pk => $pv) {
 								$cleanPk = trim((string) $pk);
-								if ($cleanPk !== '' && isset($allowedFilterKeys[$cleanPk])) {
+								if ($cleanPk !== '' && isset($allowedFilterKeys[$cleanPk]) && is_scalar($pv)) {
 									$filteredPreset[$cleanPk] = $pv;
 								}
 							}
 						}
 						$this->filterValues = $filteredPreset;
-						$this->searchQuery = (string) ($preset['searchQuery'] ?? '');
-						if (!empty($preset['sortField'])) {
+						$this->searchQuery = self::scalarString($preset['searchQuery'] ?? '');
+						if (isset($preset['sortField']) && is_scalar($preset['sortField']) && (string) $preset['sortField'] !== '') {
 							$this->sortField = (string) $preset['sortField'];
 						}
-						if (!empty($preset['sortDirection'])) {
-							$this->sortDirection = (string) $preset['sortDirection'];
+						if (isset($preset['sortDirection']) && is_string($preset['sortDirection'])) {
+							$presetDir = strtolower(trim($preset['sortDirection']));
+							if (in_array($presetDir, ['asc', 'desc'], true)) {
+								$this->sortDirection = $presetDir;
+							}
 						}
 					}
 				} else {
@@ -2002,36 +1941,36 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'save_view':
-				$label = trim((string) ($payload['label'] ?? ''));
+				$label = trim(self::scalarString($payload['label'] ?? ''));
 				if ($label !== '' && $store !== null) {
 					$allowedFilterKeys = $this->resolveAllowedClientFilterKeys();
 					$this->filterValues = array_filter(
 						$this->filterValues,
-						static fn(mixed $val, mixed $key): bool => is_string($key) && isset($allowedFilterKeys[trim($key)]),
+						static fn(mixed $val, mixed $key): bool => is_string($key) && isset($allowedFilterKeys[trim($key)]) && is_scalar($val),
 						ARRAY_FILTER_USE_BOTH,
 					);
 					$store->savePreset($this, $label, $label);
 					$prefs = $store->load($this);
 					$this->savedViews = is_array($prefs['savedViews'] ?? null) ? $prefs['savedViews'] : [];
-					$this->activeView = (string) ($prefs['activeView'] ?? $this->activeView);
+					$this->activeView = self::scalarString($prefs['activeView'] ?? $this->activeView, $this->activeView);
 					$this->noticeMessage = sprintf($this->_('Saved view "%s".'), $label);
 					$this->noticeType = 'success';
 				}
 				break;
 
 			case 'delete_view':
-				$viewKey = trim((string) ($payload['view'] ?? ''));
+				$viewKey = trim(self::scalarString($payload['view'] ?? ''));
 				if ($viewKey !== '' && $store !== null) {
 					$store->deletePreset($this, $viewKey);
 					$prefs = $store->load($this);
 					$this->savedViews = is_array($prefs['savedViews'] ?? null) ? $prefs['savedViews'] : [];
-					$this->activeView = (string) ($prefs['activeView'] ?? 'all');
+					$this->activeView = self::scalarString($prefs['activeView'] ?? 'all', 'all');
 					$this->filterValues = [];
 				}
 				break;
 
 			case 'toggle_column':
-				$col = trim((string) ($payload['column'] ?? ''));
+				$col = trim(self::scalarString($payload['column'] ?? ''));
 				if ($col !== '') {
 					if (in_array($col, $this->hiddenColumns, true)) {
 						$this->hiddenColumns = array_values(array_filter(
@@ -2057,16 +1996,16 @@ abstract class MarkupReactViewport extends MarkupInertia
 					$this->noticeType = 'error';
 					break;
 				}
-				$bulkKey = trim((string) ($payload['bulkAction'] ?? $payload['key'] ?? ''));
+				$bulkKey = trim(self::scalarString($payload['bulkAction'] ?? $payload['key'] ?? ''));
 				$ids = isset($payload['ids']) && is_array($payload['ids'])
-					? array_slice(array_values(array_map('strval', $payload['ids'])), 0, 500)
-					: array_slice(array_values(array_map('strval', $this->selectedIds)), 0, 500);
+					? self::scalarStringList($payload['ids'], 500)
+					: self::scalarStringList($this->selectedIds, 500);
 				$mutationPayload = isset($payload['fields']) && is_array($payload['fields'])
 					? $payload['fields']
 					: $payload;
 
 				if ($bulkKey === ReactDataProviderInterface::OP_UPDATE_FIELD || $bulkKey === ReactDataProviderInterface::OP_TOGGLE_FIELD) {
-					$targetField = trim((string) ($mutationPayload['field'] ?? $payload['field'] ?? ''));
+					$targetField = trim(self::scalarString($mutationPayload['field'] ?? $payload['field'] ?? ''));
 					if ($targetField === '' || !$this->isBulkFieldEditable($targetField, $provider)) {
 						$actionError = 'Field is not editable';
 						$this->noticeMessage = $actionError;
@@ -2078,6 +2017,49 @@ abstract class MarkupReactViewport extends MarkupInertia
 					$this->noticeMessage = $actionError;
 					$this->noticeType = 'error';
 					break;
+				} elseif (
+					$bulkKey !== ''
+					&& $bulkKey !== ReactDataProviderInterface::OP_REORDER
+					&& $bulkKey !== ReactDataProviderInterface::OP_MOVE
+					&& !$this->isBulkActionAllowed($bulkKey, $provider)
+				) {
+					$actionError = 'Bulk action is not allowed';
+					$this->noticeMessage = $actionError;
+					$this->noticeType = 'error';
+					break;
+				}
+
+				if (
+					$provider !== null
+					&& $ids !== []
+					&& ($bulkKey === ReactDataProviderInterface::OP_DELETE || $bulkKey === ReactDataProviderInterface::OP_RESTORE)
+					&& !array_key_exists($bulkKey, $this->bulkActions)
+				) {
+					$trashedIds = [];
+					if (method_exists($provider, 'findById') && is_callable([$provider, 'findById'])) {
+						foreach ($ids as $candidateId) {
+							$rec = call_user_func([$provider, 'findById'], $candidateId);
+							if ($rec instanceof ReactRecord && ($rec->status & ReactRecord::STATUS_TRASH) === ReactRecord::STATUS_TRASH) {
+								$trashedIds[] = $candidateId;
+							}
+						}
+					} else {
+						if ($this->reactRecords === []) {
+							$this->loadFromProvider();
+						}
+						$trashedLookup = [];
+						foreach ($this->reactRecords as $loadedRec) {
+							if (($loadedRec->status & ReactRecord::STATUS_TRASH) === ReactRecord::STATUS_TRASH) {
+								$trashedLookup[$loadedRec->id] = true;
+							}
+						}
+						foreach ($ids as $candidateId) {
+							if (isset($trashedLookup[$candidateId])) {
+								$trashedIds[] = $candidateId;
+							}
+						}
+					}
+					$ids = $trashedIds;
 				}
 
 				if ($bulkKey !== '' && $ids !== [] && $provider !== null) {
@@ -2098,10 +2080,10 @@ abstract class MarkupReactViewport extends MarkupInertia
 				$nestedAction = isset($payload['action']) && is_string($payload['action']) && $payload['action'] !== 'row_action'
 					? $payload['action']
 					: null;
-				$actionKey = trim((string) ($payload['rowAction'] ?? $payload['key'] ?? $nestedAction ?? ''));
-				$id = trim((string) ($payload['id'] ?? ''));
+				$actionKey = trim(self::scalarString($payload['rowAction'] ?? $payload['key'] ?? $nestedAction ?? ''));
+				$id = trim(self::scalarString($payload['id'] ?? ''));
 				if ($actionKey === ReactDataProviderInterface::OP_UPDATE_FIELD || $actionKey === ReactDataProviderInterface::OP_TOGGLE_FIELD) {
-					$targetField = trim((string) ($payload['field'] ?? ''));
+					$targetField = trim(self::scalarString($payload['field'] ?? ''));
 					if ($targetField === '' || !$this->isFieldEditable($targetField)) {
 						$actionError = 'Field is not editable';
 						$this->noticeMessage = $actionError;
@@ -2110,6 +2092,16 @@ abstract class MarkupReactViewport extends MarkupInertia
 					}
 				} elseif (($actionKey === ReactDataProviderInterface::OP_REORDER || $actionKey === ReactDataProviderInterface::OP_MOVE) && !$this->reorderEnabled) {
 					$actionError = 'Reordering is not enabled';
+					$this->noticeMessage = $actionError;
+					$this->noticeType = 'error';
+					break;
+				} elseif (
+					$actionKey !== ''
+					&& $actionKey !== ReactDataProviderInterface::OP_REORDER
+					&& $actionKey !== ReactDataProviderInterface::OP_MOVE
+					&& !$this->isRowActionAllowed($actionKey, $id, $provider)
+				) {
+					$actionError = 'Row action is not allowed';
 					$this->noticeMessage = $actionError;
 					$this->noticeType = 'error';
 					break;
@@ -2142,7 +2134,13 @@ abstract class MarkupReactViewport extends MarkupInertia
 					$this->noticeType = 'error';
 					break;
 				}
-				$toolbarKey = trim((string) ($payload['toolbarAction'] ?? $payload['key'] ?? ''));
+				$toolbarKey = trim(self::scalarString($payload['toolbarAction'] ?? $payload['key'] ?? ''));
+				if ($toolbarKey !== '' && !$this->isToolbarActionAllowed($toolbarKey, $provider)) {
+					$actionError = 'Toolbar action is not allowed';
+					$this->noticeMessage = $actionError;
+					$this->noticeType = 'error';
+					break;
+				}
 				if ($toolbarKey !== '' && $provider !== null) {
 					$modified = $provider->mutate('toolbar:' . $toolbarKey, [], $payload);
 					$customNotice = method_exists($provider, 'consumeLastNotice') ? $provider->consumeLastNotice() : null;
@@ -2164,8 +2162,8 @@ abstract class MarkupReactViewport extends MarkupInertia
 					$this->noticeType = 'error';
 					break;
 				}
-				$id = trim((string) ($payload['id'] ?? ''));
-				$field = trim((string) ($payload['field'] ?? ''));
+				$id = trim(self::scalarString($payload['id'] ?? ''));
+				$field = trim(self::scalarString($payload['field'] ?? ''));
 				$val = $payload['value'] ?? '';
 				if ($field === '' || !$this->isFieldEditable($field)) {
 					$actionError = 'Field is not editable';
@@ -2190,8 +2188,8 @@ abstract class MarkupReactViewport extends MarkupInertia
 					$this->noticeType = 'error';
 					break;
 				}
-				$id = trim((string) ($payload['id'] ?? ''));
-				$field = trim((string) ($payload['field'] ?? ''));
+				$id = trim(self::scalarString($payload['id'] ?? ''));
+				$field = trim(self::scalarString($payload['field'] ?? ''));
 				if ($field === '' || !$this->isFieldEditable($field)) {
 					$actionError = 'Field is not editable';
 					$this->noticeMessage = $actionError;
@@ -2221,7 +2219,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 					break;
 				}
 				$orderedIds = isset($payload['orderedIds']) && is_array($payload['orderedIds'])
-					? array_slice(array_values(array_map('strval', $payload['orderedIds'])), 0, 500)
+					? self::scalarStringList($payload['orderedIds'], 500)
 					: [];
 				if ($orderedIds !== [] && $provider !== null) {
 					$provider->mutate(ReactDataProviderInterface::OP_REORDER, $orderedIds, $payload);
@@ -2237,7 +2235,20 @@ abstract class MarkupReactViewport extends MarkupInertia
 					$this->noticeType = 'error';
 					break;
 				}
-				$this->quickEditRecordId = trim((string) ($payload['id'] ?? ''));
+				if ($provider instanceof ReactQuickEditProvider && !$provider->supportsQuickEdit()) {
+					$actionError = 'Quick edit is not enabled';
+					$this->noticeMessage = $actionError;
+					$this->noticeType = 'error';
+					break;
+				}
+				$openQuickEditId = trim(self::scalarString($payload['id'] ?? ''));
+				if ($openQuickEditId === '__new__' && !$this->showCreateButton) {
+					$actionError = 'Record creation is not enabled';
+					$this->noticeMessage = $actionError;
+					$this->noticeType = 'error';
+					break;
+				}
+				$this->quickEditRecordId = $openQuickEditId;
 				$this->quickEditErrors = [];
 				break;
 
@@ -2249,6 +2260,12 @@ abstract class MarkupReactViewport extends MarkupInertia
 			case 'empty_trash':
 				if ($isLocked) {
 					$actionError = 'Viewport is locked';
+					$this->noticeMessage = $actionError;
+					$this->noticeType = 'error';
+					break;
+				}
+				if (!$this->supportsTrash($provider)) {
+					$actionError = 'Trash is not enabled';
 					$this->noticeMessage = $actionError;
 					$this->noticeType = 'error';
 					break;
@@ -2271,7 +2288,19 @@ abstract class MarkupReactViewport extends MarkupInertia
 					$this->noticeType = 'error';
 					break;
 				}
-				$id = trim((string) ($payload['id'] ?? $this->quickEditRecordId));
+				if ($provider instanceof ReactQuickEditProvider && !$provider->supportsQuickEdit()) {
+					$actionError = 'Quick edit is not enabled';
+					$this->noticeMessage = $actionError;
+					$this->noticeType = 'error';
+					break;
+				}
+				$id = trim(self::scalarString($payload['id'] ?? $this->quickEditRecordId, $this->quickEditRecordId));
+				if ($id === '__new__' && !$this->showCreateButton) {
+					$actionError = 'Record creation is not enabled';
+					$this->noticeMessage = $actionError;
+					$this->noticeType = 'error';
+					break;
+				}
 				$submitted = isset($payload['formData']) && is_array($payload['formData'])
 					? $payload['formData']
 					: (isset($payload['values']) && is_array($payload['values']) ? $payload['values'] : []);
@@ -2309,7 +2338,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 									continue;
 								}
 							}
-							if (isset($schemaMeta['editable'][$fKey]) || $this->isFieldEditable($fKey, true)) {
+							if (isset($schemaMeta['editable'][$fKey]) || $this->isFieldEditable($fKey)) {
 								if ($isFullForm && !empty($schemaMeta['useLanguages'][$fKey])) {
 									$existingMap = isset($cleanValues[$fKey]) && is_array($cleanValues[$fKey])
 										? $cleanValues[$fKey]
@@ -2375,13 +2404,13 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'quick_create':
-				if ($isLocked) {
-					$actionError = 'Viewport is locked';
+				if ($isLocked || !$this->showCreateButton) {
+					$actionError = $isLocked ? 'Viewport is locked' : 'Record creation is not enabled';
 					$this->noticeMessage = $actionError;
 					$this->noticeType = 'error';
 					break;
 				}
-				$title = trim((string) ($payload['title'] ?? ''));
+				$title = trim(self::scalarString($payload['title'] ?? ''));
 				if ($title !== '' && $provider instanceof ReactQuickEditProvider) {
 					$createdId = $provider->createQuickRecord($title, $payload);
 					if ($createdId !== null && $createdId !== '') {
@@ -2392,7 +2421,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'export':
-				$format = strtolower(trim((string) ($payload['format'] ?? 'csv')));
+				$format = strtolower(trim(self::scalarString($payload['format'] ?? 'csv', 'csv')));
 				$exportIds = [];
 				if (isset($payload['ids']) && is_array($payload['ids'])) {
 					foreach ($payload['ids'] as $rawExportId) {
@@ -2505,13 +2534,12 @@ abstract class MarkupReactViewport extends MarkupInertia
 			// Ignore if session CSRF is unavailable in CLI
 		}
 
-		$activeStatusFilter = strtolower(trim((string) ($this->filterValues['status'] ?? $this->statusFilter)));
+		$rawStatus = $this->filterValues['status'] ?? $this->statusFilter;
+		$activeStatusFilter = is_scalar($rawStatus) ? strtolower(trim((string) $rawStatus)) : '';
 		$isTrashView = $activeStatusFilter === 'trash';
-		$supportsTrash = isset($this->filters['status']['options'])
-			&& is_array($this->filters['status']['options'])
-			&& array_key_exists('trash', $this->filters['status']['options']);
+		$supportsTrash = $this->supportsTrash();
 		$effectiveBulkActions = $this->bulkActions;
-		if ($isTrashView && !$this->locked && $effectiveBulkActions !== []) {
+		if ($isTrashView && $supportsTrash && !$this->locked && $effectiveBulkActions !== []) {
 			$effectiveBulkActions = [
 				ReactDataProviderInterface::OP_RESTORE => [
 					'label' => $this->_('Restore'),
@@ -2571,7 +2599,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 			'trashCount' => $this->trashCount,
 			'isTrashView' => $isTrashView,
 			'supportsTrash' => $supportsTrash,
-			'selectedIds' => array_values(array_map('strval', $this->selectedIds)),
+			'selectedIds' => self::scalarStringList($this->selectedIds, 500),
 			'selectable' => $this->selectable && !$this->locked,
 			'locked' => $this->locked,
 			'dense' => $this->dense,
@@ -2610,6 +2638,169 @@ abstract class MarkupReactViewport extends MarkupInertia
 				'mime' => $this->downloadMime,
 			] : null,
 		], $this->inertiaProps);
+	}
+
+	protected static function scalarString(mixed $value, string $default = ''): string
+	{
+		return is_scalar($value) ? (string) $value : $default;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	protected static function scalarStringList(mixed $value, int $maxItems = 500): array
+	{
+		if (!is_array($value)) {
+			return [];
+		}
+		$out = [];
+		foreach ($value as $item) {
+			if (!is_scalar($item)) {
+				continue;
+			}
+			$out[] = (string) $item;
+			if (count($out) >= $maxItems) {
+				break;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Determine whether the configured viewport or provider supports a Trash status filter.
+	 */
+	protected function supportsTrash(?ReactDataProviderInterface $provider = null): bool
+	{
+		if ($this->filters === [] && $provider !== null) {
+			$this->filters = $this->resolveProviderFilters($provider);
+		}
+
+		return isset($this->filters['status']['options'])
+			&& is_array($this->filters['status']['options'])
+			&& array_key_exists('trash', $this->filters['status']['options']);
+	}
+
+	/**
+	 * Verify that a requested bulk action key is permitted by the signed viewport configuration.
+	 */
+	protected function isBulkActionAllowed(string $bulkKey, ?ReactDataProviderInterface $provider = null): bool
+	{
+		if ($this->locked) {
+			return false;
+		}
+		if ($this->bulkActions === [] && !$this->bulkActionsExplicit && $this->selectable) {
+			$allowed = [
+				ReactDataProviderInterface::OP_PUBLISH,
+				ReactDataProviderInterface::OP_DRAFT,
+				ReactDataProviderInterface::OP_TRASH,
+			];
+		} else {
+			$allowed = array_map('strval', array_keys($this->bulkActions));
+		}
+
+		$rawStatus = $this->filterValues['status'] ?? $this->statusFilter;
+		$activeStatusFilter = is_scalar($rawStatus) ? strtolower(trim((string) $rawStatus)) : '';
+		if ($activeStatusFilter === 'trash' && $this->supportsTrash($provider) && $allowed !== []) {
+			$allowed[] = ReactDataProviderInterface::OP_RESTORE;
+			$allowed[] = ReactDataProviderInterface::OP_DELETE;
+		}
+
+		return in_array($bulkKey, $allowed, true);
+	}
+
+	/**
+	 * Verify that a requested row action key is permitted by configured `$rowActions` or the bound `ReactRecordActionsProvider`.
+	 */
+	protected function isRowActionAllowed(string $actionKey, string $id, ?ReactDataProviderInterface $provider): bool
+	{
+		if ($this->locked) {
+			return false;
+		}
+
+		$allowed = [];
+		foreach ($this->rowActions as $rKey => $rDef) {
+			if (is_array($rDef)) {
+				if (isset($rDef['href']) && is_scalar($rDef['href']) && trim((string) $rDef['href']) !== '') {
+					continue;
+				}
+				if (is_string($rKey) && $rKey !== '') {
+					$allowed[] = $rKey;
+				}
+				$k = is_scalar($rDef['key'] ?? null)
+					? trim((string) $rDef['key'])
+					: (is_scalar($rDef['action'] ?? null) ? trim((string) $rDef['action']) : '');
+				if ($k !== '') {
+					$allowed[] = $k;
+				}
+			} elseif (is_string($rKey) && $rKey !== '') {
+				$allowed[] = $rKey;
+			}
+		}
+
+		if ($provider instanceof ReactRecordActionsProvider && $id !== '') {
+			$targetRecord = null;
+			if (method_exists($provider, 'findById') && is_callable([$provider, 'findById'])) {
+				$found = call_user_func([$provider, 'findById'], $id);
+				if ($found instanceof ReactRecord) {
+					$targetRecord = $found;
+				}
+			}
+			if ($targetRecord === null) {
+				if ($this->reactRecords === []) {
+					$this->loadFromProvider();
+				}
+				foreach ($this->reactRecords as $rec) {
+					if ($rec->id === $id) {
+						$targetRecord = $rec;
+						break;
+					}
+				}
+			}
+			if ($targetRecord !== null) {
+				foreach ($provider->recordActions($targetRecord) as $act) {
+					if (isset($act['href']) && trim((string) $act['href']) !== '') {
+						continue;
+					}
+					$k = trim((string) ($act['key'] ?? $act['action'] ?? ''));
+					if ($k !== '') {
+						$allowed[] = $k;
+					}
+				}
+			}
+		}
+
+		return in_array($actionKey, $allowed, true);
+	}
+
+	/**
+	 * Verify that a requested toolbar action key is permitted by configured or provider-declared `$toolbarActions`.
+	 */
+	protected function isToolbarActionAllowed(string $toolbarKey, ?ReactDataProviderInterface $provider): bool
+	{
+		if ($this->locked) {
+			return false;
+		}
+
+		$actions = $this->toolbarActions;
+		if ($actions === [] && $provider !== null && method_exists($provider, 'toolbarActions') && is_callable([$provider, 'toolbarActions'])) {
+			$actions = (array) call_user_func([$provider, 'toolbarActions']);
+		}
+
+		foreach ($actions as $act) {
+			if (!is_array($act)) {
+				continue;
+			}
+			if (isset($act['href']) && trim((string) $act['href']) !== '') {
+				continue;
+			}
+			$k = trim((string) ($act['key'] ?? ''));
+			if ($k !== '' && $k === $toolbarKey) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -2664,6 +2855,19 @@ abstract class MarkupReactViewport extends MarkupInertia
 			}
 		}
 
+		$safeRowActions = [];
+		foreach ($this->rowActions as $rKey => $rDef) {
+			if (is_array($rDef)) {
+				$cleanRow = [];
+				foreach ($rDef as $rk => $rv) {
+					if (!$rv instanceof Closure && !is_object($rv)) {
+						$cleanRow[$rk] = $rv;
+					}
+				}
+				$safeRowActions[$rKey] = $cleanRow;
+			}
+		}
+
 		$delegate = $this->resolveModeDelegate();
 		$modeSigned = $delegate !== null ? $delegate->modeSignedState() : $this->modeSignedState();
 
@@ -2676,6 +2880,8 @@ abstract class MarkupReactViewport extends MarkupInertia
 			'views' => $safeViews,
 			'filters' => $safeFilters,
 			'bulkActions' => $safeBulkActions,
+			'bulkActionsExplicit' => $this->bulkActionsExplicit || ($this->bulkActions === [] && !$this->selectable),
+			'rowActions' => $safeRowActions,
 			'inlineEditableFields' => $this->inlineEditableFields,
 			'title' => $this->title,
 			'viewMode' => $this->viewMode,
@@ -2902,15 +3108,26 @@ abstract class MarkupReactViewport extends MarkupInertia
 
 		if ($provider instanceof ReactFieldSchemaProvider) {
 			foreach ($provider->filterableFields() as $fKey => $fDef) {
+				$type = (string) ($fDef['type'] ?? 'select');
+				$display = isset($fDef['display']) && is_string($fDef['display']) ? trim($fDef['display']) : '';
 				/** @var array<string, string> $options */
 				$options = is_array($fDef['options'] ?? null) ? $fDef['options'] : [];
+				if ($type === 'boolean' && $options === []) {
+					$options = [
+						'true' => $this->_('Yes'),
+						'false' => $this->_('No'),
+					];
+				}
+				if ($display !== 'pills' && $options === []) {
+					continue;
+				}
 				$entry = [
 					'label' => (string) ($fDef['label'] ?? $fKey),
-					'type' => (string) ($fDef['type'] ?? 'select'),
+					'type' => $type,
 					'options' => $options,
 				];
-				if (isset($fDef['display']) && is_string($fDef['display']) && $fDef['display'] !== '') {
-					$entry['display'] = $fDef['display'];
+				if ($display !== '') {
+					$entry['display'] = $display;
 				}
 				if (isset($fDef['counts']) && is_array($fDef['counts'])) {
 					/** @var array<string, int> $counts */
@@ -3016,7 +3233,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 				'label' => (string) ($colDef['label'] ?? $colKey),
 				'type' => (string) ($colDef['type'] ?? 'text'),
 				'options' => is_array($colDef['options'] ?? null) ? $colDef['options'] : [],
-				'editable' => (bool) ($colDef['editable'] ?? ($colKey === 'title' || isset($editableMap[$colKey]))),
+				'editable' => (bool) ($colDef['editable'] ?? isset($editableMap[$colKey])),
 				'useLanguages' => (bool) ($colDef['useLanguages'] ?? false),
 			];
 			foreach ($extraMetaKeys as $metaKey) {
@@ -3053,6 +3270,9 @@ abstract class MarkupReactViewport extends MarkupInertia
 
 		$targetRecord = null;
 		if ($this->quickEditRecordId === '__new__') {
+			if (!$this->showCreateButton) {
+				return null;
+			}
 			if (!isset($fields['title'])) {
 				$fields = array_replace([
 					'title' => [
@@ -3083,8 +3303,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 			return null;
 		}
 
-		$editableFields = array_filter($fields, static fn(array $fSpec): bool => !empty($fSpec['editable']));
-		$targetFields = $editableFields !== [] ? $editableFields : $fields;
+		$targetFields = array_filter($fields, static fn(array $fSpec): bool => !empty($fSpec['editable']));
 
 		$definitions = [];
 		$values = [];
@@ -3205,104 +3424,15 @@ abstract class MarkupReactViewport extends MarkupInertia
 	 */
 	protected function generateExportPayload(ReactDataProviderInterface $provider, string $format, array $ids = []): array
 	{
-		$exportFormat = in_array($format, ['csv', 'json'], true) ? $format : 'csv';
-		$criteria = $this->buildQueryCriteria();
-		if ($ids !== []) {
-			$criteria['ids'] = $ids;
-		}
-
-		if ($provider instanceof ReactExportProvider) {
-			$exported = $provider->export($exportFormat, $criteria);
-
-			return [
-				'filename' => (string) ($exported['filename'] ?? "export.{$exportFormat}"),
-				'content' => (string) ($exported['body'] ?? ''),
-				'mime' => (string) ($exported['contentType'] ?? ($exportFormat === 'json' ? 'application/json' : 'text/csv; charset=utf-8')),
-			];
-		}
-
-		$slug = preg_replace('/[^a-zA-Z0-9_-]/', '-', $this->componentId ?: 'records') ?: 'records';
-		$maxExportRows = 5000;
-		$chunkLimit = 250;
-		$pageNum = 1;
-		/** @var list<ReactRecord> $allItems */
-		$allItems = [];
-		/** @var array<string, true> $seenIds */
-		$seenIds = [];
-
-		while (count($allItems) < $maxExportRows) {
-			$result = $provider->query(array_replace($criteria, [
-				'pageNum' => $pageNum,
-				'limit' => $chunkLimit,
-			]));
-			if ($result->items === []) {
-				break;
-			}
-			$added = 0;
-			foreach ($result->items as $rec) {
-				$recKey = (string) $rec->id;
-				if ($recKey !== '' && isset($seenIds[$recKey])) {
-					continue;
-				}
-				if ($recKey !== '') {
-					$seenIds[$recKey] = true;
-				}
-				$allItems[] = $rec;
-				$added++;
-				if (count($allItems) >= $maxExportRows) {
-					break 2;
-				}
-			}
-			if (
-				$added === 0
-				|| count($result->items) < $chunkLimit
-				|| ($result->total > 0 && count($allItems) >= $result->total)
-			) {
-				break;
-			}
-			$pageNum++;
-		}
-
-		$cols = $this->resolveDisplayColumns();
-
-		if ($exportFormat === 'json') {
-			$rows = array_map(fn(ReactRecord $r): array => $this->serializeReactRecord($r), $allItems);
-
-			return [
-				'filename' => "{$slug}.json",
-				'content' => (string) json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-				'mime' => 'application/json; charset=UTF-8',
-			];
-		}
-
-		$fh = fopen('php://temp', 'r+');
-		if ($fh === false) {
-			return ['filename' => "{$slug}.csv", 'content' => '', 'mime' => 'text/csv'];
-		}
-
-		$headers = ['id'];
-		foreach (array_keys($cols) as $colKey) {
-			$headers[] = self::sanitizeCsvCell((string) $colKey);
-		}
-		fputcsv($fh, $headers, ',', '"', '');
-
-		foreach ($allItems as $rec) {
-			$line = [self::sanitizeCsvCell((string) $rec->id)];
-			foreach (array_keys($cols) as $colKey) {
-				$line[] = self::sanitizeCsvCell((string) $rec->getDisplayValue((string) $colKey));
-			}
-			fputcsv($fh, $line, ',', '"', '');
-		}
-
-		rewind($fh);
-		$csv = (string) stream_get_contents($fh);
-		fclose($fh);
-
-		return [
-			'filename' => "{$slug}.csv",
-			'content' => $csv,
-			'mime' => 'text/csv; charset=utf-8',
-		];
+		return ViewportExportBuilder::generateExportPayload(
+			$provider,
+			$format,
+			$this->buildQueryCriteria(),
+			$this->resolveDisplayColumns(),
+			$this->componentId,
+			$ids,
+			fn(ReactRecord $r): array => $this->serializeReactRecord($r)
+		);
 	}
 
 	/**
@@ -3314,27 +3444,6 @@ abstract class MarkupReactViewport extends MarkupInertia
 	 */
 	public static function sanitizeCsvCell(string $value): string
 	{
-		if ($value === '') {
-			return '';
-		}
-
-		$dangerous = ['=', '+', '-', '@', "\t", "\r", "\n"];
-		$trimmedFirst = ltrim($value, " \t\r\n")[0] ?? '';
-
-		if ($trimmedFirst !== '' && in_array($trimmedFirst, $dangerous, true)) {
-			if ($trimmedFirst === '-' && preg_match('/^-[0-9]+(\.[0-9]+)?$/', trim($value)) === 1) {
-				return $value;
-			}
-			return "'" . $value;
-		}
-
-		if (in_array($value[0], $dangerous, true)) {
-			if ($value[0] === '-' && preg_match('/^-[0-9]+(\.[0-9]+)?$/', $value) === 1) {
-				return $value;
-			}
-			return "'" . $value;
-		}
-
-		return $value;
+		return ViewportExportBuilder::sanitizeCsvCell($value);
 	}
 }

@@ -44,27 +44,25 @@ final class TiptapConfigFormBuilder
 		self::appendSharedEditorConfigFields($inputfield, $fieldset, false);
 
 		$fieldsApi = $inputfield->wire()->fields;
-		if ($fieldsApi !== null) {
-			/** @var InputfieldSelect $fInherit */
-			$fInherit = $modules->get('InputfieldSelect');
-			$fInherit->attr('name', 'settingsField');
-			$fInherit->label = self::str(__('Inherit Settings From Field', __FILE__));
-			$fInherit->description = self::str(__('Optionally inherit Tiptap toolbar, headline, and feature settings from another Tiptap field.', __FILE__));
-			$fInherit->columnWidth = 50;
-			$fInherit->addOption('', self::str(__('None (configure on this field)', __FILE__)));
-			$rawFieldName = $inputfield->attr('name');
-			$ownName = is_scalar($rawFieldName) ? (string) $rawFieldName : '';
-			foreach ($fieldsApi as $candidate) {
-				if (!$candidate instanceof Field || $candidate->name === $ownName) {
-					continue;
-				}
-				if ((string) $candidate->get('inputfieldClass') === $inputfield->className()) {
-					$fInherit->addOption($candidate->name, $candidate->getLabel() . " ({$candidate->name})");
-				}
+		/** @var InputfieldSelect $fInherit */
+		$fInherit = $modules->get('InputfieldSelect');
+		$fInherit->attr('name', 'settingsField');
+		$fInherit->label = self::str(__('Inherit Settings From Field', __FILE__));
+		$fInherit->description = self::str(__('Optionally inherit Tiptap toolbar, headline, and feature settings from another Tiptap field.', __FILE__));
+		$fInherit->columnWidth = 50;
+		$fInherit->addOption('', self::str(__('None (configure on this field)', __FILE__)));
+		$rawFieldName = $inputfield->attr('name');
+		$ownName = is_scalar($rawFieldName) ? (string) $rawFieldName : '';
+		foreach ($fieldsApi as $candidate) {
+			if (!$candidate instanceof Field || $candidate->name === $ownName) {
+				continue;
 			}
-			$fInherit->val((string) ($inputfield->getSetting('settingsField') ?? ''));
-			$fieldset->add($fInherit);
+			if ((string) $candidate->get('inputfieldClass') === $inputfield->className()) {
+				$fInherit->addOption($candidate->name, $candidate->getLabel() . " ({$candidate->name})");
+			}
 		}
+		$fInherit->val((string) ($inputfield->getSetting('settingsField') ?? ''));
+		$fieldset->add($fInherit);
 
 		/** @var InputfieldTextarea $fJson */
 		$fJson = $modules->get('InputfieldTextarea');
@@ -223,22 +221,20 @@ final class TiptapConfigFormBuilder
 		$container->add($fFeatures);
 
 		$fieldsApi = $inputfield->wire()->fields;
-		if ($fieldsApi !== null) {
-			/** @var InputfieldAsmSelect $fImageFields */
-			$fImageFields = $modules->get('InputfieldAsmSelect');
-			$fImageFields->attr('name', 'imageFields');
-			$fImageFields->label = self::str(__('Image Upload Target Fields', __FILE__));
-			$fImageFields->description = self::str(__('Optionally restrict which image fields accept drag-and-drop or modal uploads. Leave empty to auto-detect multi-image fields on the edited page.', __FILE__));
-			$fImageFields->columnWidth = 50;
-			$fImageFields->addOption('x', self::str(__('Disable direct image uploads', __FILE__)));
-			foreach ($fieldsApi as $imgCandidate) {
-				if ($imgCandidate instanceof Field && $imgCandidate->type instanceof FieldtypeImage) {
-					$fImageFields->addOption($imgCandidate->name, $imgCandidate->getLabel() . " ({$imgCandidate->name})");
-				}
+		/** @var InputfieldAsmSelect $fImageFields */
+		$fImageFields = $modules->get('InputfieldAsmSelect');
+		$fImageFields->attr('name', 'imageFields');
+		$fImageFields->label = self::str(__('Image Upload Target Fields', __FILE__));
+		$fImageFields->description = self::str(__('Optionally restrict which image fields accept drag-and-drop or modal uploads. Leave empty to auto-detect multi-image fields on the edited page.', __FILE__));
+		$fImageFields->columnWidth = 50;
+		$fImageFields->addOption('x', self::str(__('Disable direct image uploads', __FILE__)));
+		foreach ($fieldsApi as $imgCandidate) {
+			if ($imgCandidate instanceof Field && $imgCandidate->type instanceof FieldtypeImage) {
+				$fImageFields->addOption($imgCandidate->name, $imgCandidate->getLabel() . " ({$imgCandidate->name})");
 			}
-			$fImageFields->val(TiptapContentPolicy::normalizeImageFields($readVal('imageFields')));
-			$container->add($fImageFields);
 		}
+		$fImageFields->val(TiptapContentPolicy::normalizeImageFields($readVal('imageFields')));
+		$container->add($fImageFields);
 
 		/** @var InputfieldCheckboxes $fMiniBlocks */
 		$fMiniBlocks = $modules->get('InputfieldCheckboxes');

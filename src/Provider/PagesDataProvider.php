@@ -465,66 +465,9 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 		return $actions;
 	}
 
-	/**
-	 * Split a ProcessWire selector string into top-level comma-separated clauses,
-	 * respecting quotes and nested `[...]` / `(...)` groups.
-	 *
-	 * @return list<string>
-	 */
-	private static function splitTopLevelSelectorClauses(string $selector): array
-	{
-		$trimmed = trim($selector);
-		if ($trimmed === '') {
-			return [];
-		}
-
-		$clauses = [];
-		$depth = 0;
-		$inSingle = false;
-		$inDouble = false;
-		$buffer = '';
-		$len = strlen($trimmed);
-
-		for ($i = 0; $i < $len; $i++) {
-			$ch = $trimmed[$i];
-			$prev = $i > 0 ? $trimmed[$i - 1] : '';
-			if ($ch === "'" && !$inDouble && $prev !== '\\') {
-				$inSingle = !$inSingle;
-			} elseif ($ch === '"' && !$inSingle && $prev !== '\\') {
-				$inDouble = !$inDouble;
-			} elseif (!$inSingle && !$inDouble) {
-				if ($ch === '[' || $ch === '(') {
-					$depth++;
-				} elseif (($ch === ']' || $ch === ')') && $depth > 0) {
-					$depth--;
-				} elseif ($ch === ',' && $depth === 0) {
-					$clause = trim($buffer);
-					if ($clause !== '') {
-						$clauses[] = $clause;
-					}
-					$buffer = '';
-					continue;
-				}
-			}
-			$buffer .= $ch;
-		}
-		$tail = trim($buffer);
-		if ($tail !== '') {
-			$clauses[] = $tail;
-		}
-
-		return $clauses;
-	}
-
 	private static function hasTopLevelSortClause(string $selector): bool
 	{
-		foreach (self::splitTopLevelSelectorClauses($selector) as $clause) {
-			if (preg_match('/^sort\s*=/i', $clause) === 1) {
-				return true;
-			}
-		}
-
-		return false;
+		return PagesSelectorHelper::hasTopLevelSortClause($selector);
 	}
 
 	/**
@@ -534,28 +477,7 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 	 */
 	public static function stripTopLevelPaginationClauses(string $selector): array
 	{
-		$clauses = self::splitTopLevelSelectorClauses($selector);
-		if ($clauses === []) {
-			return ['', null];
-		}
-
-		$kept = [];
-		$parsedLimit = null;
-		foreach ($clauses as $clause) {
-			if (preg_match('/^limit\s*=\s*(-?\d+)$/i', $clause, $m) === 1) {
-				$rawLimit = (int) $m[1];
-				if ($rawLimit > 0) {
-					$parsedLimit = max(1, min(250, $rawLimit));
-				}
-				continue;
-			}
-			if (preg_match('/^start\s*=\s*-?\d+$/i', $clause) === 1) {
-				continue;
-			}
-			$kept[] = $clause;
-		}
-
-		return [implode(', ', $kept), $parsedLimit];
+		return PagesSelectorHelper::stripTopLevelPaginationClauses($selector);
 	}
 
 	/**
@@ -714,11 +636,20 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 		$canViewUnpublished = $user->isSuperuser() || $user->hasPermission('page-edit');
 
 		if ($statusFilter === 'trash' && $canViewUnpublished) {
-			$parts = $this->pageItems !== null
-				? [$this->baseSelector]
-				: $this->buildTrashScopeClauses();
-			$parts[] = 'include=trash';
-			$parts[] = 'status>=' . Page::statusTrash;
+			if ($this->pageItems !== null) {
+				$parts = [$this->baseSelector];
+				$parts[] = 'include=trash';
+				$parts[] = 'status>=' . Page::statusTrash;
+			} else {
+				$trashParts = $this->buildTrashScopeClauses();
+				if (trim($this->baseSelector) !== '' && $trashParts === []) {
+					$parts = ['id=0'];
+				} else {
+					$parts = $trashParts;
+					$parts[] = 'include=trash';
+					$parts[] = 'status>=' . Page::statusTrash;
+				}
+			}
 		} elseif (($statusFilter === 'unpublished' || $statusFilter === 'draft') && $canViewUnpublished) {
 			$parts[] = 'include=unpublished';
 			$parts[] = 'status&' . Page::statusUnpublished;
@@ -892,41 +823,45 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 				}
 			} elseif ($isSuperuser) {
 				$trashParts = $this->buildTrashScopeClauses();
-				$trashParts[] = 'include=trash';
-				$trashParts[] = 'status>=' . Page::statusTrash;
-				$trashCount = $pages->count(implode(', ', $trashParts));
+				if (trim($this->baseSelector) === '' || $trashParts !== []) {
+					$trashParts[] = 'include=trash';
+					$trashParts[] = 'status>=' . Page::statusTrash;
+					$trashCount = $pages->count(implode(', ', $trashParts));
+				}
 			} else {
 				$trashBaseParts = $this->buildTrashScopeClauses();
-				$trashBaseParts[] = 'include=trash';
-				$trashBaseParts[] = 'status>=' . Page::statusTrash;
-				$trashBaseParts[] = 'sort=id';
-				$trashScanOffset = 0;
-				$trashChunkSize = 250;
-				while ($trashScanOffset < 5000) {
-					$trashParts = $trashBaseParts;
-					$trashParts[] = "start={$trashScanOffset}";
-					$trashParts[] = "limit={$trashChunkSize}";
-					$trashChunk = $pages->find(implode(', ', $trashParts));
-					$trashChunkCount = $trashChunk->count();
-					if ($trashChunkCount === 0) {
-						break;
-					}
-					foreach ($trashChunk as $tp) {
-						if (
-							$tp instanceof Page
-							&& $tp->id > 1
-							&& !$this->isProtectedSystemPage($tp)
-							&& ($tp->viewable() || $tp->editable())
-						) {
-							$trashCount++;
+				if (trim($this->baseSelector) === '' || $trashBaseParts !== []) {
+					$trashBaseParts[] = 'include=trash';
+					$trashBaseParts[] = 'status>=' . Page::statusTrash;
+					$trashBaseParts[] = 'sort=id';
+					$trashScanOffset = 0;
+					$trashChunkSize = 250;
+					while ($trashScanOffset < 5000) {
+						$trashParts = $trashBaseParts;
+						$trashParts[] = "start={$trashScanOffset}";
+						$trashParts[] = "limit={$trashChunkSize}";
+						$trashChunk = $pages->find(implode(', ', $trashParts));
+						$trashChunkCount = $trashChunk->count();
+						if ($trashChunkCount === 0) {
+							break;
 						}
-						if ($tp instanceof Page && $tp->id > 0) {
-							$pages->uncache($tp);
+						foreach ($trashChunk as $tp) {
+							if (
+								$tp instanceof Page
+								&& $tp->id > 1
+								&& !$this->isProtectedSystemPage($tp)
+								&& ($tp->viewable() || $tp->editable())
+							) {
+								$trashCount++;
+							}
+							if ($tp instanceof Page && $tp->id > 0) {
+								$pages->uncache($tp);
+							}
 						}
-					}
-					$trashScanOffset += $trashChunkCount;
-					if ($trashChunkCount < $trashChunkSize || $trashScanOffset >= $trashChunk->getTotal()) {
-						break;
+						$trashScanOffset += $trashChunkCount;
+						if ($trashChunkCount < $trashChunkSize || $trashScanOffset >= $trashChunk->getTotal()) {
+							break;
+						}
 					}
 				}
 			}
@@ -1056,6 +991,34 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 			'contentType' => $fmt === 'json' ? 'application/json; charset=UTF-8' : 'text/csv; charset=utf-8',
 			'body' => $body,
 		];
+	}
+
+	/**
+	 * Resolve a single in-scope ProcessWire page by ID into a `ReactRecord` for action validation and lookups.
+	 */
+	public function findById(string $id): ?ReactRecord
+	{
+		$cleanId = trim($id);
+		if ($cleanId === '' || !ctype_digit($cleanId)) {
+			return null;
+		}
+		$pageId = (int) $cleanId;
+		if ($pageId <= 0) {
+			return null;
+		}
+		$p = $this->wire()->pages->get($pageId);
+		if (!$p instanceof Page || !$p->id || !$this->matchesBaseScope($p)) {
+			return null;
+		}
+		$isSuperuser = (bool) $this->wire()->user->isSuperuser();
+		if (!$isSuperuser && !$p->viewable() && !$p->editable()) {
+			return null;
+		}
+		$adminUrl = rtrim((string) ($this->wire()->config->urls->admin ?: '/processwire'), '/');
+		/** @var array<int, int> $depthByParentId */
+		$depthByParentId = [0 => 0];
+
+		return $this->buildRecordFromPage($p, $adminUrl, $isSuperuser, $depthByParentId);
 	}
 
 	/**
@@ -1259,41 +1222,7 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 	 */
 	private static function extractPageThumb(mixed $media, string $fallbackAlt): ?array
 	{
-		$first = null;
-		$count = 0;
-		if ($media instanceof Pageimages) {
-			$count = $media->count();
-			$candidate = $media->first();
-			if ($candidate instanceof Pageimage) {
-				$first = $candidate;
-			}
-		} elseif ($media instanceof Pageimage) {
-			$first = $media;
-			$count = 1;
-		}
-		if ($first === null) {
-			return null;
-		}
-
-		$src = (string) $first->url;
-		try {
-			if ($first->filename !== '' && is_file($first->filename)) {
-				$src = (string) $first->size(72, 72)->url;
-			}
-		} catch (\Throwable) {
-			$src = (string) $first->url;
-		}
-		if ($src === '') {
-			return null;
-		}
-
-		$alt = trim((string) $first->description) !== '' ? trim((string) $first->description) : ($fallbackAlt !== '' ? $fallbackAlt : (string) $first->basename);
-
-		return [
-			'src' => $src,
-			'alt' => $alt,
-			'count' => max(1, $count),
-		];
+		return PagesSelectorHelper::extractPageThumb($media, $fallbackAlt);
 	}
 
 	public function mutate(string $operation, array $ids, array $payload = []): int
@@ -1402,7 +1331,11 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 			|| str_contains($this->baseSelector, "parent={$adminRootId}");
 		$affected = 0;
 		foreach ($ids as $idx => $rawId) {
-			$pageId = (int) $rawId;
+			$rawIdStr = is_int($rawId) || is_string($rawId) ? trim((string) $rawId) : '';
+			if ($rawIdStr === '' || !ctype_digit($rawIdStr)) {
+				continue;
+			}
+			$pageId = (int) $rawIdStr;
 			if ($pageId <= 1) {
 				continue;
 			}
@@ -1485,7 +1418,7 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 						}
 						break;
 					case 'delete':
-						if ($p->deleteable() && $this->canDeleteSubtree($p, $adminRootId, $targetsAdmin)) {
+						if ($p->isTrash() && $p->deleteable() && $this->canDeleteSubtree($p, $adminRootId, $targetsAdmin)) {
 							$pages->delete($p, true);
 							$affected++;
 						}
@@ -1542,25 +1475,30 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 									: strtolower(trim(is_scalar($rawVal) ? (string) $rawVal : ''));
 								$p->setAndSave($field, in_array($boolStr, ['1', 'true', 'yes', 'on'], true) ? 1 : 0);
 								$affected++;
-							} elseif ($fieldTypeObj instanceof FieldtypeDatetime && is_string($rawVal)) {
-								$trimmedDate = trim($rawVal);
-								if ($trimmedDate === '') {
-									$p->setAndSave($field, '');
-								} elseif (ctype_digit($trimmedDate)) {
-									$p->setAndSave($field, (int) $trimmedDate);
-								} else {
-									$parsedTs = strtotime(str_replace('T', ' ', $trimmedDate));
-									$p->setAndSave($field, $parsedTs !== false ? $parsedTs : $trimmedDate);
+							} elseif ($fieldTypeObj instanceof FieldtypeDatetime) {
+								if (is_string($rawVal)) {
+									$trimmedDate = trim($rawVal);
+									if ($trimmedDate === '') {
+										$p->setAndSave($field, '');
+									} elseif (ctype_digit($trimmedDate)) {
+										$p->setAndSave($field, (int) $trimmedDate);
+									} else {
+										$parsedTs = strtotime(str_replace('T', ' ', $trimmedDate));
+										$p->setAndSave($field, $parsedTs !== false ? $parsedTs : $trimmedDate);
+									}
+									$affected++;
+								} elseif (is_int($rawVal)) {
+									$p->setAndSave($field, $rawVal);
+									$affected++;
 								}
-								$affected++;
-							} else {
-								$p->setAndSave($field, $rawVal);
+							} elseif (is_scalar($rawVal)) {
+								$p->setAndSave($field, is_float($rawVal) ? (string) $rawVal : $rawVal);
 								$affected++;
 							}
 						}
 						break;
 					case 'toggle_field':
-						$field = trim((string) ($payload['field'] ?? ''));
+						$field = is_string($payload['field'] ?? null) ? trim($payload['field']) : '';
 						if ($field !== '' && $this->canWriteField($p, $field)) {
 							$fieldObj = $p->getField($field);
 							$fieldTypeObj = $fieldObj?->type;
@@ -1612,6 +1550,7 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 		try {
 			$selectors = new Selectors($rawSelector);
 			$checkClauses = [];
+			$hadStrippedTrashClause = false;
 			foreach ($selectors as $sel) {
 				$field = is_array($sel->field) ? implode('|', $sel->field) : (string) $sel->field;
 				$lower = strtolower(trim($field));
@@ -1619,12 +1558,17 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 					continue;
 				}
 				if ($page->isTrash() && in_array($lower, ['parent', 'parent_id', 'has_parent', 'status'], true)) {
+					$hadStrippedTrashClause = true;
 					continue;
 				}
 				$checkClauses[] = (string) $sel;
 			}
 
-			return $checkClauses === [] || $page->matches(implode(', ', $checkClauses));
+			if ($checkClauses === []) {
+				return !$hadStrippedTrashClause;
+			}
+
+			return $page->matches(implode(', ', $checkClauses));
 		} catch (\Throwable) {
 			return false;
 		}
@@ -1635,29 +1579,7 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 	 */
 	private function isProtectedSystemPage(Page $page): bool
 	{
-		$id = (int) $page->id;
-		if ($id <= 1) {
-			return true;
-		}
-		if ($page->hasStatus(Page::statusSystem) || $page->hasStatus(Page::statusSystemID)) {
-			return true;
-		}
-		$config = $this->wire()->config;
-		$systemIds = [
-			(int) ($config->adminRootPageID ?: 2),
-			(int) ($config->trashPageID ?: 7),
-			(int) ($config->http404PageID ?: 27),
-			(int) ($config->guestUserPageID ?: 40),
-			(int) ($config->superUserPageID ?: 41),
-			(int) ($config->usersPageID ?: 29),
-			(int) ($config->rolesPageID ?: 30),
-			(int) ($config->permissionsPageID ?: 31),
-		];
-		if (in_array($id, $systemIds, true)) {
-			return true;
-		}
-
-		return false;
+		return PagesSelectorHelper::isProtectedSystemPage($page, $this->wire()->config);
 	}
 
 	/**
@@ -1991,44 +1913,7 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 	 */
 	private function isBlockedRawUpdateField(Page $page, Field $fieldObj): bool
 	{
-		$fieldTypeObj = $fieldObj->type;
-		if (
-			$fieldTypeObj instanceof FieldtypeFile
-			|| $fieldTypeObj instanceof FieldtypeFieldsetOpen
-			|| ($fieldTypeObj !== null && in_array(strtolower($fieldTypeObj->className()), [
-				'fieldtypeimage',
-				'fieldtypefieldsetclose',
-				'fieldtypefieldsettabopen',
-			], true))
-		) {
-			return true;
-		}
-
-		$inputfieldClass = strtolower(trim((string) ($fieldObj->get('inputfieldClass') ?: $fieldObj->get('inputfield') ?: '')));
-		if ($inputfieldClass !== '' && in_array($inputfieldClass, self::BLOCKED_RAW_INPUTFIELDS, true)) {
-			return true;
-		}
-
-		$inputfieldObj = $fieldObj->getInputfield($page);
-		if ($inputfieldObj instanceof Inputfield) {
-			$resolvedClass = strtolower(trim($inputfieldObj->className()));
-			if (in_array($resolvedClass, self::BLOCKED_RAW_INPUTFIELDS, true)) {
-				return true;
-			}
-			$parents = array_map(
-				static function (string $fqcn): string {
-					$pos = strrpos($fqcn, '\\');
-
-					return strtolower($pos !== false ? substr($fqcn, $pos + 1) : $fqcn);
-				},
-				array_merge([get_class($inputfieldObj)], array_values(class_parents($inputfieldObj) ?: [])),
-			);
-			if (array_intersect($parents, self::BLOCKED_RAW_INPUTFIELDS) !== []) {
-				return true;
-			}
-		}
-
-		return false;
+		return PagesSelectorHelper::isBlockedRawUpdateField($page, $fieldObj, self::BLOCKED_RAW_INPUTFIELDS);
 	}
 
 	/**
@@ -2135,66 +2020,12 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 	 */
 	private function pruneQuickEditInputfields(InputfieldWrapper $wrapper, Page $p, array &$editableFields): void
 	{
-		$blocked = [
-			'id',
-			'pass',
-			'roles',
-			'permissions',
-			'template',
-			'templates_id',
-			'parent',
-			'parent_id',
-			'status',
-			'created',
-			'modified',
-			'created_users_id',
-			'modified_users_id',
-			'delete_page',
-			'sortfield',
-			'sortfield_reverse',
-			'_pw_page_name',
-			'_page_meta',
-		];
-
-		foreach ($wrapper->children() as $child) {
-			if (!$child instanceof Inputfield) {
-				continue;
-			}
-			$rawName = $child->attr('name');
-			$name = is_scalar($rawName) ? trim((string) $rawName) : '';
-			$lowerName = strtolower($name);
-			if (
-				$child instanceof InputfieldSubmit
-				|| $child instanceof InputfieldHidden
-				|| $child instanceof InputfieldPassword
-				|| strtolower($child->className()) === 'inputfieldbutton'
-				|| strtolower($child->className()) === 'inputfieldpassword'
-				|| ($name !== '' && (
-					in_array($lowerName, $blocked, true)
-					|| str_starts_with($lowerName, 'submit_')
-					|| str_starts_with($lowerName, '_after_submit_')
-				))
-			) {
-				$wrapper->remove($child);
-				continue;
-			}
-
-			if ($child instanceof InputfieldWrapper) {
-				$this->pruneQuickEditInputfields($child, $p, $editableFields);
-				if ($child->children()->count() === 0) {
-					$wrapper->remove($child);
-				}
-				continue;
-			}
-
-			if ($name === '' || !$p->editable($name, false) || !$this->canWriteField($p, $name, true)) {
-				$wrapper->remove($child);
-				continue;
-			}
-
-			$child->resetTrackChanges(true);
-			$editableFields[$name] = $child;
-		}
+		PagesSelectorHelper::pruneQuickEditInputfields(
+			$wrapper,
+			$p,
+			$editableFields,
+			fn(Page $page, string $field, bool $allowTitleAndName): bool => $this->canWriteField($page, $field, $allowTitleAndName),
+		);
 	}
 
 	/**

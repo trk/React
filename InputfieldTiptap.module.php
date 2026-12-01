@@ -282,11 +282,11 @@ class InputfieldTiptap extends InputfieldTextarea implements ConfigurableModule,
 		}
 
 		$hasPage = $this->getSetting('hasPage');
-		if (($hasPage instanceof Page && $hasPage->id > 0) || ($user instanceof User && $user->hasPermission('page-edit'))) {
+		if (($hasPage instanceof Page && $hasPage->id > 0) || $user->hasPermission('page-edit')) {
 			return (bool) $languages->editable($lang);
 		}
 
-		if ($user instanceof User && $user->isLoggedin()) {
+		if ($user->isLoggedin()) {
 			$permissionName = (string) $languages->getPageEditPermission($lang);
 			return $permissionName === '' ? true : (bool) $user->hasPermission($permissionName);
 		}
@@ -1123,13 +1123,13 @@ class InputfieldTiptap extends InputfieldTextarea implements ConfigurableModule,
 				}
 				$lName = $this->encodeHtmlAttribute((string) ($langEntry['inputName'] ?? ''));
 				$lId = $this->encodeHtmlAttribute((string) ($langEntry['inputId'] ?? ''));
-				$lVal = htmlspecialchars((string) ($langEntry['value'] ?? ''), ENT_QUOTES, 'UTF-8');
+				$lVal = $this->wire()->sanitizer->entities((string) ($langEntry['value'] ?? ''));
 				if ($lName !== '') {
 					$out .= "<textarea id=\"{$lId}\" name=\"{$lName}\" hidden data-inertia-input=\"{$lName}\">{$lVal}</textarea>";
 				}
 			}
 		} elseif ($name !== '') {
-			$safeVal = htmlspecialchars((string) ($data['value'] ?? ''), ENT_QUOTES, 'UTF-8');
+			$safeVal = $this->wire()->sanitizer->entities((string) ($data['value'] ?? ''));
 			$out .= "<textarea id=\"{$safeId}\" name=\"{$safeName}\" hidden data-inertia-input=\"{$safeName}\">{$safeVal}</textarea>";
 		}
 
@@ -1184,7 +1184,7 @@ class InputfieldTiptap extends InputfieldTextarea implements ConfigurableModule,
 			if ($targetLang instanceof Language && !$this->isLanguageEditable($targetLang)) {
 				return $this;
 			}
-			$cleaned = $this->cleanSubmittedHtmlOnce($name, (string) $input[$name]);
+			$cleaned = $this->cleanSubmittedHtmlOnce($name, is_scalar($input[$name]) ? (string) $input[$name] : '');
 			$rawPrev = $this->attr('value');
 			$previous = is_scalar($rawPrev) ? (string) $rawPrev : '';
 			if ($cleaned !== $previous) {
@@ -1212,7 +1212,7 @@ class InputfieldTiptap extends InputfieldTextarea implements ConfigurableModule,
 				if ($input[$postKey] === null) {
 					continue;
 				}
-				$cleaned = $this->cleanSubmittedHtmlOnce($postKey, (string) $input[$postKey]);
+				$cleaned = $this->cleanSubmittedHtmlOnce($postKey, is_scalar($input[$postKey]) ? (string) $input[$postKey] : '');
 				$propKey = $isDefault ? 'value' : "value{$langId}";
 				$rawPrevProp = $isDefault ? $this->attr('value') : $this->get($propKey);
 				$prev = is_scalar($rawPrevProp) ? (string) $rawPrevProp : '';
@@ -1234,7 +1234,7 @@ class InputfieldTiptap extends InputfieldTextarea implements ConfigurableModule,
 			return $this;
 		}
 
-		$cleaned = $this->cleanSubmittedHtmlOnce($name, (string) $input[$name]);
+		$cleaned = $this->cleanSubmittedHtmlOnce($name, is_scalar($input[$name]) ? (string) $input[$name] : '');
 		$rawPrevVal = $this->attr('value');
 		$previous = is_scalar($rawPrevVal) ? (string) $rawPrevVal : '';
 		if ($cleaned !== $previous) {

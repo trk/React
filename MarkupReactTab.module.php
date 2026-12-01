@@ -261,7 +261,7 @@ class MarkupReactTab extends InputfieldFieldset implements InertiaSerializable
 			$paneLazySetting = $pane->getSetting('lazyLoad');
 			$canBeLazy = $paneLazySetting !== null ? (bool) $paneLazySetting : $groupLazyLoad;
 
-			if ($canBeLazy && (string) $lazyMarker === '1') {
+			if ($canBeLazy && is_scalar($lazyMarker) && (string) $lazyMarker === '1') {
 				$pane->setQuietly('_pwTabUnloaded', true);
 				foreach ($pane->getAll(['withWrappers' => true]) as $descendant) {
 					if (!$descendant instanceof Inputfield) {

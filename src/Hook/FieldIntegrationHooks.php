@@ -779,13 +779,13 @@ final class FieldIntegrationHooks extends Wire
 
 		$rawVector = $field->get('vectorIcon');
 		$input = $this->wire()->input;
+		$postedVector = $input->post('vectorIcon');
 		if (
 			$input->requestMethod('POST')
-			&& isset($_POST['vectorIcon'])
-			&& is_string($_POST['vectorIcon'])
+			&& is_string($postedVector)
 			&& (int) ($input->post('id') ?: $input->get('id')) === (int) $field->id
 		) {
-			$rawVector = $_POST['vectorIcon'];
+			$rawVector = $postedVector;
 		}
 
 		if ($rawVector === null) {
@@ -833,13 +833,13 @@ final class FieldIntegrationHooks extends Wire
 
 		$rawVector = $field->get('vectorIcon');
 		$input = $this->wire()->input;
+		$postedVector = $input->post('vectorIcon');
 		if (
 			$input->requestMethod('POST')
-			&& isset($_POST['vectorIcon'])
-			&& is_string($_POST['vectorIcon'])
+			&& is_string($postedVector)
 			&& (int) ($input->post('id') ?: $input->get('id')) === (int) $field->id
 		) {
-			$rawVector = $_POST['vectorIcon'];
+			$rawVector = $postedVector;
 		}
 
 		if ($rawVector === null) {
@@ -889,13 +889,13 @@ final class FieldIntegrationHooks extends Wire
 
 		$rawVector = $template->get('vectorIcon');
 		$input = $this->wire()->input;
+		$postedVector = $input->post('vectorIcon');
 		if (
 			$input->requestMethod('POST')
-			&& isset($_POST['vectorIcon'])
-			&& is_string($_POST['vectorIcon'])
+			&& is_string($postedVector)
 			&& (int) ($input->post('id') ?: $input->get('id')) === (int) $template->id
 		) {
-			$rawVector = $_POST['vectorIcon'];
+			$rawVector = $postedVector;
 		}
 
 		if ($rawVector === null) {

@@ -574,8 +574,12 @@ final class ArrayDataProvider extends Wire implements
 			return ($this->quickEditSaver)($id, $input);
 		}
 
-		$title = trim((string) ($input['title'] ?? ''));
-		if ($title === '') {
+		$titleEditable = isset($this->inlineEditableFields['title'])
+			|| (is_array($this->columns['title'] ?? null) && !empty($this->columns['title']['editable']))
+			|| ($this->columns === [] && $this->inlineEditableFields === []);
+		$hasSubmittedTitle = array_key_exists('title', $input);
+		$title = is_scalar($input['title'] ?? null) ? trim((string) $input['title']) : '';
+		if (($id === '__new__' || $hasSubmittedTitle || $titleEditable) && $title === '') {
 			return [
 				'ok' => false,
 				'message' => $this->_('Title is required.'),
@@ -587,7 +591,7 @@ final class ArrayDataProvider extends Wire implements
 			$newId = 'item_' . (count($this->items) + 1);
 			$row = ['id' => $newId, 'title' => $title, 'status' => 1];
 			foreach ($input as $k => $v) {
-				if (is_string($k) && $k !== '' && !str_starts_with($k, '_token') && !str_starts_with($k, 'TOKEN') && $k !== 'itemId') {
+				if (is_string($k) && $this->isAllowedQuickField($k)) {
 					$row[$k] = $v;
 				}
 			}
@@ -597,14 +601,16 @@ final class ArrayDataProvider extends Wire implements
 		}
 
 		foreach ($this->items as $idx => $row) {
-			$arr = $row instanceof ReactRecord ? $row->values : (is_array($row) ? $row : []);
+			$arr = self::flattenRow($row);
 			$itemId = (string) ($arr['id'] ?? ($row instanceof ReactRecord ? $row->id : ($idx + 1)));
 			if ($itemId !== $id) {
 				continue;
 			}
-			$arr['title'] = $title;
+			if ($title !== '') {
+				$arr['title'] = $title;
+			}
 			foreach ($input as $k => $v) {
-				if (is_string($k) && $k !== '' && !str_starts_with($k, '_token') && !str_starts_with($k, 'TOKEN') && $k !== 'itemId') {
+				if (is_string($k) && $this->isAllowedQuickField($k)) {
 					$arr[$k] = $v;
 				}
 			}
@@ -630,13 +636,53 @@ final class ArrayDataProvider extends Wire implements
 			'status' => 1,
 		];
 		foreach ($context as $ctxKey => $ctxVal) {
-			if (is_string($ctxKey) && $ctxKey !== '' && $ctxKey !== 'id' && $ctxKey !== 'title' && is_scalar($ctxVal) && (string) $ctxVal !== '') {
+			if (!is_string($ctxKey) || !$this->isAllowedQuickField($ctxKey)) {
+				continue;
+			}
+			if (is_scalar($ctxVal) && (string) $ctxVal !== '') {
 				$row[$ctxKey] = (string) $ctxVal;
 			}
 		}
 		$this->items[] = $row;
 
 		return $newId;
+	}
+
+	private function isAllowedQuickField(string $key): bool
+	{
+		if ($key === '' || str_starts_with($key, '_') || str_starts_with($key, 'TOKEN') || $key === 'itemId') {
+			return false;
+		}
+
+		static $reservedKeys = [
+			'id' => true,
+			'title' => true,
+			'status' => true,
+			'statusVariant' => true,
+			'statusLabel' => true,
+			'editUrl' => true,
+			'viewUrl' => true,
+			'depth' => true,
+			'sort' => true,
+			'created' => true,
+			'modified' => true,
+			'hasDraft' => true,
+			'badges' => true,
+			'cells' => true,
+			'meta' => true,
+			'formatted' => true,
+			'htmlColumns' => true,
+		];
+
+		if (isset($reservedKeys[$key])) {
+			return false;
+		}
+
+		if ($this->columns !== [] || $this->inlineEditableFields !== []) {
+			return array_key_exists($key, $this->columns) || array_key_exists($key, $this->inlineEditableFields);
+		}
+
+		return true;
 	}
 
 	public function recordActions(ReactRecord $record): array
@@ -802,7 +848,7 @@ final class ArrayDataProvider extends Wire implements
 		$fieldFilters = is_array($criteria['fieldFilters'] ?? null) ? $criteria['fieldFilters'] : [];
 		if (is_array($viewMeta['fieldFilters'] ?? null)) {
 			foreach ($viewMeta['fieldFilters'] as $vfKey => $vfVal) {
-				if (!isset($fieldFilters[$vfKey]) || $fieldFilters[$vfKey] === '') {
+				if ((!isset($fieldFilters[$vfKey]) || $fieldFilters[$vfKey] === '') && is_scalar($vfVal)) {
 					$fieldFilters[(string) $vfKey] = (string) $vfVal;
 				}
 			}
@@ -872,11 +918,12 @@ final class ArrayDataProvider extends Wire implements
 			}
 
 			foreach ($fieldFilters as $fKey => $fVal) {
-				$fVal = trim((string) $fVal);
+				$fVal = is_scalar($fVal) ? trim((string) $fVal) : '';
 				if ($fVal === '') {
 					continue;
 				}
-				if ((string) $rec->getValue($fKey, '') !== $fVal) {
+				$recFieldVal = $rec->getValue($fKey, '');
+				if ((!is_scalar($recFieldVal) ? '' : (string) $recFieldVal) !== $fVal) {
 					return false;
 				}
 			}
@@ -937,7 +984,7 @@ final class ArrayDataProvider extends Wire implements
 			$affected = 0;
 			$keptItems = [];
 			foreach ($this->items as $row) {
-				$arr = $row instanceof ReactRecord ? $row->values : (is_array($row) ? $row : []);
+				$arr = self::flattenRow($row);
 				$status = (int) ($arr['status'] ?? ($row instanceof ReactRecord ? $row->status : 1));
 				if (($status & ReactRecord::STATUS_TRASH) === ReactRecord::STATUS_TRASH) {
 					$affected++;
@@ -948,7 +995,7 @@ final class ArrayDataProvider extends Wire implements
 			$this->items = $keptItems;
 			if ($this->mutator !== null) {
 				$rawRows = array_map(
-					static fn (array|ReactRecord $r): array => $r instanceof ReactRecord ? $r->values : $r,
+					static fn (array|ReactRecord $r): array => self::flattenRow($r),
 					$this->items
 				);
 				$this->items = ($this->mutator)($operation, $ids, $payload, $rawRows);
@@ -966,7 +1013,7 @@ final class ArrayDataProvider extends Wire implements
 			$byId = [];
 			$rest = [];
 			foreach ($this->items as $idx => $row) {
-				$arr = $row instanceof ReactRecord ? $row->values : (is_array($row) ? $row : []);
+				$arr = self::flattenRow($row);
 				$itemId = (string) ($arr['id'] ?? ($row instanceof ReactRecord ? $row->id : ($idx + 1)));
 				if (in_array($itemId, $orderedIds, true)) {
 					$byId[$itemId] = $arr;
@@ -1002,7 +1049,7 @@ final class ArrayDataProvider extends Wire implements
 			$rows = [];
 			$foundIdx = -1;
 			foreach ($this->items as $idx => $row) {
-				$arr = $row instanceof ReactRecord ? $row->values : (is_array($row) ? $row : []);
+				$arr = self::flattenRow($row);
 				$itemId = (string) ($arr['id'] ?? ($row instanceof ReactRecord ? $row->id : ($idx + 1)));
 				if ($itemId === $targetId) {
 					$foundIdx = count($rows);
@@ -1034,7 +1081,7 @@ final class ArrayDataProvider extends Wire implements
 		$deletedIndices = [];
 
 		foreach ($this->items as $idx => $row) {
-			$arr = $row instanceof ReactRecord ? $row->values : (is_array($row) ? $row : []);
+			$arr = self::flattenRow($row);
 			$itemId = (string) ($arr['id'] ?? ($row instanceof ReactRecord ? $row->id : ($idx + 1)));
 			if (!isset($idMap[$itemId])) {
 				continue;
@@ -1056,7 +1103,7 @@ final class ArrayDataProvider extends Wire implements
 					$affected++;
 					break;
 				case 'toggle_status':
-					$curStatus = (int) ($arr['status'] ?? 1);
+					$curStatus = (int) ($arr['status'] ?? ($row instanceof ReactRecord ? $row->status : 1));
 					$isCurrentlyDraft = ($curStatus & ReactRecord::STATUS_DRAFT) === ReactRecord::STATUS_DRAFT;
 					$arr['status'] = $isCurrentlyDraft ? 1 : 2;
 					$arr['statusVariant'] = $isCurrentlyDraft ? 'success' : 'warning';
@@ -1072,6 +1119,13 @@ final class ArrayDataProvider extends Wire implements
 					$affected++;
 					break;
 				case 'restore':
+					$curStatus = (int) ($arr['status'] ?? ($row instanceof ReactRecord ? $row->status : 1));
+					if (
+						array_key_exists('trash', $this->statusOptions)
+						&& ($curStatus & ReactRecord::STATUS_TRASH) !== ReactRecord::STATUS_TRASH
+					) {
+						break;
+					}
 					$arr['status'] = 1;
 					$arr['statusVariant'] = 'success';
 					$arr['statusLabel'] = 'Published';
@@ -1079,6 +1133,13 @@ final class ArrayDataProvider extends Wire implements
 					$affected++;
 					break;
 				case 'delete':
+					$curStatus = (int) ($arr['status'] ?? ($row instanceof ReactRecord ? $row->status : 1));
+					if (
+						array_key_exists('trash', $this->statusOptions)
+						&& ($curStatus & ReactRecord::STATUS_TRASH) !== ReactRecord::STATUS_TRASH
+					) {
+						break;
+					}
 					$deletedIndices[$idx] = true;
 					$affected++;
 					break;
@@ -1090,7 +1151,7 @@ final class ArrayDataProvider extends Wire implements
 					$affected++;
 					break;
 				case 'update_field':
-					$field = (string) ($payload['field'] ?? '');
+					$field = is_scalar($payload['field'] ?? null) ? (string) $payload['field'] : '';
 					$val = $payload['value'] ?? '';
 					if ($field !== '') {
 						$arr[$field] = $val;
@@ -1099,7 +1160,7 @@ final class ArrayDataProvider extends Wire implements
 					}
 					break;
 				case 'toggle_field':
-					$field = (string) ($payload['field'] ?? '');
+					$field = is_scalar($payload['field'] ?? null) ? (string) $payload['field'] : '';
 					if ($field !== '') {
 						$curVal = $arr[$field] ?? false;
 						$isTruthy = $curVal === true || $curVal === 1 || $curVal === '1' || $curVal === 'true';
@@ -1126,12 +1187,68 @@ final class ArrayDataProvider extends Wire implements
 
 		if ($this->mutator !== null) {
 			$rawRows = array_map(
-				static fn (array|ReactRecord $r): array => $r instanceof ReactRecord ? $r->values : $r,
+				static fn (array|ReactRecord $r): array => self::flattenRow($r),
 				$this->items
 			);
 			$this->items = ($this->mutator)($operation, $ids, $payload, $rawRows);
 		}
 
 		return $affected;
+	}
+
+	/**
+	 * Flatten a `ReactRecord` or raw associative row into a complete mutable array preserving top-level metadata.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function flattenRow(mixed $row): array
+	{
+		if (!$row instanceof ReactRecord) {
+			return is_array($row) ? $row : [];
+		}
+
+		$base = [
+			'id' => $row->id,
+			'title' => $row->title,
+			'name' => $row->name,
+			'status' => $row->status,
+			'statusVariant' => $row->statusVariant,
+			'statusLabel' => $row->statusLabel,
+			'editUrl' => $row->editUrl,
+			'viewUrl' => $row->viewUrl,
+			'depth' => $row->depth,
+			'sort' => $row->sort,
+			'created' => $row->created,
+			'modified' => $row->modified,
+			'hasDraft' => $row->hasDraft,
+		];
+		if ($row->subtitle !== '') {
+			$base['subtitle'] = $row->subtitle;
+		}
+		if ($row->icon !== '' && $row->icon !== []) {
+			$base['icon'] = $row->icon;
+		}
+		if ($row->thumb !== null) {
+			$base['thumb'] = $row->thumb;
+		}
+		if ($row->badges !== []) {
+			$base['badges'] = $row->badges;
+		}
+		if ($row->cells !== []) {
+			$base['cells'] = $row->cells;
+		}
+		if ($row->meta !== []) {
+			$base['meta'] = $row->meta;
+		}
+		if ($row->formatted !== []) {
+			$base['formatted'] = $row->formatted;
+		}
+
+		$arr = array_replace($base, $row->values);
+		if (!array_key_exists('status', $row->values)) {
+			$arr['status'] = $row->status;
+		}
+
+		return $arr;
 	}
 }

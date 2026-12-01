@@ -1363,8 +1363,8 @@ class InputfieldReactLink extends InputfieldReact
 		$rawDecoded = is_string($rawPosted) && strlen($rawPosted) <= self::MAX_JSON_BYTES && str_starts_with(trim($rawPosted), '{')
 			? json_decode(trim($rawPosted), true, self::MAX_JSON_DEPTH)
 			: (is_array($rawPosted) ? $rawPosted : null);
-		if (is_array($rawDecoded) && strtolower(trim((string) ($rawDecoded['type'] ?? ''))) === 'tel') {
-			$rawPhoneCandidate = trim((string) ($rawDecoded['url'] ?? ''));
+		if (is_array($rawDecoded) && is_scalar($rawDecoded['type'] ?? null) && strtolower(trim((string) $rawDecoded['type'])) === 'tel') {
+			$rawPhoneCandidate = is_scalar($rawDecoded['url'] ?? null) ? trim((string) $rawDecoded['url']) : '';
 			if ($rawPhoneCandidate !== '' && !self::isValidPhoneInput($rawPhoneCandidate)) {
 				$this->error($this->_('Phone number may only contain digits and a leading + sign.'));
 				$hasValidationErrors = true;
@@ -1382,9 +1382,12 @@ class InputfieldReactLink extends InputfieldReact
 			$hasValidationErrors = true;
 		}
 
-		if (!$isEmpty && $normalized['type'] === 'email' && filter_var($normalized['url'], FILTER_VALIDATE_EMAIL) === false) {
-			$this->error($this->_('Please enter a valid email address.'));
-			$hasValidationErrors = true;
+		if (!$isEmpty && $normalized['type'] === 'email') {
+			$sanitizedEmail = $this->wire()->sanitizer->email($normalized['url']);
+			if ($sanitizedEmail === '' || $sanitizedEmail !== $normalized['url']) {
+				$this->error($this->_('Please enter a valid email address.'));
+				$hasValidationErrors = true;
+			}
 		}
 
 		if ((bool) $this->getSetting('required') && $isEmpty) {

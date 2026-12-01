@@ -565,6 +565,9 @@ class InputfieldReactKeyValue extends InputfieldReact implements InputfieldHasAr
 			$rawKeys = array_slice($input["{$name}_key"], 0, self::HARD_MAX_ITEMS, true);
 			$rawVals = is_array($input["{$name}_val"]) ? $input["{$name}_val"] : [];
 			foreach ($rawKeys as $idx => $rawK) {
+				if (!is_scalar($rawK)) {
+					continue;
+				}
 				$trimmedRawK = trim(preg_replace('/[\x00-\x1F\x7F]+/', '', (string) $rawK) ?? '');
 				if ($trimmedRawK === '') {
 					continue;
@@ -580,7 +583,8 @@ class InputfieldReactKeyValue extends InputfieldReact implements InputfieldHasAr
 				if (array_key_exists($cleanK, $kv)) {
 					$duplicateKeys[$cleanK] = true;
 				}
-				$cleanV = self::sanitizeScalarValue((string) ($rawVals[$idx] ?? ''));
+				$rawValAtIdx = $rawVals[$idx] ?? '';
+				$cleanV = self::sanitizeScalarValue(is_scalar($rawValAtIdx) ? (string) $rawValAtIdx : '');
 				if (!$allowEmpty && $cleanV === '') {
 					continue;
 				}
@@ -592,7 +596,8 @@ class InputfieldReactKeyValue extends InputfieldReact implements InputfieldHasAr
 				$rawPostedMap = $input[$name] instanceof \stdClass ? get_object_vars($input[$name]) : $input[$name];
 				foreach ($rawPostedMap as $rk => $rv) {
 					if (is_array($rv) && (array_key_exists('key', $rv) || array_key_exists('k', $rv))) {
-						$candK = (string) ($rv['key'] ?? $rv['k'] ?? '');
+						$rawCandK = $rv['key'] ?? $rv['k'] ?? '';
+						$candK = is_scalar($rawCandK) ? (string) $rawCandK : '';
 						if (self::isBlockedKey($candK)) {
 							$blockedKeysFound[trim($candK)] = true;
 						}
@@ -619,7 +624,8 @@ class InputfieldReactKeyValue extends InputfieldReact implements InputfieldHasAr
 				$rawDirectArr = $rawDirect instanceof \stdClass ? get_object_vars($rawDirect) : $rawDirect;
 				foreach ($rawDirectArr as $rk => $rv) {
 					if (is_array($rv) && (array_key_exists('key', $rv) || array_key_exists('k', $rv))) {
-						$candK = (string) ($rv['key'] ?? $rv['k'] ?? '');
+						$rawCandK = $rv['key'] ?? $rv['k'] ?? '';
+						$candK = is_scalar($rawCandK) ? (string) $rawCandK : '';
 						if (self::isBlockedKey($candK)) {
 							$blockedKeysFound[trim($candK)] = true;
 						}

@@ -198,6 +198,7 @@ final class EmbeddedAdminPageResponse extends PageResponse
 			$bucket[] = $url;
 		};
 
+		$siteModulesUrl = (string) ($this->wire()->config->urls->siteModules ?: '/site/modules/');
 		foreach ($existingUrls as $url) {
 			$clean = strtok($url, '?') ?: $url;
 			if (str_contains($clean, '/ReactInertia.js')) {
@@ -206,7 +207,7 @@ final class EmbeddedAdminPageResponse extends PageResponse
 				}
 				continue;
 			}
-			if (str_contains($clean, '/site/modules/')) {
+			if (str_contains($clean, $siteModulesUrl)) {
 				$addUnique($url, $moduleScripts);
 			} else {
 				$addUnique($url, $wireScripts);

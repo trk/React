@@ -1610,9 +1610,9 @@ class IconManager extends Wire
 			return $cssPath;
 		}
 		$tmpPath = $dir . '/.VectorIcons.' . bin2hex(random_bytes(6)) . '.tmp';
-		if (@file_put_contents($tmpPath, $css, LOCK_EX) === false) {
+		if ($files->filePutContents($tmpPath, $css, LOCK_EX) === false) {
 			if (is_file($tmpPath)) {
-				@unlink($tmpPath);
+				$files->unlink($tmpPath);
 			}
 
 			return $cssPath;
@@ -1620,7 +1620,7 @@ class IconManager extends Wire
 		$files->chmod($tmpPath);
 		if (!@rename($tmpPath, $cssPath)) {
 			if (is_file($tmpPath)) {
-				@unlink($tmpPath);
+				$files->unlink($tmpPath);
 			}
 
 			return $cssPath;

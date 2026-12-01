@@ -211,14 +211,16 @@ final class PageLinkMediaHostAdapter extends Wire implements MediaHostAdapterInt
 			|| !is_file($dir . $activeBasename)
 		) {
 			if (!is_link(rtrim($dir, '/\\'))) {
-				$filesTool->rmdir($dir, true);
+				$filesLimit = rtrim((string) $page->wire()->config->paths->files, '/\\');
+				$filesTool->rmdir($dir, true, $filesLimit !== '' ? ['limitPath' => $filesLimit] : []);
 			}
 			return;
 		}
 
+		$files = $page->wire()->files;
 		$manifestFile = $dir . self::PENDING_MANIFEST;
 		if (is_link($manifestFile) || is_file($manifestFile)) {
-			@unlink($manifestFile);
+			$files->unlink($manifestFile);
 		}
 
 		$activeImage = null;
@@ -244,7 +246,7 @@ final class PageLinkMediaHostAdapter extends Wire implements MediaHostAdapterInt
 			}
 			$full = $dir . $entry;
 			if (is_link($full) || is_file($full)) {
-				@unlink($full);
+				$files->unlink($full);
 			}
 		}
 	}
@@ -436,16 +438,17 @@ final class PageLinkMediaHostAdapter extends Wire implements MediaHostAdapterInt
 			}
 		}
 
+		$files = $this->wire()->files;
 		$manifestPath = $dir . self::PENDING_MANIFEST;
 		if (is_link($manifestPath) || is_link(rtrim($dir, '/\\'))) {
 			return;
 		}
 		if ($names === []) {
 			if (is_file($manifestPath)) {
-				@unlink($manifestPath);
+				$files->unlink($manifestPath);
 			}
 		} else {
-			@file_put_contents(
+			$files->filePutContents(
 				$manifestPath,
 				(string) json_encode(['files' => $names, 'ts' => time()], JSON_UNESCAPED_SLASHES),
 				LOCK_EX,

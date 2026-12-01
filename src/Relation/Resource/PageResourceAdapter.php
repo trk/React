@@ -462,12 +462,14 @@ final class PageResourceAdapter extends AbstractRelationResource
 		$sanitizer = $this->wire()->sanitizer;
 		$user = $this->wire()->user;
 
-		$title = $sanitizer->text(trim((string) ($payload['title'] ?? '')));
+		$rawTitle = $payload['title'] ?? '';
+		$title = $sanitizer->text(trim(is_scalar($rawTitle) ? (string) $rawTitle : ''));
 		if ($title === '') {
 			throw new WireException($this->_('Title is required to create a page.'));
 		}
 
-		$ownerId = (int) ($config['ownerId'] ?? $payload['ownerId'] ?? 0);
+		$rawOwnerId = $config['ownerId'] ?? $payload['ownerId'] ?? 0;
+		$ownerId = is_numeric($rawOwnerId) ? (int) $rawOwnerId : 0;
 		if ($ownerId > 0) {
 			$ownerCandidate = $pages->get($ownerId);
 			$this->assertValidOwnerPage($ownerCandidate, $user);
@@ -475,7 +477,8 @@ final class PageResourceAdapter extends AbstractRelationResource
 
 		$configuredCreateParent = (int) ($config['createParentId'] ?? 0);
 		$configuredRootId = (int) ($config['parentId'] ?? 0);
-		$payloadParentId = (int) ($payload['parentId'] ?? 0);
+		$rawPayloadParentId = $payload['parentId'] ?? 0;
+		$payloadParentId = is_numeric($rawPayloadParentId) ? (int) $rawPayloadParentId : 0;
 		$parentId = $configuredCreateParent > 0
 			? $configuredCreateParent
 			: ($payloadParentId > 0 ? $payloadParentId : ($configuredRootId > 0 ? $configuredRootId : 1));
@@ -500,8 +503,8 @@ final class PageResourceAdapter extends AbstractRelationResource
 		}
 
 		$allowedTemplates = $this->resolveTemplateNames($config);
-		$cfgCreateTpl = trim((string) ($config['createTemplate'] ?? ''));
-		$payloadTpl = trim((string) ($payload['template'] ?? ''));
+		$cfgCreateTpl = is_scalar($config['createTemplate'] ?? null) ? trim((string) $config['createTemplate']) : '';
+		$payloadTpl = is_scalar($payload['template'] ?? null) ? trim((string) $payload['template']) : '';
 		$rawRequestedTpl = $cfgCreateTpl !== ''
 			? $cfgCreateTpl
 			: ($payloadTpl !== '' ? $payloadTpl : ($allowedTemplates[0] ?? ''));
@@ -515,11 +518,11 @@ final class PageResourceAdapter extends AbstractRelationResource
 		if ($rawRequestedTpl === '') {
 			throw new WireException($this->_('A target template must be configured to quick-create pages.'));
 		}
-		if (ctype_digit($rawRequestedTpl)) {
-			throw new WireException($this->_('Numeric template IDs are not permitted for quick create.'));
-		}
 
 		$requestedTpl = $sanitizer->name($rawRequestedTpl);
+		if (ctype_digit($rawRequestedTpl) || ctype_digit($requestedTpl)) {
+			throw new WireException($this->_('Numeric template IDs are not permitted for quick create.'));
+		}
 		if ($requestedTpl === '') {
 			throw new WireException($this->_('Invalid template specified for quick create.'));
 		}
@@ -570,7 +573,7 @@ final class PageResourceAdapter extends AbstractRelationResource
 			}
 		}
 
-		$rawName = trim((string) ($payload['name'] ?? ''));
+		$rawName = is_scalar($payload['name'] ?? null) ? trim((string) $payload['name']) : '';
 		$pageName = $sanitizer->pageName($rawName !== '' ? $rawName : $title, true);
 		if ($pageName === '') {
 			$pageName = 'item-' . time();
@@ -583,10 +586,14 @@ final class PageResourceAdapter extends AbstractRelationResource
 			'name' => $pages->names()->uniquePageName($pageName, $parent),
 		]);
 
-		// If invoked from an O2M field with foreignField + ownerId, pre-bind the owner reference
+		// If invoked from an O2M field with foreignField + ownerId, pre-bind the validated owner reference
 		$foreignField = preg_replace('/[^a-zA-Z0-9_]/', '', trim((string) ($config['foreignField'] ?? ''))) ?: '';
-		$ownerId = (int) ($config['ownerId'] ?? $payload['ownerId'] ?? 0);
-		if ($foreignField !== '' && $ownerId > 0 && $tpl->fieldgroup?->hasField($foreignField)) {
+		if (
+			$foreignField !== ''
+			&& $ownerId > 0
+			&& $tpl->fieldgroup?->hasField($foreignField)
+			&& ($user->isSuperuser() || $newPage->editable($foreignField))
+		) {
 			$ownerPage = $pages->get($ownerId);
 			if ($ownerPage instanceof Page && !$ownerPage instanceof NullPage && (int) $ownerPage->id > 0) {
 				$currentRef = $newPage->get($foreignField);
@@ -786,6 +793,10 @@ final class PageResourceAdapter extends AbstractRelationResource
 						$clauses[] = 'has_parent=' . (int) $depStr;
 					}
 				} elseif ($dependsParam !== '' && preg_match('/^[a-zA-Z0-9_.]+$/', $dependsParam) === 1) {
+					$rootDepField = explode('.', $dependsParam, 2)[0];
+					if (!$this->isFieldSearchableForUser($rootDepField, $templateNames)) {
+						return ['id=0'];
+					}
 					$clauses[] = $dependsParam . '=' . $this->sanitizeSelectorValue($depStr);
 				}
 			}

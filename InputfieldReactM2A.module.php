@@ -104,7 +104,7 @@ class InputfieldReactM2A extends AbstractInputfieldReactRelation implements
 				break;
 			}
 			$token = '';
-			if (is_array($item) && isset($item['resource']) && isset($item['value']) && is_scalar($item['value'])) {
+			if (is_array($item) && isset($item['resource']) && is_scalar($item['resource']) && isset($item['value']) && is_scalar($item['value'])) {
 				$res = RelationResourceRegistry::normalizeResourceAlias((string) $item['resource']);
 				$val = trim((string) $item['value']);
 				if ($res !== '' && $val !== '') {

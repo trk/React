@@ -49,6 +49,7 @@ use Totoglu\React\Security\SignedTokenCodec;
  */
 final class TiptapMediaLinkGateway extends Wire
 {
+	private ?TiptapAssetCatalog $assetCatalog = null;
 	/**
 	 * Actions on `/_react/tiptap` that mutate files/variations on disk and require POST + CSRF.
 	 *
@@ -362,7 +363,8 @@ final class TiptapMediaLinkGateway extends Wire
 			];
 		}
 
-		$token = trim((string) ($requestPayload['tiptapToken'] ?? ''));
+		$rawToken = $requestPayload['tiptapToken'] ?? '';
+		$token = is_scalar($rawToken) ? trim((string) $rawToken) : '';
 		if ($token === '') {
 			return [
 				'ok' => false,
@@ -380,11 +382,13 @@ final class TiptapMediaLinkGateway extends Wire
 			];
 		}
 
-		$action = strtolower(trim((string) ($requestPayload['action'] ?? 'pages')));
+		$rawAction = $requestPayload['action'] ?? 'pages';
+		$action = strtolower(trim(is_scalar($rawAction) ? (string) $rawAction : 'pages'));
 		$isMutating = in_array($action, self::MUTATING_ACTIONS, true);
 
 		if ($isMutating) {
-			$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (PHP_SAPI !== 'cli' ? ($_SERVER['REQUEST_METHOD'] ?? '') : ''))));
+			$rawReqMethod = $requestPayload['_requestMethod'] ?? (!$this->wire()->config->cli ? (string) $this->wire()->input->requestMethod() : '');
+			$reqMethod = strtoupper(trim(is_scalar($rawReqMethod) ? (string) $rawReqMethod : ''));
 			if ($reqMethod !== '' && $reqMethod !== 'POST') {
 				return [
 					'ok' => false,
@@ -451,37 +455,18 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	public static function extractPageIdFromAssetUrl(string $rawUrl): int
 	{
-		$path = (string) parse_url(trim($rawUrl), PHP_URL_PATH);
-		if ($path === '' || !str_contains($path, '/files/')) {
-			return 0;
+		return TiptapAssetCatalog::extractPageIdFromAssetUrl($rawUrl);
+	}
+
+	private function assetCatalog(): TiptapAssetCatalog
+	{
+		if ($this->assetCatalog === null) {
+			$catalog = new TiptapAssetCatalog();
+			$this->wire($catalog);
+			$this->assetCatalog = $catalog;
 		}
 
-		$afterFiles = substr($path, strpos($path, '/files/') + strlen('/files/'));
-		$segments = explode('/', trim($afterFiles, '/'));
-		if (count($segments) < 2) {
-			return 0;
-		}
-		array_pop($segments);
-		$digits = '';
-		foreach ($segments as $seg) {
-			if ($seg === '' || !ctype_digit($seg)) {
-				break;
-			}
-			$digits .= $seg;
-		}
-		if ($digits === '' || strlen($digits) > 10) {
-			return 0;
-		}
-
-		$dirStr = '/' . implode('/', $segments) . '/';
-		if (count($segments) > 1) {
-			$fromManager = (int) PagefilesManager::dirToPageID($dirStr);
-			if ($fromManager > 0) {
-				return $fromManager;
-			}
-		}
-
-		return (int) $digits;
+		return $this->assetCatalog;
 	}
 
 	/**
@@ -618,18 +603,7 @@ final class TiptapMediaLinkGateway extends Wire
 
 	private function resolveMasterPage(Page $page): ?Page
 	{
-		$current = $page;
-		$hops = 0;
-		while ($current instanceof RepeaterPage && $hops < 16) {
-			$hops++;
-			$forPage = $current->getForPage();
-			if (!$forPage instanceof Page || $forPage instanceof NullPage || (int) $forPage->id <= 0) {
-				return null;
-			}
-			$current = $forPage;
-		}
-
-		return ($current instanceof Page && !$current instanceof NullPage && (int) $current->id > 0) ? $current : null;
+		return $this->assetCatalog()->resolveMasterPage($page);
 	}
 
 	/**
@@ -637,63 +611,17 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function pageHasImageFields(Page $page, array $skipFields = [], int $level = 0): bool
 	{
-		if ($level > 4) {
-			return false;
-		}
-		$template = $page->template;
-		if (!$template instanceof Template || $template->fieldgroup === null) {
-			return false;
-		}
-		foreach ($template->fieldgroup as $field) {
-			if (!$field instanceof Field || in_array((string) $field->name, $skipFields, true)) {
-				continue;
-			}
-			if ($this->isFieldImageCapable($field)) {
-				return true;
-			}
-			if ($field->type instanceof FieldtypeRepeater) {
-				if (!$page->viewable($field, false)) {
-					continue;
-				}
-				$repVal = $page->get($field->name);
-				if ($repVal instanceof Page) {
-					$repVal = [$repVal];
-				}
-				if ($repVal instanceof PageArray || is_array($repVal)) {
-					foreach ($repVal as $subPage) {
-						if ($subPage instanceof Page && (int) $subPage->id > 0 && $this->pageHasImageFields($subPage, $skipFields, $level + 1)) {
-							return true;
-						}
-					}
-				}
-			}
-		}
-
-		return false;
-	}
-
-	private function isFieldImageCapable(Field $field): bool
-	{
-		$ft = $field->type;
-		if ($ft instanceof FieldtypeImage) {
-			return true;
-		}
-
-		return is_object($ft) && method_exists($ft, 'getPageimages');
+		return $this->assetCatalog()->pageHasImageFields($page, $skipFields, $level);
 	}
 
 	private static function readImgWidth(Pageimage $img, bool $hidpi = false): int
 	{
-		$val = $hidpi ? $img->hidpiWidth() : $img->width();
-
-		return is_int($val) ? $val : (is_numeric($val) ? (int) $val : 0);
+		return TiptapAssetCatalog::readImgWidth($img, $hidpi);
 	}
 
 	private static function readImgHeight(Pageimage $img, bool $hidpi = false): int
 	{
-		$val = $hidpi ? $img->hidpiHeight() : $img->height();
-
-		return is_int($val) ? $val : (is_numeric($val) ? (int) $val : 0);
+		return TiptapAssetCatalog::readImgHeight($img, $hidpi);
 	}
 
 	/**
@@ -864,8 +792,11 @@ final class TiptapMediaLinkGateway extends Wire
 		$adminRootId = (int) ($config->adminRootPageID ?: 2);
 		$trashPageId = (int) ($config->trashPageID ?: 7);
 		$http404PageId = (int) ($config->http404PageID ?: 27);
-		$editPageId = (int) ($payload['editPageId'] ?? $envelope['editPageId'] ?? $envelope['pageId'] ?? 0);
-		$langId = (int) ($payload['langId'] ?? 0);
+		$editPageId = self::numericInt(
+			$payload['editPageId'] ?? null,
+			self::numericInt($envelope['editPageId'] ?? $envelope['pageId'] ?? null)
+		);
+		$langId = self::numericInt($payload['langId'] ?? null);
 		$targetLang = ($langId > 0 && $languages instanceof Languages) ? $languages->get($langId) : null;
 		if (!$targetLang instanceof Language || (int) $targetLang->id <= 0) {
 			$targetLang = null;
@@ -879,9 +810,9 @@ final class TiptapMediaLinkGateway extends Wire
 		$linkConfig = $this->getLinkConfig();
 		$urlType = (int) $linkConfig['urlType'];
 
-		$query = trim((string) ($payload['q'] ?? ''));
+		$query = is_scalar($payload['q'] ?? null) ? trim((string) $payload['q']) : '';
 		$parentId = isset($payload['parentId']) && is_numeric($payload['parentId']) ? (int) $payload['parentId'] : 0;
-		$limit = max(1, min(50, (int) ($payload['limit'] ?? 30)));
+		$limit = max(1, min(50, self::numericInt($payload['limit'] ?? null, 30)));
 
 		$items = [];
 
@@ -987,7 +918,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function executeFilesQuery(array $envelope, array $payload, User $user): array
 	{
-		$mediaToken = trim((string) ($payload['mediaToken'] ?? ''));
+		$mediaToken = is_scalar($payload['mediaToken'] ?? null) ? trim((string) $payload['mediaToken']) : '';
 		if ($mediaToken !== '') {
 			$resolved = React::instance($this)->media()->resolveVerifiedContext($mediaToken, $user, false);
 			if (empty($resolved['ok'])) {
@@ -1013,7 +944,10 @@ final class TiptapMediaLinkGateway extends Wire
 			];
 		}
 
-		$targetPageId = (int) ($payload['pageId'] ?? $envelope['pageId'] ?? $envelope['editPageId'] ?? 0);
+		$targetPageId = self::numericInt(
+			$payload['pageId'] ?? null,
+			self::numericInt($envelope['pageId'] ?? $envelope['editPageId'] ?? null)
+		);
 		if ($targetPageId <= 0) {
 			return [
 				'ok' => true,
@@ -1052,14 +986,14 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function executeImagesQuery(array $envelope, array $payload, User $user): array
 	{
-		$langId = (int) ($payload['langId'] ?? 0);
+		$langId = self::numericInt($payload['langId'] ?? null);
 		$languages = $this->wire()->languages;
 		$targetLang = ($langId > 0 && $languages instanceof Languages) ? $languages->get($langId) : null;
 		if (!$targetLang instanceof Language || (int) $targetLang->id <= 0) {
 			$targetLang = null;
 		}
 
-		$mediaToken = trim((string) ($payload['mediaToken'] ?? ''));
+		$mediaToken = is_scalar($payload['mediaToken'] ?? null) ? trim((string) $payload['mediaToken']) : '';
 		if ($mediaToken !== '') {
 			$resolved = React::instance($this)->media()->resolveVerifiedContext($mediaToken, $user, false);
 			if (empty($resolved['ok'])) {
@@ -1097,7 +1031,10 @@ final class TiptapMediaLinkGateway extends Wire
 			];
 		}
 
-		$targetPageId = (int) ($payload['pageId'] ?? $envelope['pageId'] ?? $envelope['editPageId'] ?? 0);
+		$targetPageId = self::numericInt(
+			$payload['pageId'] ?? null,
+			self::numericInt($envelope['pageId'] ?? $envelope['editPageId'] ?? null)
+		);
 		if ($targetPageId <= 0) {
 			return [
 				'ok' => true,
@@ -1148,7 +1085,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function executeInspectImage(array $envelope, array $payload, User $user): array
 	{
-		$rawSrc = trim((string) ($payload['src'] ?? ''));
+		$rawSrc = is_scalar($payload['src'] ?? null) ? trim((string) $payload['src']) : '';
 		if ($rawSrc === '') {
 			return [
 				'ok' => false,
@@ -1157,7 +1094,7 @@ final class TiptapMediaLinkGateway extends Wire
 			];
 		}
 
-		$mediaToken = trim((string) ($payload['mediaToken'] ?? ''));
+		$mediaToken = is_scalar($payload['mediaToken'] ?? null) ? trim((string) $payload['mediaToken']) : '';
 		if ($mediaToken !== '') {
 			$mediaGateway = React::instance($this)->media();
 			$resolved = $mediaGateway->resolveVerifiedContext($mediaToken, $user, false);
@@ -1186,7 +1123,7 @@ final class TiptapMediaLinkGateway extends Wire
 			}
 		}
 
-		$explicitPageId = (int) ($payload['pageId'] ?? 0);
+		$explicitPageId = self::numericInt($payload['pageId'] ?? null);
 		$pageId = $explicitPageId > 0 ? $explicitPageId : self::extractPageIdFromAssetUrl($rawSrc);
 		if ($pageId <= 0) {
 			$pageId = (int) ($envelope['pageId'] ?? $envelope['editPageId'] ?? 0);
@@ -1237,7 +1174,8 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function executeResize(array $envelope, array $payload, User $user): array
 	{
-		$rawFile = trim((string) ($payload['file'] ?? $payload['src'] ?? ''));
+		$rawFileInput = $payload['file'] ?? $payload['src'] ?? '';
+		$rawFile = is_scalar($rawFileInput) ? trim((string) $rawFileInput) : '';
 		if ($rawFile === '') {
 			return [
 				'ok' => false,
@@ -1248,7 +1186,7 @@ final class TiptapMediaLinkGateway extends Wire
 
 		$image = null;
 		$ownerPageId = 0;
-		$mediaToken = trim((string) ($payload['mediaToken'] ?? ''));
+		$mediaToken = is_scalar($payload['mediaToken'] ?? null) ? trim((string) $payload['mediaToken']) : '';
 
 		if ($mediaToken !== '') {
 			$resolved = React::instance($this)->media()->resolveVerifiedContext($mediaToken, $user, true);
@@ -1300,7 +1238,7 @@ final class TiptapMediaLinkGateway extends Wire
 				$image = $candidate;
 			}
 		} else {
-			$pageId = (int) ($payload['pageId'] ?? 0);
+			$pageId = self::numericInt($payload['pageId'] ?? null);
 			if ($pageId <= 0) {
 				$pageId = self::extractPageIdFromAssetUrl($rawFile);
 			}
@@ -1362,7 +1300,7 @@ final class TiptapMediaLinkGateway extends Wire
 
 		$ext = strtolower((string) $image->ext());
 		if ($ext === 'svg') {
-			$reqW = max(0, min(MediaGateway::MAX_RASTER_AXIS, (int) ($payload['width'] ?? 0)));
+			$reqW = max(0, min(MediaGateway::MAX_RASTER_AXIS, self::numericInt($payload['width'] ?? null)));
 
 			return [
 				'ok' => true,
@@ -1389,10 +1327,10 @@ final class TiptapMediaLinkGateway extends Wire
 			$cropRaw = is_array($decodedCrop) ? $decodedCrop : null;
 		}
 		if (is_array($cropRaw)) {
-			$cx = max(0, (int) ($cropRaw['x'] ?? 0));
-			$cy = max(0, (int) ($cropRaw['y'] ?? 0));
-			$cw = max(0, (int) ($cropRaw['width'] ?? 0));
-			$ch = max(0, (int) ($cropRaw['height'] ?? 0));
+			$cx = max(0, self::numericInt($cropRaw['x'] ?? null));
+			$cy = max(0, self::numericInt($cropRaw['y'] ?? null));
+			$cw = max(0, self::numericInt($cropRaw['width'] ?? null));
+			$ch = max(0, self::numericInt($cropRaw['height'] ?? null));
 			$origW = self::readImgWidth($workingImage);
 			$origH = self::readImgHeight($workingImage);
 			if ($cw > 0 && $ch > 0 && $origW > 0 && $origH > 0) {
@@ -1415,14 +1353,15 @@ final class TiptapMediaLinkGateway extends Wire
 			}
 		}
 
-		$hidpi = filter_var($payload['hidpi'] ?? false, FILTER_VALIDATE_BOOLEAN);
-		$reqWidth = max(0, (int) ($payload['width'] ?? 0));
-		$reqHeight = max(0, (int) ($payload['height'] ?? 0));
-		$rotate = (int) ($payload['rotate'] ?? 0);
+		$hidpi = $this->wire()->sanitizer->bool($payload['hidpi'] ?? false);
+		$reqWidth = max(0, self::numericInt($payload['width'] ?? null));
+		$reqHeight = max(0, self::numericInt($payload['height'] ?? null));
+		$rotate = self::numericInt($payload['rotate'] ?? null);
 		if (!in_array($rotate, [-270, -180, -90, 0, 90, 180, 270], true)) {
 			$rotate = 0;
 		}
-		$flip = strtolower(trim((string) ($payload['flip'] ?? '')));
+		$rawFlip = $payload['flip'] ?? '';
+		$flip = is_scalar($rawFlip) ? strtolower(trim((string) $rawFlip)) : '';
 		if ($flip !== 'h' && $flip !== 'v') {
 			$flip = '';
 		}
@@ -1544,7 +1483,7 @@ final class TiptapMediaLinkGateway extends Wire
 		User $user,
 		?array $uploadedFiles = null,
 	): array {
-		$mediaToken = trim((string) ($payload['mediaToken'] ?? ''));
+		$mediaToken = is_scalar($payload['mediaToken'] ?? null) ? trim((string) $payload['mediaToken']) : '';
 		if ($mediaToken !== '') {
 			$delegatedPayload = [
 				'mediaToken' => $mediaToken,
@@ -1575,7 +1514,7 @@ final class TiptapMediaLinkGateway extends Wire
 				$normalizedItems[] = [
 					'pageId' => 0,
 					'mediaToken' => $mediaToken,
-					'field' => (string) ($payload['fieldName'] ?? ''),
+					'field' => is_scalar($payload['fieldName'] ?? null) ? (string) $payload['fieldName'] : '',
 					'basename' => (string) ($uItem['basename'] ?? $uItem['name'] ?? ''),
 					'url' => $cleanUrl !== '' ? $cleanUrl : $rawUrl,
 					'thumbUrl' => (string) ($uItem['thumbUrl'] ?? $rawUrl),
@@ -1592,7 +1531,10 @@ final class TiptapMediaLinkGateway extends Wire
 			];
 		}
 
-		$targetPageId = (int) ($payload['pageId'] ?? $envelope['pageId'] ?? $envelope['editPageId'] ?? 0);
+		$targetPageId = self::numericInt(
+			$payload['pageId'] ?? null,
+			self::numericInt($envelope['pageId'] ?? $envelope['editPageId'] ?? null)
+		);
 		if ($targetPageId <= 0) {
 			return [
 				'ok' => false,
@@ -1615,7 +1557,8 @@ final class TiptapMediaLinkGateway extends Wire
 
 		try {
 			$configuredFields = $this->normalizeFieldNames($envelope['imageFields'] ?? []);
-			$requestedField = trim((string) ($payload['fieldName'] ?? $envelope['uploadFieldName'] ?? ''));
+			$rawFieldName = $payload['fieldName'] ?? $envelope['uploadFieldName'] ?? '';
+			$requestedField = is_scalar($rawFieldName) ? trim((string) $rawFieldName) : '';
 
 			$imageField = $this->resolveUploadImageField($page, $configuredFields, $requestedField, $user);
 			if (!$imageField instanceof Field) {
@@ -1727,7 +1670,7 @@ final class TiptapMediaLinkGateway extends Wire
 							continue;
 						}
 						$stagedCopy = rtrim($tempPath, '/') . '/_cli_stage_' . $idx . '_' . basename((string) ($entry['name'] ?? 'file'));
-						@copy($srcTmp, $stagedCopy);
+						$this->wire()->files->copy($srcTmp, $stagedCopy);
 						$slotKey = '_rw_tiptap_cli_ul_' . $idx;
 						$_FILES[$slotKey] = array_merge($entry, [
 							'tmp_name' => $stagedCopy,
@@ -1750,7 +1693,7 @@ final class TiptapMediaLinkGateway extends Wire
 						}
 						unset($_FILES[$slotKey]);
 						if (is_file($stagedCopy)) {
-							@unlink($stagedCopy);
+							$this->wire()->files->unlink($stagedCopy);
 						}
 					}
 				} else {
@@ -1859,7 +1802,7 @@ final class TiptapMediaLinkGateway extends Wire
 
 					if ($maxFiles === 1 && $overwrite && $existingCollection->count() > 0 && $backedUpByBasename === []) {
 						if (!is_dir($backupDir)) {
-							@mkdir($backupDir, 0775, true);
+							$this->wire()->files->mkdir($backupDir, true);
 						}
 						foreach (iterator_to_array($existingCollection) as $existingItem) {
 							if (!$existingItem instanceof Pageimage) {
@@ -1888,7 +1831,7 @@ final class TiptapMediaLinkGateway extends Wire
 						$existingCollection->hookPageSave();
 					} elseif ($overwrite && $existingSame instanceof Pageimage && !isset($backedUpByBasename[$lowerIncoming])) {
 						if (!is_dir($backupDir)) {
-							@mkdir($backupDir, 0775, true);
+							$this->wire()->files->mkdir($backupDir, true);
 						}
 						$snap = $this->snapshotExistingImageForRollback($existingSame, $backupDir);
 						if ($snap === null && (string) $existingSame->filename() !== '' && is_file((string) $existingSame->filename())) {
@@ -1994,58 +1937,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function collectPageFiles(Page $page, string $prefixLabel, int $level = 0): array
 	{
-		if ($level > 4) {
-			return [];
-		}
-		$template = $page->template;
-		if (!$template instanceof Template || $template->fieldgroup === null) {
-			return [];
-		}
-
-		$items = [];
-		foreach ($template->fieldgroup as $field) {
-			if (!$field instanceof Field) {
-				continue;
-			}
-			if ($field->type instanceof FieldtypeFile) {
-				if (!$page->viewable($field, false)) {
-					continue;
-				}
-				$unformatted = $page->getUnformatted($field->name);
-				$collection = $unformatted instanceof Pagefiles
-					? $unformatted
-					: ($unformatted instanceof Pagefile ? [$unformatted] : []);
-				$fieldLabel = $prefixLabel . (string) ($field->getLabel() ?: $field->name);
-				foreach ($collection as $pf) {
-					if (!$pf instanceof Pagefile) {
-						continue;
-					}
-					$entry = $this->serializeLinkFileItem($pf, $fieldLabel);
-					$entry['pageId'] = (int) $page->id;
-					$items[] = $entry;
-				}
-			} elseif ($field->type instanceof FieldtypeRepeater) {
-				if (!$page->viewable($field, false)) {
-					continue;
-				}
-				$repVal = $page->get($field->name);
-				if ($repVal instanceof Page) {
-					$repVal = [$repVal];
-				}
-				if (is_iterable($repVal)) {
-					$subPrefix = $prefixLabel . (string) ($field->getLabel() ?: $field->name) . ' > ';
-					foreach ($repVal as $subPage) {
-						if ($subPage instanceof Page && (int) $subPage->id > 0 && !$subPage->isUnpublished() && !$subPage->isHidden() && $subPage->viewable(false)) {
-							foreach ($this->collectPageFiles($subPage, $subPrefix, $level + 1) as $subFile) {
-								$items[] = $subFile;
-							}
-						}
-					}
-				}
-			}
-		}
-
-		return $items;
+		return $this->assetCatalog()->collectPageFiles($page, $prefixLabel, $level);
 	}
 
 	/**
@@ -2054,159 +1946,22 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function collectPageImages(Page $page, array $skipFields, ?Language $lang, string $prefixLabel = '', int $level = 0): array
 	{
-		if ($level > 4) {
-			return [];
-		}
-		$template = $page->template;
-		if (!$template instanceof Template || $template->fieldgroup === null) {
-			return [];
-		}
-
-		$images = [];
-		foreach ($template->fieldgroup as $field) {
-			if (!$field instanceof Field || in_array((string) $field->name, $skipFields, true)) {
-				continue;
-			}
-			if ($field->type instanceof FieldtypeRepeater) {
-				if (!$page->viewable($field, false)) {
-					continue;
-				}
-				$repVal = $page->get($field->name);
-				if ($repVal instanceof Page) {
-					$repVal = [$repVal];
-				}
-				if ($repVal instanceof PageArray || is_array($repVal)) {
-					$subPrefix = $prefixLabel . (string) ($field->getLabel() ?: $field->name) . ' > ';
-					foreach ($repVal as $subPage) {
-						if ($subPage instanceof Page && (int) $subPage->id > 0 && !$subPage->isUnpublished() && !$subPage->isHidden() && $subPage->viewable(false)) {
-							foreach ($this->collectPageImages($subPage, $skipFields, $lang, $subPrefix, $level + 1) as $subImg) {
-								$images[] = $subImg;
-							}
-						}
-					}
-				}
-				continue;
-			}
-
-			$ft = $field->type;
-			if (!$this->isFieldImageCapable($field) || !is_object($ft) || !$page->viewable($field, false)) {
-				continue;
-			}
-
-			$collection = $ft instanceof FieldtypeImage
-				? $page->getUnformatted($field->name)
-				: (method_exists($ft, 'getPageimages') ? $ft->getPageimages($page, $field) : null);
-			if (!$collection instanceof Pageimages || $collection->count() === 0) {
-				continue;
-			}
-
-			$fieldLabel = $prefixLabel . (string) ($field->getLabel() ?: $field->name);
-			foreach ($collection as $img) {
-				if (!$img instanceof Pageimage) {
-					continue;
-				}
-				$images[] = $this->serializePickerImageItem($img, (int) $page->id, (string) $field->name, $fieldLabel, $lang);
-			}
-		}
-
-		return $images;
+		return $this->assetCatalog()->collectPageImages($page, $skipFields, $lang, $prefixLabel, $level);
 	}
 
 	private function findOriginalPageimageOnPage(Page $page, string $rawFileOrSrc, int $depth = 0): ?Pageimage
 	{
-		if ($depth > 4) {
-			return null;
-		}
-		$template = $page->template;
-		if (!$template instanceof Template || $template->fieldgroup === null) {
-			return null;
-		}
-
-		$skipFields = $this->getImageConfig()['skipFields'];
-		foreach ($template->fieldgroup as $field) {
-			if (!$field instanceof Field || in_array((string) $field->name, $skipFields, true)) {
-				continue;
-			}
-			$ft = $field->type;
-			if ($this->isFieldImageCapable($field) && is_object($ft)) {
-				if (!$page->viewable($field, false)) {
-					continue;
-				}
-				$collection = $ft instanceof FieldtypeImage
-					? $page->getUnformatted($field->name)
-					: (method_exists($ft, 'getPageimages') ? $ft->getPageimages($page, $field) : null);
-				if (!$collection instanceof Pageimages) {
-					continue;
-				}
-				$matched = self::findPageimageInCollection($collection, $rawFileOrSrc);
-				if ($matched instanceof Pageimage) {
-					return $matched;
-				}
-			} elseif ($ft instanceof FieldtypeRepeater) {
-				if (!$page->viewable($field, false)) {
-					continue;
-				}
-				$repVal = $page->get($field->name);
-				if ($repVal instanceof Page) {
-					$repVal = [$repVal];
-				}
-				if (is_iterable($repVal)) {
-					foreach ($repVal as $subPage) {
-						if (
-							$subPage instanceof Page
-							&& (int) $subPage->id > 0
-							&& !$subPage->isUnpublished()
-							&& !$subPage->isHidden()
-							&& $subPage->viewable(false)
-						) {
-							$subFound = $this->findOriginalPageimageOnPage($subPage, $rawFileOrSrc, $depth + 1);
-							if ($subFound instanceof Pageimage) {
-								return $subFound;
-							}
-						}
-					}
-				}
-			}
-		}
-
-		return null;
+		return $this->assetCatalog()->findOriginalPageimageOnPage(
+			$page,
+			$rawFileOrSrc,
+			$this->getImageConfig()['skipFields'],
+			$depth,
+		);
 	}
 
 	private static function findPageimageInCollection(Pagefiles $collection, string $rawFileOrSrc): ?Pageimage
 	{
-		$origBasename = self::extractOriginalBasename($rawFileOrSrc);
-		if ($origBasename === '') {
-			return null;
-		}
-		$exactBasename = basename((string) (parse_url($rawFileOrSrc, PHP_URL_PATH) ?: $rawFileOrSrc));
-
-		$direct = $collection->get($exactBasename);
-		if ($direct instanceof Pageimage) {
-			return $direct;
-		}
-		$orig = $collection->get($origBasename);
-		if ($orig instanceof Pageimage) {
-			return $orig;
-		}
-
-		$origStem = strtolower((string) pathinfo($origBasename, PATHINFO_FILENAME));
-		$firstDotPos = strpos($exactBasename, '.');
-		$exactFirstStem = $firstDotPos !== false ? strtolower(substr($exactBasename, 0, $firstDotPos)) : strtolower($origStem);
-
-		foreach ($collection as $candidateImg) {
-			if (!$candidateImg instanceof Pageimage) {
-				continue;
-			}
-			if ($candidateImg->isVariation($exactBasename) !== false) {
-				return $candidateImg;
-			}
-			$candidateStem = strtolower((string) pathinfo($candidateImg->basename(), PATHINFO_FILENAME));
-			if ($candidateStem !== '' && ($candidateStem === $origStem || $candidateStem === $exactFirstStem)) {
-				return $candidateImg;
-			}
-		}
-
-		return null;
+		return TiptapAssetCatalog::findPageimageInCollection($collection, $rawFileOrSrc);
 	}
 
 	/**
@@ -2214,24 +1969,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function serializeLinkFileItem(Pagefile $pf, string $fieldLabel): array
 	{
-		$basename = (string) $pf->basename();
-		$desc = trim((string) ($pf->description ?? ''));
-		$shortDesc = mb_strlen($desc, 'UTF-8') > 60 ? (mb_substr($desc, 0, 57, 'UTF-8') . '...') : $desc;
-		$label = $fieldLabel !== '' ? "{$fieldLabel}: {$basename}" : $basename;
-		if ($shortDesc !== '') {
-			$label .= " ({$shortDesc})";
-		}
-
-		return [
-			'url' => (string) $pf->url(),
-			'basename' => $basename,
-			'label' => $label,
-			'fieldLabel' => $fieldLabel,
-			'ext' => strtolower((string) $pf->ext()),
-			'filesizeStr' => (string) $pf->filesizeStr(),
-			'description' => $desc,
-			'pageId' => $pf->page instanceof Page ? (int) $pf->page->id : 0,
-		];
+		return $this->assetCatalog()->serializeLinkFileItem($pf, $fieldLabel);
 	}
 
 	/**
@@ -2244,61 +1982,12 @@ final class TiptapMediaLinkGateway extends Wire
 		string $fieldLabel,
 		?Language $lang,
 	): array {
-		$ext = strtolower((string) $img->ext());
-		$origUrl = (string) $img->url();
-		$thumbUrl = $origUrl;
-		$w = self::readImgWidth($img);
-		$h = self::readImgHeight($img);
-
-		if ($ext !== 'svg' && $w > 320 && is_file((string) $img->filename())) {
-			try {
-				$thumb = $img->size(320, 240, ['upscaling' => false, 'delayed' => false]);
-				if ($thumb instanceof Pageimage) {
-					$thumbUrl = (string) $thumb->url();
-				}
-			} catch (\Throwable) {
-				$thumbUrl = $origUrl;
-			}
-		}
-
-		$desc = '';
-		if ($lang instanceof Language) {
-			$rawLangDesc = $img->description($lang);
-			$desc = is_string($rawLangDesc) ? trim($rawLangDesc) : '';
-		}
-		if ($desc === '') {
-			$desc = trim((string) ($img->description ?? ''));
-		}
-
-		return [
-			'pageId' => $pageId,
-			'field' => $fieldName,
-			'fieldLabel' => $fieldLabel,
-			'basename' => (string) $img->basename(),
-			'ext' => $ext,
-			'url' => $origUrl,
-			'thumbUrl' => $thumbUrl,
-			'width' => $w,
-			'height' => $h,
-			'filesizeStr' => (string) $img->filesizeStr(),
-			'description' => $desc,
-		];
+		return $this->assetCatalog()->serializePickerImageItem($img, $pageId, $fieldName, $fieldLabel, $lang);
 	}
 
 	private function resolveViewablePageTitle(Page $page, User $user, ?Language $lang = null): string
 	{
-		if (!$user->isSuperuser() && !$page->viewable('title', false)) {
-			return (string) $page->name;
-		}
-		$title = '';
-		if ($lang instanceof Language && method_exists($page, 'getLanguageValue')) {
-			$title = trim((string) ($page->getLanguageValue($lang, 'title') ?: ''));
-		}
-		if ($title === '') {
-			$title = trim((string) ($page->get('title|name') ?: $page->name));
-		}
-
-		return $title;
+		return $this->assetCatalog()->resolveViewablePageTitle($page, $user, $lang);
 	}
 
 	/**
@@ -2310,48 +1999,12 @@ final class TiptapMediaLinkGateway extends Wire
 		string $fromUrl,
 		int $urlType,
 	): array {
-		$title = $this->resolveViewablePageTitle($page, $this->wire()->user, $lang);
-
-		$rootUrl = $this->resolveLocalizedPageUrl($page, $lang);
-		$resolvedUrl = $rootUrl;
-		if ($urlType > 0 && $fromUrl !== '' && $rootUrl !== '') {
-			$resolvedUrl = self::computeRelativePageUrl($fromUrl, $rootUrl, $urlType === 1);
-		}
-
-		$templateLabel = $page->template instanceof Template
-			? (string) ($page->template->getLabel() ?: $page->template->name)
-			: '';
-
-		return [
-			'id' => (int) $page->id,
-			'parentId' => (int) $page->parent_id,
-			'title' => $title,
-			'name' => (string) $page->name,
-			'path' => (string) $page->path,
-			'url' => $resolvedUrl,
-			'rootUrl' => $rootUrl,
-			'template' => $templateLabel,
-			'numChildren' => (int) $page->numChildren(false),
-			'unpublished' => $page->isUnpublished(),
-			'hidden' => $page->isHidden(),
-			'hasImages' => $this->pageHasImageFields($page),
-		];
+		return $this->assetCatalog()->serializePagePickerItem($page, $lang, $fromUrl, $urlType);
 	}
 
 	private function resolveLocalizedPageUrl(Page $page, ?Language $lang): string
 	{
-		if ($lang instanceof Language && method_exists($page, 'localUrl')) {
-			try {
-				$local = (string) $page->localUrl($lang);
-				if ($local !== '') {
-					return $local;
-				}
-			} catch (\Throwable) {
-				// Fall back to standard $page->url
-			}
-		}
-
-		return (string) $page->url;
+		return $this->assetCatalog()->resolveLocalizedPageUrl($page, $lang);
 	}
 
 	/**
@@ -2359,92 +2012,17 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	public static function computeRelativePageUrl(string $fromUrl, string $toUrl, bool $sameBranchOnly): string
 	{
-		if ($fromUrl === '' || $toUrl === '' || $fromUrl === $toUrl) {
-			return './';
-		}
-
-		$fromParts = array_values(array_filter(explode('/', trim($fromUrl, '/')), static fn(string $s): bool => $s !== ''));
-		$toParts = array_values(array_filter(explode('/', trim($toUrl, '/')), static fn(string $s): bool => $s !== ''));
-
-		$common = 0;
-		$maxCommon = min(count($fromParts), count($toParts));
-		while ($common < $maxCommon && $fromParts[$common] === $toParts[$common]) {
-			$common++;
-		}
-
-		if ($sameBranchOnly && $common === 0 && count($fromParts) > 0) {
-			return $toUrl;
-		}
-
-		$upCount = count($fromParts) - $common;
-		$prefix = $upCount > 0 ? str_repeat('../', $upCount) : './';
-		$tail = implode('/', array_slice($toParts, $common));
-		$trailingSlash = str_ends_with($toUrl, '/') && $tail !== '' ? '/' : '';
-
-		return $prefix . $tail . $trailingSlash;
+		return TiptapAssetCatalog::computeRelativePageUrl($fromUrl, $toUrl, $sameBranchOnly);
 	}
 
 	private function canReadPageInPicker(Page $page, User $user): bool
 	{
-		if ($page instanceof NullPage || (int) $page->id <= 0 || $page->isTrash()) {
-			return false;
-		}
-		$config = $this->wire()->config;
-		$adminRootId = (int) ($config->adminRootPageID ?: 2);
-		if ((int) $page->id === $adminRootId) {
-			return false;
-		}
-		foreach ($page->parents() as $ancestor) {
-			if ($ancestor instanceof Page && (int) $ancestor->id === $adminRootId) {
-				return false;
-			}
-		}
-		if ($user->isSuperuser()) {
-			return true;
-		}
-
-		return $page->viewable(false) || $page->editable();
+		return $this->assetCatalog()->canReadPageInPicker($page, $user);
 	}
 
 	private function canReadPageAssets(Page $page, User $user): bool
 	{
-		if ($page instanceof NullPage || (int) $page->id <= 0 || $page->isTrash()) {
-			return false;
-		}
-		$config = $this->wire()->config;
-		$adminRootId = (int) ($config->adminRootPageID ?: 2);
-		if ((int) $page->id === $adminRootId) {
-			return false;
-		}
-		if ($page instanceof RepeaterPage) {
-			$master = $this->resolveMasterPage($page);
-			if (!$master instanceof Page || $master->isTrash() || (int) $master->id === $adminRootId) {
-				return false;
-			}
-			foreach ($master->parents() as $ancestor) {
-				if ($ancestor instanceof Page && (int) $ancestor->id === $adminRootId) {
-					return false;
-				}
-			}
-			if ($user->isSuperuser()) {
-				return true;
-			}
-			if ($page->isUnpublished()) {
-				return $master->editable();
-			}
-
-			return $master->viewable(false) || $master->editable();
-		}
-		foreach ($page->parents() as $ancestor) {
-			if ($ancestor instanceof Page && (int) $ancestor->id === $adminRootId) {
-				return false;
-			}
-		}
-		if ($user->isSuperuser()) {
-			return true;
-		}
-
-		return $page->viewable(false) || $page->editable();
+		return $this->assetCatalog()->canReadPageAssets($page, $user);
 	}
 
 	/**
@@ -2452,37 +2030,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function isSafeUploadTargetPage(Page $page): bool
 	{
-		if ($page instanceof NullPage || (int) $page->id <= 0 || $page->isTrash()) {
-			return false;
-		}
-		$config = $this->wire()->config;
-		$adminRootId = (int) ($config->adminRootPageID ?: 2);
-		$protectedIds = array_values(array_filter([
-			$adminRootId,
-			(int) $config->http404PageID,
-			(int) $config->usersPageID,
-			(int) $config->rolesPageID,
-			(int) $config->permissionsPageID,
-		], static fn(int $id): bool => $id > 0));
-
-		$checkPage = $page instanceof RepeaterPage ? $this->resolveMasterPage($page) : $page;
-		if (!$checkPage instanceof Page || $checkPage->isTrash()) {
-			return false;
-		}
-		$checkId = (int) $checkPage->id;
-		if (in_array($checkId, $protectedIds, true)) {
-			return false;
-		}
-		if ($checkId !== 1 && $checkPage->hasStatus(Page::statusSystem)) {
-			return false;
-		}
-		foreach ($checkPage->parents() as $ancestor) {
-			if ($ancestor instanceof Page && in_array((int) $ancestor->id, $protectedIds, true)) {
-				return false;
-			}
-		}
-
-		return true;
+		return $this->assetCatalog()->isSafeUploadTargetPage($page);
 	}
 
 	/**
@@ -2490,19 +2038,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function canCreateImageVariation(Page $imagePage, User $user): bool
 	{
-		if ($user->isSuperuser()) {
-			return true;
-		}
-		if (!$user->hasPermission('page-edit')) {
-			return false;
-		}
-		$imageMaster = $this->resolveMasterPage($imagePage) ?? $imagePage;
-		$permissions = $this->wire()->permissions;
-		if ($permissions->has('page-edit-images') && !$user->hasPermission('page-edit-images', $imageMaster)) {
-			return false;
-		}
-
-		return $imageMaster->editable();
+		return $this->assetCatalog()->canCreateImageVariation($imagePage, $user);
 	}
 
 	/**
@@ -2510,26 +2046,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function normalizeFieldNames(mixed $raw): array
 	{
-		$sanitizer = $this->wire()->sanitizer;
-		$list = [];
-		$items = is_array($raw)
-			? $raw
-			: (is_string($raw) ? (preg_split('/[\s,]+/', trim($raw)) ?: []) : []);
-		foreach ($items as $item) {
-			if (!is_scalar($item)) {
-				continue;
-			}
-			$str = trim((string) $item);
-			if ($str === 'x') {
-				return ['x'];
-			}
-			$clean = $sanitizer->fieldName($str);
-			if ($clean !== '' && !in_array($clean, $list, true)) {
-				$list[] = $clean;
-			}
-		}
-
-		return $list;
+		return $this->assetCatalog()->normalizeFieldNames($raw);
 	}
 
 	/**
@@ -2538,38 +2055,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private static function normalizeCliFileEntries(array $raw): array
 	{
-		if (isset($raw['name']) && is_array($raw['name'])) {
-			$out = [];
-			foreach ($raw['name'] as $i => $nameVal) {
-				$tmpVal = $raw['tmp_name'][$i] ?? '';
-				if (!is_string($nameVal) || !is_string($tmpVal) || $tmpVal === '') {
-					continue;
-				}
-				$out[] = [
-					'name' => $nameVal,
-					'type' => is_string($raw['type'][$i] ?? null) ? $raw['type'][$i] : 'application/octet-stream',
-					'tmp_name' => $tmpVal,
-					'error' => isset($raw['error'][$i]) ? (int) $raw['error'][$i] : UPLOAD_ERR_OK,
-					'size' => isset($raw['size'][$i]) ? (int) $raw['size'][$i] : 0,
-				];
-			}
-
-			return $out;
-		}
-
-		if (isset($raw['name'], $raw['tmp_name']) && is_string($raw['name']) && is_string($raw['tmp_name'])) {
-			return [
-				[
-					'name' => $raw['name'],
-					'type' => is_string($raw['type'] ?? null) ? $raw['type'] : 'application/octet-stream',
-					'tmp_name' => $raw['tmp_name'],
-					'error' => isset($raw['error']) ? (int) $raw['error'] : UPLOAD_ERR_OK,
-					'size' => isset($raw['size']) ? (int) $raw['size'] : 0,
-				],
-			];
-		}
-
-		return [];
+		return TiptapAssetCatalog::normalizeCliFileEntries($raw);
 	}
 
 	/**
@@ -2579,32 +2065,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function incomingMatchesExistingImage(array $fileEntry, Pageimages $collection): bool
 	{
-		$sanitizer = $this->wire()->sanitizer;
-		$rawNames = [];
-		$entryNames = $fileEntry['name'] ?? null;
-		if (is_array($entryNames)) {
-			foreach ($entryNames as $n) {
-				if (is_string($n) && $n !== '') {
-					$rawNames[] = $n;
-				}
-			}
-		} elseif (is_string($entryNames) && $entryNames !== '') {
-			$rawNames[] = $entryNames;
-		}
-		foreach ($rawNames as $rawName) {
-			$candidate = strtolower(basename($rawName));
-			$ext = strtolower((string) pathinfo($candidate, PATHINFO_EXTENSION));
-			$stem = (string) pathinfo($candidate, PATHINFO_FILENAME);
-			$sanitized = strtolower((string) $sanitizer->pageName($stem, \ProcessWire\Sanitizer::translate));
-			if ($sanitized !== '' && $ext !== '' && $collection->get($sanitized . '.' . $ext) instanceof Pageimage) {
-				return true;
-			}
-			if ($collection->get($candidate) instanceof Pageimage) {
-				return true;
-			}
-		}
-
-		return false;
+		return $this->assetCatalog()->incomingMatchesExistingImage($fileEntry, $collection);
 	}
 
 	/**
@@ -2614,43 +2075,7 @@ final class TiptapMediaLinkGateway extends Wire
 	 */
 	private function snapshotExistingImageForRollback(Pageimage $existingItem, string $backupDir): ?array
 	{
-		$origPath = (string) $existingItem->filename();
-		if ($origPath === '' || !is_file($origPath)) {
-			return null;
-		}
-		$bakPath = $backupDir . '/' . basename($origPath);
-		if (!@copy($origPath, $bakPath)) {
-			return null;
-		}
-		$bakFocus = '50 50 0';
-		try {
-			$focusInfo = $existingItem->focus();
-			if (is_array($focusInfo) && isset($focusInfo['str']) && is_string($focusInfo['str'])) {
-				$bakFocus = $focusInfo['str'];
-			}
-		} catch (\Throwable) {
-			$bakFocus = '50 50 0';
-		}
-		$bakLangDescs = [];
-		$langs = $this->wire()->languages;
-		if (is_iterable($langs)) {
-			foreach ($langs as $langObj) {
-				if ($langObj instanceof Language) {
-					$rawLangDesc = $existingItem->description($langObj);
-					$bakLangDescs[] = [$langObj, is_string($rawLangDesc) ? $rawLangDesc : ''];
-				}
-			}
-		}
-		$bakFiledata = is_array($existingItem->filedata) ? $existingItem->filedata : [];
-
-		return [
-			'path' => $bakPath,
-			'description' => (string) ($existingItem->description ?? ''),
-			'langDescriptions' => $bakLangDescs,
-			'tags' => (string) ($existingItem->tags ?? ''),
-			'focus' => $bakFocus,
-			'filedata' => $bakFiledata,
-		];
+		return $this->assetCatalog()->snapshotExistingImageForRollback($existingItem, $backupDir);
 	}
 
 	/**
@@ -2666,53 +2091,14 @@ final class TiptapMediaLinkGateway extends Wire
 		?Page $page = null,
 		string $fieldName = '',
 	): void {
-		foreach ($addedImages as $rollbackImg) {
-			$rollbackImg->removeVariations();
-			$rollbackPath = $rollbackImg->filename();
-			$collection->remove($rollbackImg);
-			if ($rollbackPath !== '' && is_file($rollbackPath)) {
-				unlink($rollbackPath);
-			}
-		}
-		if ($backedUpExisting !== []) {
-			$trackPage = $page instanceof Page ? $page : $collection->get('page');
-			$colField = $collection->get('field');
-			$trackField = $fieldName !== '' ? $fieldName : ($colField instanceof Field ? (string) $colField->name : '');
-			if ($trackPage instanceof Page && $trackField !== '') {
-				$trackPage->trackChange($trackField);
-			}
-			$collection->hookPageSave();
-			foreach ($backedUpExisting as $bak) {
-				if (!is_file($bak['path'])) {
-					continue;
-				}
-				$collection->add($bak['path']);
-				$restored = $collection->get(basename($bak['path'])) ?: $collection->last();
-				if ($restored instanceof Pageimage) {
-					if (!empty($bak['filedata'])) {
-						$restored->set('filedata', $bak['filedata']);
-					}
-					if (!empty($bak['langDescriptions'])) {
-						foreach ($bak['langDescriptions'] as [$langObj, $descVal]) {
-							if ($langObj instanceof Language) {
-								$restored->description($langObj, $descVal);
-							}
-						}
-					} elseif ($bak['description'] !== '') {
-						$restored->description = $bak['description'];
-					}
-					if ($bak['tags'] !== '') {
-						$restored->tags = $bak['tags'];
-					}
-					if ($bak['focus'] !== '' && $bak['focus'] !== '50 50 0') {
-						$restored->focus($bak['focus']);
-					}
-				}
-			}
-			if ($trackPage instanceof Page && $trackField !== '') {
-				$trackPage->trackChange($trackField);
-			}
-			$collection->hookPageSave();
-		}
+		TiptapAssetCatalog::rollbackAddedImages($collection, $addedImages, $backedUpExisting, $page, $fieldName);
+	}
+
+	/**
+	 * Safely parse a numeric scalar to int without coercing non-empty arrays to `1`.
+	 */
+	private static function numericInt(mixed $value, int $default = 0): int
+	{
+		return is_numeric($value) ? (int) $value : $default;
 	}
 }

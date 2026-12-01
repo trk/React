@@ -51,6 +51,8 @@ final class MediaGateway extends Wire
 	private array $hostAdapters = [];
 
 	private ?UploadedFileValidator $fileValidator = null;
+	private ?MediaItemSerializer $itemSerializer = null;
+	private ?MediaRollbackManager $rollbackManager = null;
 	/**
 	 * Maximum decoded raster pixel budget (64 megapixels) and per-axis cap to prevent decompression bombs.
 	 */
@@ -714,98 +716,36 @@ final class MediaGateway extends Wire
 		bool $noLang,
 		bool $includeVisualAnalysis = false,
 	): array {
-		$hash = (string) $pagefile->hash;
-		$itemId = $this->resolvePagefileInputId($inputfield, $pagefile, $inputName);
+		return $this->itemSerializer()->serializeMediaItem(
+			$pagefile,
+			$inputfield,
+			$inputName,
+			$sortIndex,
+			$noLang,
+			$includeVisualAnalysis,
+		);
+	}
 
-		$languages = !$noLang ? $this->wire()->languages : null;
-		$defaultDesc = '';
-		$descriptions = [];
-
-		if (is_iterable($languages)) {
-			foreach ($languages as $lang) {
-				if (!$lang instanceof Language) {
-					continue;
-				}
-				$rawDesc = $pagefile->description($lang);
-				$langDesc = is_string($rawDesc) ? $rawDesc : '';
-				if ($lang->isDefault()) {
-					$defaultDesc = $langDesc;
-					$descriptions['default'] = $langDesc;
-				} else {
-					$descriptions[(string) $lang->id] = $langDesc;
-				}
-			}
-		} else {
-			$defaultDesc = (string) ($pagefile->description ?? '');
+	private function itemSerializer(): MediaItemSerializer
+	{
+		if ($this->itemSerializer === null) {
+			$serializer = new MediaItemSerializer();
+			$this->wire($serializer);
+			$this->itemSerializer = $serializer;
 		}
 
-		$filename = (string) $pagefile->filename();
-		$mtime = ($filename !== '' && is_file($filename)) ? (int) @filemtime($filename) : (int) ($pagefile->modified ?: 0);
-		$baseUrl = (string) $pagefile->url();
-		$cacheSuffix = $mtime > 0 ? (str_contains($baseUrl, '?') ? "&nc={$mtime}" : "?nc={$mtime}") : '';
-		$fileUrl = $baseUrl . $cacheSuffix;
-		$thumbUrl = $fileUrl;
-		$width = 0;
-		$height = 0;
-		$focusStr = '50 50 0';
-		$dominantColor = '';
-		$palette = [];
-		$lqip = '';
+		return $this->itemSerializer;
+	}
 
-		if ($pagefile instanceof Pageimage) {
-			try {
-				$rawW = $pagefile->width();
-				$rawH = $pagefile->height();
-				$width = is_int($rawW) ? $rawW : 0;
-				$height = is_int($rawH) ? $rawH : 0;
-			} catch (\Throwable) {
-				$width = 0;
-				$height = 0;
-			}
-
-			try {
-				$focusData = $pagefile->focus();
-				if (is_array($focusData) && isset($focusData['str']) && is_string($focusData['str'])) {
-					$focusStr = $focusData['str'];
-				}
-			} catch (\Throwable) {
-				$focusStr = '50 50 0';
-			}
-
-			$ext = strtolower((string) $pagefile->ext());
-			if ($ext !== 'svg' && $filename !== '' && is_file($filename)) {
-				$thumbUrl = $this->resolveAdminThumbUrl($pagefile, $width, $height, $mtime, $fileUrl);
-				[$dominantColor, $palette, $lqip] = $this->extractVisualMetadata($pagefile, $filename, $includeVisualAnalysis);
-			}
+	private function rollbackManager(): MediaRollbackManager
+	{
+		if ($this->rollbackManager === null) {
+			$manager = new MediaRollbackManager();
+			$this->wire($manager);
+			$this->rollbackManager = $manager;
 		}
 
-		[$customFields, $customValues] = $this->serializeItemCustomFields($inputfield, $pagefile);
-
-		return [
-			'id' => $itemId,
-			'hash' => $hash,
-			'name' => (string) $pagefile->name,
-			'basename' => (string) $pagefile->basename(),
-			'basenameNoExt' => (string) $pagefile->basename(false),
-			'ext' => strtolower((string) $pagefile->ext()),
-			'url' => $fileUrl,
-			'thumbUrl' => $thumbUrl,
-			'size' => ($filename !== '' && is_file($filename)) ? (int) @filesize($filename) : (int) $pagefile->filesize(),
-			'filesizeStr' => (string) $pagefile->filesizeStr(),
-			'description' => $defaultDesc,
-			'descriptions' => $descriptions,
-			'tags' => (string) ($pagefile->tags ?? ''),
-			'sort' => $sortIndex,
-			'isTemp' => (bool) $pagefile->isTemp(),
-			'width' => $width,
-			'height' => $height,
-			'focus' => $focusStr,
-			'dominantColor' => $dominantColor,
-			'palette' => $palette,
-			'lqip' => $lqip,
-			'customFields' => $customFields,
-			'customValues' => $customValues,
-		];
+		return $this->rollbackManager;
 	}
 
 	/**
@@ -831,7 +771,8 @@ final class MediaGateway extends Wire
 			];
 		}
 
-		$token = trim((string) ($requestPayload['mediaToken'] ?? ''));
+		$rawToken = $requestPayload['mediaToken'] ?? '';
+		$token = is_scalar($rawToken) ? trim((string) $rawToken) : '';
 		if ($token === '') {
 			return [
 				'ok' => false,
@@ -849,12 +790,14 @@ final class MediaGateway extends Wire
 			];
 		}
 
-		$action = strtolower(trim((string) ($requestPayload['action'] ?? 'upload')));
+		$rawAction = $requestPayload['action'] ?? 'upload';
+		$action = strtolower(trim(is_scalar($rawAction) ? (string) $rawAction : 'upload'));
 		$isMutating = in_array($action, self::MUTATING_ACTIONS, true);
 		$requireEdit = $isMutating && $action !== 'inspect';
 
 		if ($isMutating) {
-			$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (PHP_SAPI !== 'cli' ? ($_SERVER['REQUEST_METHOD'] ?? '') : ''))));
+			$rawReqMethod = $requestPayload['_requestMethod'] ?? (!$this->wire()->config->cli ? (string) $this->wire()->input->requestMethod() : '');
+			$reqMethod = strtoupper(trim(is_scalar($rawReqMethod) ? (string) $rawReqMethod : ''));
 			if ($reqMethod !== '' && $reqMethod !== 'POST') {
 				return [
 					'ok' => false,
@@ -1231,7 +1174,7 @@ final class MediaGateway extends Wire
 						$uploadBackupDirObj = $this->wire()->files->tempDir('rw-media-upload-bak-' . bin2hex(random_bytes(4)));
 						$uploadBackupDir = (string) $uploadBackupDirObj->get();
 						if (!is_dir($uploadBackupDir)) {
-							@mkdir($uploadBackupDir, 0775, true);
+							$this->wire()->files->mkdir($uploadBackupDir, true);
 						}
 					}
 					$snap = $this->snapshotPagefileForRollback($pfExisting, $uploadBackupDir, $noLang, $idxPos);
@@ -1291,7 +1234,7 @@ final class MediaGateway extends Wire
 						}
 						clearstatcache(true, $fullPath);
 					} elseif ($maxFiles > 1 && $pagefiles->count() >= $maxFiles) {
-						@unlink($fullPath);
+						$this->wire()->files->unlink($fullPath);
 						$validationErrors[] = sprintf($this->_('Maximum file limit (%d) reached.'), $maxFiles);
 						continue;
 					}
@@ -1323,7 +1266,7 @@ final class MediaGateway extends Wire
 						$pagefiles->remove($added);
 					}
 					if (is_file($fullPath)) {
-						@unlink($fullPath);
+						$this->wire()->files->unlink($fullPath);
 					}
 					if (isset($backupsByBasename[$lowerBase])) {
 						$this->flushPagefilesSaveHooks($resolved, $pagefiles);
@@ -1409,8 +1352,8 @@ final class MediaGateway extends Wire
 		bool $noLang,
 		?array $uploadedFiles,
 	): array {
-		$targetHash = trim((string) ($requestPayload['targetHash'] ?? ''));
-		$targetName = trim((string) ($requestPayload['targetName'] ?? ''));
+		$targetHash = is_scalar($requestPayload['targetHash'] ?? null) ? trim((string) $requestPayload['targetHash']) : '';
+		$targetName = is_scalar($requestPayload['targetName'] ?? null) ? trim((string) $requestPayload['targetName']) : '';
 		$targetFile = $this->findPagefileByHashOrName($pagefiles, $targetHash, $targetName);
 		if (!$targetFile instanceof Pagefile) {
 			return [
@@ -1472,7 +1415,7 @@ final class MediaGateway extends Wire
 		$tempDirObj = $this->wire()->files->tempDir('rw-media-replace-' . bin2hex(random_bytes(4)));
 		$stagingDir = (string) $tempDirObj->get();
 		if (!is_dir($stagingDir)) {
-			@mkdir($stagingDir, 0775, true);
+			$this->wire()->files->mkdir($stagingDir, true);
 		}
 
 		try {
@@ -1517,13 +1460,13 @@ final class MediaGateway extends Wire
 
 			$backupDir = $stagingDir . '/backup';
 			if (!is_dir($backupDir)) {
-				@mkdir($backupDir, 0775, true);
+				$this->wire()->files->mkdir($backupDir, true);
 			}
 			$originalDiskPath = (string) $targetFile->filename();
 			$backupOriginalPath = ($originalDiskPath !== '' && is_file($originalDiskPath))
 				? $backupDir . '/' . basename($originalDiskPath)
 				: '';
-			if ($backupOriginalPath !== '' && !@copy($originalDiskPath, $backupOriginalPath)) {
+			if ($backupOriginalPath !== '' && !$this->wire()->files->copy($originalDiskPath, $backupOriginalPath)) {
 				return [
 					'ok' => false,
 					'status' => 500,
@@ -1690,8 +1633,8 @@ final class MediaGateway extends Wire
 			}
 		}
 
-		$targetHash = trim((string) ($requestPayload['targetHash'] ?? ''));
-		$targetName = trim((string) ($requestPayload['targetName'] ?? ''));
+		$targetHash = is_scalar($requestPayload['targetHash'] ?? null) ? trim((string) $requestPayload['targetHash']) : '';
+		$targetName = is_scalar($requestPayload['targetName'] ?? null) ? trim((string) $requestPayload['targetName']) : '';
 		$targetFile = $this->findPagefileByHashOrName($pagefiles, $targetHash, $targetName);
 		if (!$targetFile instanceof Pageimage) {
 			return [
@@ -1719,7 +1662,8 @@ final class MediaGateway extends Wire
 			];
 		}
 
-		$operation = strtolower(trim((string) ($requestPayload['operation'] ?? '')));
+		$rawOp = $requestPayload['operation'] ?? '';
+		$operation = is_scalar($rawOp) ? strtolower(trim((string) $rawOp)) : '';
 		$rawSrcW = $targetFile->width();
 		$rawSrcH = $targetFile->height();
 		$srcW = max(1, is_int($rawSrcW) ? $rawSrcW : 1);
@@ -1745,10 +1689,10 @@ final class MediaGateway extends Wire
 		$transformBackupDirObj = $this->wire()->files->tempDir('rw-media-xfm-' . bin2hex(random_bytes(4)));
 		$transformBackupDir = rtrim((string) $transformBackupDirObj->get(), '/\\');
 		if (!is_dir($transformBackupDir)) {
-			@mkdir($transformBackupDir, 0775, true);
+			$this->wire()->files->mkdir($transformBackupDir, true);
 		}
 		$transformBackupFile = $transformBackupDir . '/' . basename($filename);
-		if (!@copy($filename, $transformBackupFile)) {
+		if (!$this->wire()->files->copy($filename, $transformBackupFile)) {
 			try {
 				$transformBackupDirObj->remove();
 			} catch (\Throwable) {
@@ -1765,10 +1709,10 @@ final class MediaGateway extends Wire
 		try {
 			if ($operation === 'crop') {
 				$crop = is_array($requestPayload['crop'] ?? null) ? $requestPayload['crop'] : $requestPayload;
-				$cropX = max(0, min($srcW - 1, (int) round((float) ($crop['x'] ?? 0))));
-				$cropY = max(0, min($srcH - 1, (int) round((float) ($crop['y'] ?? 0))));
-				$cropW = max(1, min($srcW - $cropX, (int) round((float) ($crop['width'] ?? $srcW))));
-				$cropH = max(1, min($srcH - $cropY, (int) round((float) ($crop['height'] ?? $srcH))));
+				$cropX = max(0, min($srcW - 1, (int) round(is_numeric($crop['x'] ?? null) ? (float) $crop['x'] : 0.0)));
+				$cropY = max(0, min($srcH - 1, (int) round(is_numeric($crop['y'] ?? null) ? (float) $crop['y'] : 0.0)));
+				$cropW = max(1, min($srcW - $cropX, (int) round(is_numeric($crop['width'] ?? null) ? (float) $crop['width'] : (float) $srcW)));
+				$cropH = max(1, min($srcH - $cropY, (int) round(is_numeric($crop['height'] ?? null) ? (float) $crop['height'] : (float) $srcH)));
 
 				$minW = (int) ($envelope['minWidth'] ?? 0);
 				$minH = (int) ($envelope['minHeight'] ?? 0);
@@ -1853,14 +1797,15 @@ final class MediaGateway extends Wire
 			@touch($filename, $nextMtime);
 			clearstatcache(true, $filename);
 
+			$files = $this->wire()->files;
 			$lqipSidecar = $filename . '.lqip.webp';
 			if (is_file($lqipSidecar)) {
-				@unlink($lqipSidecar);
+				$files->unlink($lqipSidecar);
 			}
 			if ($operation === 'crop') {
 				$colorsSidecar = $filename . '.colors.json';
 				if (is_file($colorsSidecar)) {
-					@unlink($colorsSidecar);
+					$files->unlink($colorsSidecar);
 				}
 			}
 
@@ -1926,18 +1871,13 @@ final class MediaGateway extends Wire
 		Pageimage $targetFile,
 		string $prevFocusStr,
 	): void {
-		if (!is_file($backupFile)) {
-			return;
-		}
-		@copy($backupFile, $filename);
-		@touch($filename, $prevMtime);
-		clearstatcache(true, $filename);
-		$targetFile->setQuietly('filesize', (int) @filesize($filename));
-		$targetFile->set('modified', $prevMtime);
-		if ($prevFocusStr !== '') {
-			$targetFile->focus($prevFocusStr);
-		}
-		$targetFile->getImageInfo(true);
+		$this->rollbackManager()->restoreTransformedImageBackup(
+			$backupFile,
+			$filename,
+			$prevMtime,
+			$targetFile,
+			$prevFocusStr,
+		);
 	}
 
 	/**
@@ -2000,8 +1940,8 @@ final class MediaGateway extends Wire
 		string $inputName,
 		bool $noLang,
 	): array {
-		$targetHash = trim((string) ($requestPayload['targetHash'] ?? ''));
-		$targetName = trim((string) ($requestPayload['targetName'] ?? ''));
+		$targetHash = is_scalar($requestPayload['targetHash'] ?? null) ? trim((string) $requestPayload['targetHash']) : '';
+		$targetName = is_scalar($requestPayload['targetName'] ?? null) ? trim((string) $requestPayload['targetName']) : '';
 		$targetFile = $this->findPagefileByHashOrName($pagefiles, $targetHash, $targetName);
 		if (!$targetFile instanceof Pagefile) {
 			return [
@@ -2038,19 +1978,13 @@ final class MediaGateway extends Wire
 		bool $noLang,
 		bool $forceVisualAnalysis = false,
 	): array {
-		$count = $pagefiles->count();
-		$includeVisual = $forceVisualAnalysis || $count <= 12;
-		$result = [];
-		$sortIdx = 0;
-
-		foreach ($pagefiles as $pagefile) {
-			if (!$pagefile instanceof Pagefile) {
-				continue;
-			}
-			$result[] = $this->serializeMediaItem($pagefile, $inputfield, $inputName, $sortIdx++, $noLang, $includeVisual);
-		}
-
-		return $result;
+		return $this->itemSerializer()->serializeCollection(
+			$pagefiles,
+			$inputfield,
+			$inputName,
+			$noLang,
+			$forceVisualAnalysis,
+		);
 	}
 
 	/**
@@ -2270,14 +2204,14 @@ final class MediaGateway extends Wire
 				$ext = strtolower((string) pathinfo($realStaged, PATHINFO_EXTENSION));
 				$contentErr = $this->validateUploadedFileContent($realStaged, $ext, $isImage, $allowSvg);
 				if ($contentErr !== null) {
-					@unlink($realStaged);
+					$filesApi->unlink($realStaged);
 					$errors[] = $contentErr;
 					continue;
 				}
 
 				$valid = $sanitizer->validateFile($realStaged, ['extensions' => $extensions]);
 				if ($valid === false) {
-					@unlink($realStaged);
+					$filesApi->unlink($realStaged);
 					$errors[] = sprintf($this->_('File "%s" failed content security validation.'), $safeBase);
 					continue;
 				}
@@ -2287,18 +2221,18 @@ final class MediaGateway extends Wire
 					$imgW = is_array($dims) ? (int) $dims[0] : 0;
 					$imgH = is_array($dims) ? (int) $dims[1] : 0;
 					if ($imgW <= 0 || $imgH <= 0) {
-						@unlink($realStaged);
+						$filesApi->unlink($realStaged);
 						$errors[] = $this->_('Invalid image dimensions.');
 						continue;
 					}
 					$bounds = $this->resolveImageDimensionBounds($imgW, $imgH, $envelope, $inputfield);
 					if (($bounds['minW'] > 0 && $imgW < $bounds['minW']) || ($bounds['minH'] > 0 && $imgH < $bounds['minH'])) {
-						@unlink($realStaged);
+						$filesApi->unlink($realStaged);
 						$errors[] = sprintf($this->_('Image (%dx%d) does not meet minimum size requirements (%dx%d).'), $imgW, $imgH, $bounds['minW'], $bounds['minH']);
 						continue;
 					}
 					if ($bounds['maxReject'] && (($bounds['maxW'] > 0 && $imgW > $bounds['maxW']) || ($bounds['maxH'] > 0 && $imgH > $bounds['maxH']))) {
-						@unlink($realStaged);
+						$filesApi->unlink($realStaged);
 						$errors[] = sprintf($this->_('Image (%dx%d) exceeds maximum allowed dimensions (%dx%d).'), $imgW, $imgH, $bounds['maxW'], $bounds['maxH']);
 						continue;
 					}
@@ -2306,7 +2240,7 @@ final class MediaGateway extends Wire
 
 				$trimmedDest = rtrim($destRoot, '/\\');
 				if (is_link($trimmedDest)) {
-					@unlink($realStaged);
+					$filesApi->unlink($realStaged);
 					$errors[] = sprintf($this->_('File "%s" failed content security validation.'), $safeBase);
 					continue;
 				}
@@ -2315,7 +2249,7 @@ final class MediaGateway extends Wire
 				}
 				$realDest = realpath($trimmedDest);
 				if (!is_string($realDest) || !is_dir($realDest)) {
-					@unlink($realStaged);
+					$filesApi->unlink($realStaged);
 					$errors[] = sprintf($this->_('File "%s" failed content security validation.'), $safeBase);
 					continue;
 				}
@@ -2323,7 +2257,7 @@ final class MediaGateway extends Wire
 					$realFilesRoot = realpath(rtrim((string) $this->wire()->config->paths->files, '/\\'));
 					$filesPrefix = is_string($realFilesRoot) ? rtrim($realFilesRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR : '';
 					if ($filesPrefix === '' || !str_starts_with(rtrim($realDest, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR, $filesPrefix)) {
-						@unlink($realStaged);
+						$filesApi->unlink($realStaged);
 						$errors[] = sprintf($this->_('File "%s" failed content security validation.'), $safeBase);
 						continue;
 					}
@@ -2350,15 +2284,15 @@ final class MediaGateway extends Wire
 					|| !str_starts_with($targetPath, $destPrefix)
 					|| is_link($targetPath)
 				) {
-					@unlink($realStaged);
+					$filesApi->unlink($realStaged);
 					$errors[] = sprintf($this->_('File "%s" failed content security validation.'), $safeBase);
 					continue;
 				}
 
 				$moved = @rename($realStaged, $targetPath);
 				if (!$moved) {
-					$moved = @copy($realStaged, $targetPath);
-					@unlink($realStaged);
+					$moved = $filesApi->copy($realStaged, $targetPath);
+					$filesApi->unlink($realStaged);
 				}
 				if ($moved && is_file($targetPath)) {
 					$savedPaths[] = $targetPath;
@@ -2401,45 +2335,7 @@ final class MediaGateway extends Wire
 	 */
 	private function snapshotPagefileForRollback(Pagefile $pf, string $backupDir, bool $noLang, int $index): ?array
 	{
-		$origPath = (string) $pf->filename();
-		$bn = (string) $pf->basename;
-		$backupPath = rtrim($backupDir, '/\\') . '/' . $bn;
-		if ($origPath === '' || !is_file($origPath) || !@copy($origPath, $backupPath)) {
-			return null;
-		}
-		$langs = !$noLang ? $this->wire()->languages : null;
-		$langDescs = [];
-		if (is_iterable($langs)) {
-			foreach ($langs as $lang) {
-				if ($lang instanceof Language) {
-					$rawDesc = $pf->description($lang);
-					$langDescs[(int) $lang->id] = [$lang, is_string($rawDesc) ? $rawDesc : ''];
-				}
-			}
-		}
-		$focus = '50 50 0';
-		if ($pf instanceof Pageimage) {
-			try {
-				$focusInfo = $pf->focus();
-				if (is_array($focusInfo) && isset($focusInfo['str']) && is_string($focusInfo['str'])) {
-					$focus = $focusInfo['str'];
-				}
-			} catch (\Throwable) {
-				$focus = '50 50 0';
-			}
-		}
-
-		return [
-			'basename' => $bn,
-			'backupPath' => $backupPath,
-			'index' => $index,
-			'filedata' => is_array($pf->filedata) ? $pf->filedata : [],
-			'langDescriptions' => $langDescs,
-			'description' => (string) ($pf->description ?? ''),
-			'tags' => (string) ($pf->tags ?? ''),
-			'focus' => $focus,
-			'isTemp' => (bool) $pf->isTemp(),
-		];
+		return $this->rollbackManager()->snapshotPagefileForRollback($pf, $backupDir, $noLang, $index);
 	}
 
 	/**
@@ -2449,15 +2345,7 @@ final class MediaGateway extends Wire
 	 */
 	private function flushPagefilesSaveHooks(array $resolved, Pagefiles $pagefiles): void
 	{
-		$kind = strtolower(trim((string) ($resolved['kind'] ?? 'page')));
-		if ($kind === '' || $kind === 'page') {
-			$page = $resolved['page'] ?? null;
-			$fieldName = (string) ($resolved['fieldName'] ?? '');
-			if ($page instanceof Page && $fieldName !== '') {
-				$page->trackChange($fieldName);
-			}
-		}
-		$pagefiles->hookPageSave();
+		$this->rollbackManager()->flushPagefilesSaveHooks($resolved, $pagefiles);
 	}
 
 	/**
@@ -2473,38 +2361,7 @@ final class MediaGateway extends Wire
 		array $bak,
 		array $orderedNamesBefore,
 	): void {
-		$existing = $pagefiles->get($bak['basename']);
-		if ($existing instanceof Pagefile) {
-			if ($existing instanceof Pageimage) {
-				$existing->removeVariations();
-			}
-			$pagefiles->remove($existing);
-			$this->flushPagefilesSaveHooks($resolved, $pagefiles);
-		}
-		if (is_file($bak['backupPath'])) {
-			$pagefiles->add($bak['backupPath']);
-			$restored = $pagefiles->get($bak['basename']) ?: $pagefiles->last();
-			if ($restored instanceof Pagefile) {
-				if ($bak['filedata'] !== []) {
-					$restored->set('filedata', $bak['filedata']);
-				}
-				if ($bak['langDescriptions'] !== []) {
-					foreach ($bak['langDescriptions'] as [$langObj, $descVal]) {
-						$restored->description($langObj, $descVal);
-					}
-				} elseif ($bak['description'] !== '') {
-					$restored->description = $bak['description'];
-				}
-				if ($bak['tags'] !== '') {
-					$restored->tags = $bak['tags'];
-				}
-				if ($restored instanceof Pageimage && $bak['focus'] !== '' && $bak['focus'] !== '50 50 0') {
-					$restored->focus($bak['focus']);
-				}
-				$restored->isTemp($bak['isTemp']);
-				$this->restorePagefilesOrder($pagefiles, $orderedNamesBefore, $bak['index'], $restored);
-			}
-		}
+		$this->rollbackManager()->restoreSinglePagefileBackup($resolved, $pagefiles, $bak, $orderedNamesBefore);
 	}
 
 	/**
@@ -2523,26 +2380,15 @@ final class MediaGateway extends Wire
 		array $orderedNamesBefore,
 		int $maxFiles,
 	): void {
-		foreach ($addedItems as $added) {
-			if ($added instanceof Pageimage) {
-				$added->removeVariations();
-			}
-			$pagefiles->remove($added);
-			$addedFile = (string) $added->filename();
-			if ($addedFile !== '' && is_file($addedFile)) {
-				@unlink($addedFile);
-			}
-		}
-		$this->flushPagefilesSaveHooks($resolved, $pagefiles);
-		foreach ($backups as $bak) {
-			$this->restoreSinglePagefileBackup($resolved, $pagefiles, $bak, $orderedNamesBefore);
-		}
-		$this->flushPagefilesSaveHooks($resolved, $pagefiles);
-		try {
-			$this->persistPagefiles($resolved, $pagefiles, $maxFiles);
-		} catch (\Throwable) {
-			// Best-effort rollback persistence
-		}
+		$this->rollbackManager()->restoreUploadBackups(
+			$resolved,
+			$pagefiles,
+			$addedItems,
+			$backups,
+			$orderedNamesBefore,
+			$maxFiles,
+			fn(array $r, Pagefiles $p, int $m) => $this->persistPagefiles($r, $p, $m),
+		);
 	}
 
 	/**
@@ -2556,25 +2402,7 @@ final class MediaGateway extends Wire
 		int $targetIndex,
 		Pagefile $targetItem,
 	): void {
-		$reordered = [];
-		$inserted = false;
-		foreach ($orderedNamesBefore as $pos => $existingName) {
-			if ($pos === $targetIndex) {
-				$reordered[] = $targetItem;
-				$inserted = true;
-			}
-			$pf = $pagefiles->get($existingName);
-			if ($pf instanceof Pagefile && $pf !== $targetItem) {
-				$reordered[] = $pf;
-			}
-		}
-		if (!$inserted) {
-			$reordered[] = $targetItem;
-		}
-		foreach ($reordered as $newSort => $pf) {
-			$pf->set('sort', $newSort);
-		}
-		$pagefiles->sort('sort');
+		$this->rollbackManager()->restorePagefilesOrder($pagefiles, $orderedNamesBefore, $targetIndex, $targetItem);
 	}
 
 	/**
@@ -2586,31 +2414,7 @@ final class MediaGateway extends Wire
 	 */
 	private function resolveImageDimensionBounds(int $w, int $h, array $envelope, ?InputfieldFile $inputfield = null): array
 	{
-		$liveMinW = (int) ($inputfield?->getSetting('minWidth') ?? 0);
-		$liveMinH = (int) ($inputfield?->getSetting('minHeight') ?? 0);
-		$liveMaxW = (int) ($inputfield?->getSetting('maxWidth') ?? 0);
-		$liveMaxH = (int) ($inputfield?->getSetting('maxHeight') ?? 0);
-
-		$minW = $liveMinW > 0 ? $liveMinW : (int) ($envelope['minWidth'] ?? 0);
-		$minH = $liveMinH > 0 ? $liveMinH : (int) ($envelope['minHeight'] ?? 0);
-		$maxW = $liveMaxW > 0 ? $liveMaxW : (int) ($envelope['maxWidth'] ?? 0);
-		$maxH = $liveMaxH > 0 ? $liveMaxH : (int) ($envelope['maxHeight'] ?? 0);
-
-		$maxReject = (bool) ($inputfield?->getSetting('maxReject') ?? ($envelope['maxReject'] ?? false));
-		$byAspect = (bool) ($inputfield?->getSetting('dimensionsByAspectRatio') ?? ($envelope['dimensionsByAspectRatio'] ?? false));
-
-		if ($byAspect && $w < $h) {
-			[$minW, $minH] = [$minH, $minW];
-			[$maxW, $maxH] = [$maxH, $maxW];
-		}
-
-		return [
-			'minW' => $minW,
-			'minH' => $minH,
-			'maxW' => $maxW,
-			'maxH' => $maxH,
-			'maxReject' => $maxReject,
-		];
+		return $this->rollbackManager()->resolveImageDimensionBounds($w, $h, $envelope, $inputfield);
 	}
 
 	/**
@@ -2675,222 +2479,7 @@ final class MediaGateway extends Wire
 	 */
 	private function applyCropInPlace(string $filename, string $ext, int $x, int $y, int $width, int $height): bool
 	{
-		$modules = $this->wire()->modules;
-		if ($modules->isInstalled('InterventionImage')) {
-			try {
-				$imgModule = $modules->get('InterventionImage');
-				if (is_object($imgModule) && method_exists($imgModule, 'manager') && class_exists(\Intervention\Image\Format::class)) {
-					$image = $imgModule->manager()->decodePath($filename);
-					$image->crop($width, $height, x: $x, y: $y);
-					$format = \Intervention\Image\Format::tryCreate($ext) ?? \Intervention\Image\Format::JPEG;
-					$encoded = $image->encodeUsingFormat($format, quality: 90);
-					$encoded->save($filename);
-
-					return true;
-				}
-			} catch (\Throwable) {
-				// Fall back to ProcessWire core ImageSizer below
-			}
-		}
-
-		$sizer = $this->wire(new ImageSizer($filename));
-		$sizer->setCropExtra([$x, $y, $width, $height]);
-
-		return (bool) $sizer->resize($width, $height);
-	}
-
-	/**
-	 * Generate or resolve a lightweight `260px` admin thumbnail URL so large multi-megabyte originals
-	 * are never downloaded just to render grid thumbnails.
-	 */
-	private function resolveAdminThumbUrl(Pageimage $pagefile, int $width, int $height, int $mtime, string $fallbackUrl): string
-	{
-		if ($width <= 0 || $height <= 0 || ($width <= 360 && $height <= 260)) {
-			return $fallbackUrl;
-		}
-
-		try {
-			$thumb = $width >= $height
-				? $pagefile->height(260, ['upscaling' => false, 'cropping' => false])
-				: $pagefile->width(260, ['upscaling' => false, 'cropping' => false]);
-			if ($thumb instanceof Pageimage) {
-				$tUrl = (string) $thumb->url();
-				if ($tUrl !== '') {
-					$tFile = (string) $thumb->filename();
-					$tMtime = ($tFile !== '' && is_file($tFile)) ? (int) @filemtime($tFile) : $mtime;
-
-					return $tMtime > 0
-						? ($tUrl . (str_contains($tUrl, '?') ? "&nc={$tMtime}" : "?nc={$tMtime}"))
-						: $tUrl;
-				}
-			}
-		} catch (\Throwable) {
-			// Fall back to original URL if variation creation fails
-		}
-
-		return $fallbackUrl;
-	}
-
-	/**
-	 * Extract `InterventionImage` visual metadata (`dominantColor`, `palette`, `lqip`), reading cached sidecars
-	 * (`{basename}.colors.json` and `{basename}.lqip.webp`) immediately when present, or computing them when requested.
-	 *
-	 * @return array{0: string, 1: list<string>, 2: string}
-	 */
-	private function extractVisualMetadata(Pageimage $pagefile, string $filename, bool $computeIfMissing): array
-	{
-		$dominantColor = '';
-		$palette = [];
-		$lqip = '';
-
-		$colorsPath = $filename . '.colors.json';
-		$lqipPath = $filename . '.lqip.webp';
-
-		if (!is_link($colorsPath) && is_file($colorsPath)) {
-			$colorsBytes = @filesize($colorsPath);
-			$rawColors = ($colorsBytes !== false && $colorsBytes > 0 && $colorsBytes <= 65536)
-				? @file_get_contents($colorsPath, false, null, 0, 65536)
-				: false;
-			if (is_string($rawColors) && $rawColors !== '') {
-				$decoded = json_decode($rawColors, true, 16);
-				if (is_array($decoded)) {
-					if (
-						!empty($decoded['dominant'])
-						&& is_string($decoded['dominant'])
-						&& preg_match('/^#[0-9a-fA-F]{3,8}$/', $decoded['dominant']) === 1
-					) {
-						$dominantColor = $decoded['dominant'];
-					}
-					$rawPalette = is_array($decoded['palette'] ?? null)
-						? $decoded['palette']
-						: (is_array($decoded['6'] ?? null) ? $decoded['6'] : []);
-					if ($rawPalette !== []) {
-						$palette = array_values(array_filter(
-							array_map('strval', $rawPalette),
-							static fn(string $hex): bool => preg_match('/^#[0-9a-fA-F]{3,8}$/', $hex) === 1,
-						));
-					}
-				}
-			}
-		}
-
-		if (!is_link($lqipPath) && is_file($lqipPath)) {
-			$lqipBytes = @filesize($lqipPath);
-			$rawLqip = ($lqipBytes !== false && $lqipBytes > 0 && $lqipBytes <= 65536)
-				? @file_get_contents($lqipPath, false, null, 0, 65536)
-				: false;
-			if (is_string($rawLqip) && $rawLqip !== '') {
-				$lqip = 'data:image/webp;base64,' . base64_encode($rawLqip);
-			}
-		}
-
-		if (!$computeIfMissing) {
-			return [$dominantColor, $palette, $lqip];
-		}
-
-		$dims = @getimagesize($filename);
-		if (
-			!is_array($dims)
-			|| (int) $dims[0] <= 0
-			|| (int) $dims[1] <= 0
-			|| (int) $dims[0] > self::MAX_RASTER_AXIS
-			|| (int) $dims[1] > self::MAX_RASTER_AXIS
-			|| ((int) $dims[0] * (int) $dims[1]) > self::MAX_RASTER_PIXELS
-		) {
-			return [$dominantColor, $palette, $lqip];
-		}
-
-		$modules = $this->wire()->modules;
-		if (!$modules->isInstalled('InterventionImage')) {
-			return [$dominantColor, $palette, $lqip];
-		}
-
-		if ($dominantColor === '') {
-			try {
-				$dom = $pagefile->dominantColor(true);
-				if (is_string($dom) && preg_match('/^#[0-9a-fA-F]{3,8}$/', $dom) === 1) {
-					$dominantColor = $dom;
-				}
-			} catch (\Throwable) {
-				$dominantColor = '';
-			}
-		}
-
-		if ($palette === []) {
-			try {
-				$pal = $pagefile->palette(6, true);
-				if (is_array($pal)) {
-					$palette = array_values(array_filter(
-						array_map('strval', $pal),
-						static fn(string $hex): bool => preg_match('/^#[0-9a-fA-F]{3,8}$/', $hex) === 1,
-					));
-				}
-			} catch (\Throwable) {
-				$palette = [];
-			}
-		}
-
-		if ($lqip === '') {
-			try {
-				$lqipUri = $pagefile->lqip();
-				if (
-					is_string($lqipUri)
-					&& strlen($lqipUri) <= 98304
-					&& preg_match('/^data:image\/(?:webp|png|jpe?g|gif|avif);base64,[A-Za-z0-9+\/=]+$/i', $lqipUri) === 1
-				) {
-					$lqip = $lqipUri;
-				}
-			} catch (\Throwable) {
-				$lqip = '';
-			}
-		}
-
-		return [$dominantColor, $palette, $lqip];
-	}
-
-	/**
-	 * Serialize ProcessWire custom per-file `InputfieldWrapper` (`getItemInputfields($pagefile)`)
-	 * into `SchemaForm` nodes and flat initial values.
-	 *
-	 * @return array{0: list<array<string, mixed>>, 1: array<string, mixed>}
-	 */
-	private function serializeItemCustomFields(Inputfield $inputfield, Pagefile $pagefile): array
-	{
-		if (!$inputfield instanceof InputfieldFile) {
-			return [[], []];
-		}
-
-		$hadTempEid = false;
-		$input = $this->wire()->input;
-		$hasPage = $inputfield->hasPage;
-		if (
-			$hasPage instanceof \ProcessWire\RepeaterPage
-			&& !($this->wire()->process instanceof WirePageEditor)
-			&& (int) ($input->get('eid') ?? 0) === 0
-		) {
-			$input->get->set('eid', -1);
-			$hadTempEid = true;
-		}
-
-		try {
-			$itemWrapper = $inputfield->getItemInputfields($pagefile);
-			if (!$itemWrapper instanceof \ProcessWire\InputfieldWrapper || $itemWrapper->count() === 0) {
-				return [[], []];
-			}
-
-			$serializer = React::instance($this)->forms();
-			$serialized = $serializer->serialize($itemWrapper, ['isFragment' => true]);
-			$fields = isset($serialized['fields']) && is_array($serialized['fields']) ? array_values($serialized['fields']) : [];
-			$values = isset($serialized['values']) && is_array($serialized['values']) ? $serialized['values'] : [];
-
-			return [$fields, $values];
-		} catch (\Throwable) {
-			return [[], []];
-		} finally {
-			if ($hadTempEid) {
-				unset($input->get['eid']);
-			}
-		}
+		return $this->rollbackManager()->applyCropInPlace($filename, $ext, $x, $y, $width, $height);
 	}
 
 	/**
@@ -2898,32 +2487,7 @@ final class MediaGateway extends Wire
 	 */
 	public function resolvePagefileInputId(Inputfield $inputfield, Pagefile $pagefile, string $fallbackName): string
 	{
-		$rawAttrName = $inputfield->attr('name');
-		$name = is_scalar($rawAttrName) && (string) $rawAttrName !== '' ? (string) $rawAttrName : $fallbackName;
-		$context = '';
-		$fileContext = (string) ($inputfield->getSetting('fileContext') ?? '');
-		if ($fileContext !== '') {
-			$context .= $fileContext . '_';
-		}
-
-		$hasPage = $inputfield->hasPage;
-		if ($hasPage instanceof \ProcessWire\RepeaterPage) {
-			$process = $this->wire()->process;
-			$eid = (int) ($this->wire()->input->get('eid') ?? 0);
-			if ($eid <= 0 && $process instanceof WirePageEditor) {
-				try {
-					$editedPage = $process->getPage();
-					$eid = $editedPage instanceof Page ? (int) $editedPage->id : 0;
-				} catch (\Throwable) {
-					$eid = 0;
-				}
-			}
-			if (!($process instanceof WirePageEditor && $eid === (int) $hasPage->id) && !str_contains($name, '_repeater')) {
-				$context .= "repeater{$hasPage->id}_";
-			}
-		}
-
-		return $name . '_' . $context . $pagefile->hash;
+		return $this->itemSerializer()->resolvePagefileInputId($inputfield, $pagefile, $fallbackName);
 	}
 
 	/**
@@ -2977,29 +2541,6 @@ final class MediaGateway extends Wire
 	 */
 	private function normalizeSingleFileEntries(array $rawEntry): array
 	{
-		if (isset($rawEntry['name']) && is_array($rawEntry['name'])) {
-			$list = [];
-			foreach ($rawEntry['name'] as $k => $n) {
-				$list[] = [
-					'name' => (string) $n,
-					'tmp_name' => (string) ($rawEntry['tmp_name'][$k] ?? ''),
-					'size' => (int) ($rawEntry['size'][$k] ?? 0),
-					'error' => (int) ($rawEntry['error'][$k] ?? UPLOAD_ERR_OK),
-				];
-			}
-
-			return $list;
-		}
-
-		if (isset($rawEntry['name'], $rawEntry['tmp_name'])) {
-			return [[
-				'name' => (string) $rawEntry['name'],
-				'tmp_name' => (string) $rawEntry['tmp_name'],
-				'size' => (int) ($rawEntry['size'] ?? 0),
-				'error' => (int) ($rawEntry['error'] ?? UPLOAD_ERR_OK),
-			]];
-		}
-
-		return [];
+		return MediaRollbackManager::normalizeSingleFileEntries($rawEntry);
 	}
 }

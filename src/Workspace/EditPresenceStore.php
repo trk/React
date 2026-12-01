@@ -307,7 +307,7 @@ final class EditPresenceStore extends Wire
 					continue;
 				}
 				$mtime = @filemtime($file);
-				if ($mtime !== false && ($now - $mtime) > $maxAgeSeconds && @unlink($file)) {
+				if ($mtime !== false && ($now - $mtime) > $maxAgeSeconds && $this->wire()->files->unlink($file)) {
 					$removed++;
 				}
 			} finally {
@@ -351,7 +351,7 @@ final class EditPresenceStore extends Wire
 					continue;
 				}
 				$freshMtime = @filemtime($lockFile);
-				if (!is_file($jsonFile) && $freshMtime !== false && ($now - $freshMtime) > $maxAgeSeconds && @unlink($lockFile)) {
+				if (!is_file($jsonFile) && $freshMtime !== false && ($now - $freshMtime) > $maxAgeSeconds && $this->wire()->files->unlink($lockFile)) {
 					$removed++;
 				}
 			} finally {
@@ -373,8 +373,11 @@ final class EditPresenceStore extends Wire
 			return;
 		}
 
+		$files = $this->wire()->files;
+		$cacheLimit = rtrim((string) $this->wire()->config->paths->cache, '/\\');
+		$rmdirOpts = $cacheLimit !== '' ? ['limitPath' => $cacheLimit] : [];
 		try {
-			$this->wire()->files->rmdir($dir, true);
+			$files->rmdir($dir, true, $rmdirOpts);
 
 			return;
 		} catch (\Throwable) {
@@ -383,10 +386,18 @@ final class EditPresenceStore extends Wire
 
 		foreach (glob($dir . '*.{json,lock}', GLOB_BRACE) ?: [] as $file) {
 			if (is_file($file)) {
-				@unlink($file);
+				try {
+					$files->unlink($file);
+				} catch (\Throwable) {
+					// Best-effort cleanup
+				}
 			}
 		}
-		@rmdir($dir);
+		try {
+			$files->rmdir($dir, false, $rmdirOpts);
+		} catch (\Throwable) {
+			// Best-effort cleanup
+		}
 	}
 
 	/**
@@ -524,10 +535,11 @@ final class EditPresenceStore extends Wire
 			$state = $mutator($state);
 			$state['updatedAt'] = $now;
 
+			$files = $this->wire()->files;
 			$isEmptyState = $state['sessions'] === [] && $state['lastSaved'] === null;
 			if ($isEmptyState) {
 				if (is_file($path)) {
-					@unlink($path);
+					$files->unlink($path);
 				}
 
 				return $this->emptySnapshot($cleanKey, $now, $ttlSeconds);
@@ -540,9 +552,9 @@ final class EditPresenceStore extends Wire
 			}
 
 			$tmpPath = $dir . '.tmp.' . bin2hex(random_bytes(8));
-			if (@file_put_contents($tmpPath, $encoded) === false) {
+			if ($files->filePutContents($tmpPath, $encoded) === false) {
 				if (is_file($tmpPath)) {
-					@unlink($tmpPath);
+					$files->unlink($tmpPath);
 				}
 
 				return $this->emptySnapshot($cleanKey, $now, $ttlSeconds);
@@ -550,7 +562,7 @@ final class EditPresenceStore extends Wire
 			@chmod($tmpPath, 0600);
 			if (!@rename($tmpPath, $path)) {
 				if (is_file($tmpPath)) {
-					@unlink($tmpPath);
+					$files->unlink($tmpPath);
 				}
 
 				return $this->emptySnapshot($cleanKey, $now, $ttlSeconds);

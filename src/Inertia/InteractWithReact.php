@@ -112,8 +112,11 @@ trait InteractWithReact
 			if (trim((string) $input->get('export')) !== '' || trim((string) $input->get('download_token')) !== '') {
 				return false;
 			}
+			if ($input->get('InputfieldFileAjax') !== null || $input->post('InputfieldFileAjax') !== null) {
+				return false;
+			}
 		}
-		if (!empty($_SERVER['HTTP_X_FIELDNAME']) || isset($_GET['InputfieldFileAjax']) || isset($_POST['InputfieldFileAjax'])) {
+		if (!empty($_SERVER['HTTP_X_FIELDNAME'])) {
 			return false;
 		}
 

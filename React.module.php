@@ -29,10 +29,12 @@ use Totoglu\React\Workspace\CommandSearchRegistry;
 use Totoglu\React\Workspace\EditPresenceStore;
 use Totoglu\React\Workspace\ShellLayout;
 use Totoglu\React\Workspace\ShellLayoutRegistry;
+use Totoglu\React\Workspace\WorkspaceCapabilityLoader;
 use Totoglu\React\Workspace\WorkspaceDefinition;
 use Totoglu\React\Workspace\WorkspaceLauncherProcess;
 use Totoglu\React\Workspace\WorkspacePreferenceStore;
 use Totoglu\React\Workspace\WorkspaceRegistry;
+use Totoglu\React\Workspace\WorkspaceUrlResolver;
 use Totoglu\React\Workspace\WorkspaceWidgetDefinition;
 use Totoglu\React\Workspace\WorkspaceWidgetRegistry;
 
@@ -105,8 +107,8 @@ class React extends WireData implements Module, ConfigurableModule
 	private ?ReactGatewayRouter $gatewayRouter = null;
 	private ?TranslationCatalogService $i18nService = null;
 	private ?FieldIntegrationHooks $fieldHooks = null;
-	private ?string $cachedLauncherUrl = null;
-	private ?string $cachedLauncherAdminUrl = null;
+	private ?WorkspaceCapabilityLoader $capabilityLoader = null;
+	private ?WorkspaceUrlResolver $urlResolver = null;
 	private ?bool $workspaceHubEnabledOverride = null;
 	/** @var array<string, array{module: string, contract: string, icon: string, label: string}> */
 	private array $registeredViewportModes = [];
@@ -124,12 +126,6 @@ class React extends WireData implements Module, ConfigurableModule
 	private bool $mediaHostsResolved = false;
 	private bool $viewportModesResolved = false;
 	private bool $linkResolversResolved = false;
-	/** @var array<string, list<string>>|null */
-	private ?array $capabilityModulesIndex = null;
-	/** @var array<string, bool> */
-	private array $pulledCapabilities = [];
-	/** @var array<string, bool> */
-	private array $pulledCapabilityModules = [];
 
 	/**
 	 * @return array<string, mixed>
@@ -217,9 +213,6 @@ class React extends WireData implements Module, ConfigurableModule
 	public static function checkAccess(array $data = []): bool
 	{
 		$user = isset($data['user']) && $data['user'] instanceof User ? $data['user'] : wireInstance()->user;
-		if (!$user instanceof User) {
-			return false;
-		}
 		if ($user->isSuperuser()) {
 			return true;
 		}
@@ -332,14 +325,33 @@ class React extends WireData implements Module, ConfigurableModule
 		return $this->tokenCodec;
 	}
 
+	private function capabilityLoader(): WorkspaceCapabilityLoader
+	{
+		if ($this->capabilityLoader === null) {
+			$this->capabilityLoader = new WorkspaceCapabilityLoader();
+			$this->wire($this->capabilityLoader);
+		}
+
+		return $this->capabilityLoader;
+	}
+
+	private function urlResolver(): WorkspaceUrlResolver
+	{
+		if ($this->urlResolver === null) {
+			$this->urlResolver = new WorkspaceUrlResolver($this);
+			$this->wire($this->urlResolver);
+		}
+
+		return $this->urlResolver;
+	}
+
 	/**
 	 * Override whether the optional `ProcessReactWorkspace` hub is treated as installed (used in tests).
 	 */
 	public function setWorkspaceHubEnabled(?bool $enabled): self
 	{
 		$this->workspaceHubEnabledOverride = $enabled;
-		$this->cachedLauncherUrl = null;
-		$this->cachedLauncherAdminUrl = null;
+		$this->urlResolver?->resetLauncherCache();
 
 		return $this;
 	}
@@ -393,46 +405,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function shouldRegisterFieldHooks(?string $requestPath = null, ?bool $isCli = null): bool
 	{
-		$wire = $this->wire();
-		$config = $wire->config;
-		$cli = $isCli ?? ((bool) $config->cli || PHP_SAPI === 'cli');
-		if ($cli) {
-			return true;
-		}
-
-		$adminTemplates = $config->adminTemplates;
-		$adminTemplateNames = is_array($adminTemplates) && $adminTemplates !== []
-			? array_map('strval', $adminTemplates)
-			: ['admin'];
-
-		$page = $wire->page;
-		if (
-			$page instanceof Page
-			&& $page->template instanceof Template
-			&& in_array($page->template->name, $adminTemplateNames, true)
-		) {
-			return true;
-		}
-
-		$rawPath = $requestPath;
-		if ($rawPath === null) {
-			$parsed = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
-			$rawPath = is_string($parsed) ? $parsed : '';
-		}
-		$normalizedPath = $rawPath !== '' ? rtrim($rawPath, '/') . '/' : '';
-		if ($normalizedPath === '') {
-			return false;
-		}
-
-		$adminUrl = rtrim((string) ($config->urls->admin ?: '/processwire/'), '/') . '/';
-		if (str_starts_with($normalizedPath, $adminUrl)) {
-			return true;
-		}
-
-		$rootPrefix = rtrim((string) ($config->urls->root ?: '/'), '/');
-		$reactGatewayPrefix = ($rootPrefix === '' ? '' : $rootPrefix) . '/_react/';
-
-		return str_starts_with($normalizedPath, $reactGatewayPrefix);
+		return $this->urlResolver()->shouldRegisterFieldHooks($requestPath, $isCli);
 	}
 
 	/**
@@ -448,15 +421,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function resolveShellMode(?Process $process = null): string
 	{
-		if ($process instanceof WorkspaceLauncherProcess) {
-			return 'workspace';
-		}
-
-		if (!$this->isWorkspaceHubInstalled()) {
-			return 'admin';
-		}
-
-		return $this->isWorkspaceContextRequest() ? 'workspace' : 'admin';
+		return $this->urlResolver()->resolveShellMode($process);
 	}
 
 	/**
@@ -464,67 +429,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function isWorkspaceContextRequest(): bool
 	{
-		$input = $this->wire()->input;
-		if ((string) $input->get('ws') === '1' || (string) $input->post('_rw_ws') === '1') {
-			return true;
-		}
-		if ((int) $input->get('modal') === 1 || (string) $input->post('_rw_modal') === '1') {
-			return false;
-		}
-
-		$shellHeader = strtolower(trim((string) ($_SERVER['HTTP_X_REACT_SHELL'] ?? '')));
-		if ($shellHeader === 'workspace') {
-			return true;
-		}
-		if ($shellHeader === 'admin') {
-			return false;
-		}
-
-		$isInertiaHeader = strtolower(trim((string) ($_SERVER['HTTP_X_INERTIA'] ?? ''))) === 'true';
-		if ($isInertiaHeader) {
-			$referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
-			if ($referer !== '') {
-				$parts = parse_url($referer);
-				if (is_array($parts)) {
-					$queryStr = (string) ($parts['query'] ?? '');
-					if ($queryStr !== '') {
-						parse_str($queryStr, $queryParams);
-						if (($queryParams['ws'] ?? null) === '1') {
-							return true;
-						}
-					}
-					$refPath = rtrim((string) ($parts['path'] ?? ''), '/') . '/';
-					$launcherPath = rtrim((string) parse_url($this->resolveLauncherUrl(), PHP_URL_PATH), '/') . '/';
-					if ($launcherPath !== '/' && $refPath === $launcherPath) {
-						return true;
-					}
-				}
-			}
-		}
-
-		return false;
-	}
-
-	/**
-	 * Determine whether parsed URL parts reference the current ProcessWire host (or a relative URL).
-	 *
-	 * @param array{scheme?: string, host?: string, port?: int, user?: string, pass?: string, path?: string, query?: string, fragment?: string} $parts
-	 */
-	private function isLocalUrlHost(array $parts, Config $config): bool
-	{
-		if (!isset($parts['host']) || $parts['host'] === '') {
-			return true;
-		}
-
-		$currentHost = strtolower((string) ($config->httpHost ?: ''));
-		if ($currentHost === '') {
-			return true;
-		}
-
-		$host = strtolower((string) $parts['host']);
-		$targetHost = $host . (isset($parts['port']) ? ':' . (int) $parts['port'] : '');
-
-		return $targetHost === $currentHost || $host === $currentHost;
+		return $this->urlResolver()->isWorkspaceContextRequest();
 	}
 
 	/**
@@ -532,61 +437,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function withWorkspaceQuery(string $url): string
 	{
-		$trimmed = trim($url);
-		if (
-			$trimmed === ''
-			|| str_starts_with($trimmed, '#')
-			|| preg_match('/^(?:javascript|mailto|tel|data|blob):/i', $trimmed) === 1
-		) {
-			return $url;
-		}
-
-		$config = $this->wire()->config;
-		$parts = parse_url($trimmed);
-		if (!is_array($parts)) {
-			return $url;
-		}
-
-		if (!$this->isLocalUrlHost($parts, $config)) {
-			return $url;
-		}
-
-		$queryStr = (string) ($parts['query'] ?? '');
-		if ($queryStr !== '') {
-			parse_str($queryStr, $queryParams);
-			if (
-				array_key_exists('ws', $queryParams)
-				|| ($queryParams['modal'] ?? null) === '1'
-				|| isset($queryParams['export'])
-				|| isset($queryParams['download_token'])
-			) {
-				return $url;
-			}
-		}
-
-		$path = (string) ($parts['path'] ?? '');
-		$adminUrl = rtrim((string) ($config->urls->admin ?: '/processwire/'), '/') . '/';
-		$launcherPath = rtrim((string) parse_url($this->resolveLauncherUrl(), PHP_URL_PATH), '/') . '/';
-		$normalizedPath = $path !== '' ? rtrim($path, '/') . '/' : '';
-
-		if ($normalizedPath !== '') {
-			if (
-				!str_starts_with($normalizedPath, $adminUrl)
-				|| $normalizedPath === $adminUrl
-				|| $normalizedPath === $launcherPath
-				|| str_starts_with($normalizedPath, $adminUrl . 'login/')
-				|| str_contains($normalizedPath, '/_react/')
-			) {
-				return $url;
-			}
-		}
-
-		$hashPos = strpos($trimmed, '#');
-		$fragment = isset($parts['fragment']) && $parts['fragment'] !== '' ? '#' . $parts['fragment'] : '';
-		$withoutFragment = $hashPos !== false ? substr($trimmed, 0, $hashPos) : $trimmed;
-		$separator = str_contains($withoutFragment, '?') ? '&' : '?';
-
-		return $withoutFragment . $separator . 'ws=1' . $fragment;
+		return $this->urlResolver()->withWorkspaceQuery($url);
 	}
 
 	/**
@@ -595,54 +446,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function withoutWorkspaceQuery(string $url): string
 	{
-		$trimmed = trim($url);
-		if (
-			$trimmed === ''
-			|| str_starts_with($trimmed, '#')
-			|| preg_match('/^(?:javascript|mailto|tel|data|blob):/i', $trimmed) === 1
-		) {
-			return $url;
-		}
-
-		$config = $this->wire()->config;
-		$parts = parse_url($trimmed);
-		if (!is_array($parts)) {
-			return $url;
-		}
-
-		if (!$this->isLocalUrlHost($parts, $config)) {
-			return $url;
-		}
-
-		$queryStr = (string) ($parts['query'] ?? '');
-		if ($queryStr === '') {
-			return $url;
-		}
-
-		parse_str($queryStr, $queryParams);
-		if (!array_key_exists('ws', $queryParams)) {
-			return $url;
-		}
-
-		$path = (string) ($parts['path'] ?? '');
-		$adminUrl = rtrim((string) ($config->urls->admin ?: '/processwire/'), '/') . '/';
-		$normalizedPath = $path !== '' ? rtrim($path, '/') . '/' : '';
-		if ($normalizedPath !== '' && !str_starts_with($normalizedPath, $adminUrl)) {
-			return $url;
-		}
-
-		unset($queryParams['ws']);
-
-		$hashPos = strpos($trimmed, '#');
-		$withoutFragment = $hashPos !== false ? substr($trimmed, 0, $hashPos) : $trimmed;
-		$qPos = strpos($withoutFragment, '?');
-		$baseBeforeQuery = $qPos !== false ? substr($withoutFragment, 0, $qPos) : $withoutFragment;
-		$fragment = isset($parts['fragment']) && $parts['fragment'] !== '' ? '#' . $parts['fragment'] : '';
-		$querySuffix = $queryParams !== []
-			? '?' . http_build_query($queryParams, '', '&', PHP_QUERY_RFC3986)
-			: '';
-
-		return $baseBeforeQuery . $querySuffix . $fragment;
+		return $this->urlResolver()->withoutWorkspaceQuery($url);
 	}
 
 	/**
@@ -650,25 +454,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function resolveLauncherUrl(): string
 	{
-		$config = $this->wire()->config;
-		$pages = $this->wire()->pages;
-		$adminUrl = (string) ($config->urls->admin ?: '/processwire/');
-
-		if ($this->cachedLauncherUrl === null || $this->cachedLauncherAdminUrl !== $adminUrl) {
-			$resolvedLauncher = rtrim($adminUrl, '/') . '/workspace/';
-			try {
-				$wsPage = $pages->get('template=admin, name=workspace, include=all');
-				if ($wsPage instanceof Page && $wsPage->id > 0) {
-					$resolvedLauncher = (string) $wsPage->url;
-				}
-			} catch (\Throwable) {
-				// Keep default launcher URL
-			}
-			$this->cachedLauncherAdminUrl = $adminUrl;
-			$this->cachedLauncherUrl = $resolvedLauncher;
-		}
-
-		return $this->cachedLauncherUrl;
+		return $this->urlResolver()->resolveLauncherUrl();
 	}
 
 	/**
@@ -1360,54 +1146,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function discoverCapabilityModules(): array
 	{
-		if ($this->capabilityModulesIndex !== null) {
-			return $this->capabilityModulesIndex;
-		}
-
-		$index = [];
-		foreach (self::CAPABILITIES as $cap) {
-			$index[$cap] = [];
-		}
-
-		$modules = $this->wire()->modules;
-		$allInfo = $modules->getModuleInfo('*');
-
-		if (!is_array($allInfo)) {
-			return $this->capabilityModulesIndex = $index;
-		}
-
-		foreach ($allInfo as $info) {
-			if (!is_array($info)) {
-				continue;
-			}
-			$modName = isset($info['name']) && is_string($info['name']) ? trim($info['name']) : '';
-			if ($modName === '' || $modName === 'React' || !$modules->isInstalled($modName)) {
-				continue;
-			}
-			$caps = $info['reactCapabilities'] ?? null;
-			if (!is_array($caps)) {
-				continue;
-			}
-			foreach ($caps as $cap) {
-				if (!is_string($cap)) {
-					continue;
-				}
-				$cleanCap = trim($cap);
-				if (!isset($index[$cleanCap])) {
-					continue;
-				}
-				if (!in_array($modName, $index[$cleanCap], true)) {
-					$index[$cleanCap][] = $modName;
-				}
-			}
-		}
-
-		foreach ($index as $cap => $modNames) {
-			sort($modNames);
-			$index[$cap] = $modNames;
-		}
-
-		return $this->capabilityModulesIndex = $index;
+		return $this->capabilityLoader()->discoverCapabilityModules();
 	}
 
 	/**
@@ -1419,42 +1158,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function pullCapabilities(string $capability): array
 	{
-		$cleanCap = trim($capability);
-		if ($cleanCap === '' || !in_array($cleanCap, self::CAPABILITIES, true)) {
-			return [];
-		}
-		if (isset($this->pulledCapabilities[$cleanCap])) {
-			return [];
-		}
-		$this->pulledCapabilities[$cleanCap] = true;
-
-		$modules = $this->wire()->modules;
-		$candidates = $this->discoverCapabilityModules()[$cleanCap] ?? [];
-		$pulled = [];
-
-		foreach ($candidates as $moduleName) {
-			if (isset($this->pulledCapabilityModules[$moduleName])) {
-				continue;
-			}
-			$this->pulledCapabilityModules[$moduleName] = true;
-			if (!$modules->isInstalled($moduleName)) {
-				continue;
-			}
-			try {
-				$mod = $modules->getModule($moduleName, [
-					'noPermissionCheck' => true,
-					'noInstall' => true,
-					'noThrow' => true,
-				]);
-				if ($mod instanceof Module) {
-					$pulled[] = $moduleName;
-				}
-			} catch (\Throwable $e) {
-				$this->wire()->log->error(sprintf('React capability discovery failed for %s: %s', $moduleName, $e->getMessage()));
-			}
-		}
-
-		return $pulled;
+		return $this->capabilityLoader()->pullCapabilities($capability);
 	}
 
 	/**
@@ -1462,9 +1166,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 */
 	public function resetCapabilityCache(): void
 	{
-		$this->capabilityModulesIndex = null;
-		$this->pulledCapabilities = [];
-		$this->pulledCapabilityModules = [];
+		$this->capabilityLoader?->resetCapabilityCache();
 	}
 
 	/**
@@ -2345,11 +2047,11 @@ class React extends WireData implements Module, ConfigurableModule
 		if ($assetsPath !== '') {
 			$iconCssDir = rtrim($assetsPath, '/\\') . '/vector-icons';
 			if (!is_link(rtrim($iconCssDir, '/\\')) && is_dir($iconCssDir)) {
-				$files->rmdir($iconCssDir, true);
+				$files->rmdir($iconCssDir, true, ['limitPath' => $assetsPath]);
 			}
 			$assetsCacheReactDir = rtrim($assetsPath, '/\\') . '/cache/React';
 			if (!is_link(rtrim($assetsCacheReactDir, '/\\')) && is_dir($assetsCacheReactDir)) {
-				$files->rmdir($assetsCacheReactDir, true);
+				$files->rmdir($assetsCacheReactDir, true, ['limitPath' => $assetsPath]);
 			}
 		}
 		$configCachePath = rtrim((string) $w->config->paths->cache, '/\\');
@@ -2360,7 +2062,7 @@ class React extends WireData implements Module, ConfigurableModule
 				&& !is_link($configCacheReactDir)
 				&& is_dir($configCacheReactDir)
 			) {
-				$files->rmdir($configCacheReactDir, true);
+				$files->rmdir($configCacheReactDir, true, ['limitPath' => $configCachePath]);
 			}
 		}
 		MarkupReactViewport::resetCache();
@@ -2391,8 +2093,8 @@ class React extends WireData implements Module, ConfigurableModule
 		$this->gatewayRouter = null;
 		$this->i18nService = null;
 		$this->fieldHooks = null;
-		$this->cachedLauncherUrl = null;
-		$this->cachedLauncherAdminUrl = null;
+		$this->capabilityLoader = null;
+		$this->urlResolver = null;
 		$this->workspaceHubEnabledOverride = null;
 		$this->workspaceRegistry = null;
 		$this->workspacesResolved = false;

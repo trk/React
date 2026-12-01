@@ -89,6 +89,33 @@ final class ReactGatewayRouter extends Wire
 		parent::__construct();
 	}
 
+	private static function scalarString(mixed $value, string $default = ''): string
+	{
+		return is_scalar($value) ? (string) $value : $default;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function scalarStringList(mixed $value, int $maxItems = 500): array
+	{
+		if (!is_array($value)) {
+			return [];
+		}
+		$out = [];
+		foreach ($value as $item) {
+			if (!is_scalar($item)) {
+				continue;
+			}
+			$out[] = (string) $item;
+			if (count($out) >= $maxItems) {
+				break;
+			}
+		}
+
+		return $out;
+	}
+
 	/**
 	 * Decode a JSON request body with strict byte-size and nesting-depth bounds.
 	 *
@@ -148,13 +175,14 @@ final class ReactGatewayRouter extends Wire
 			}
 
 			if (isset($requestPayload['csrf']) && is_array($requestPayload['csrf'])) {
-				$suppliedValue = (string) ($requestPayload['csrf']['value'] ?? '');
+				$rawCsrf = $requestPayload['csrf']['value'] ?? '';
+				$suppliedValue = is_scalar($rawCsrf) ? (string) $rawCsrf : '';
 				if ($suppliedValue !== '' && hash_equals($expectedValue, $suppliedValue)) {
 					return true;
 				}
 			}
 
-			if ($expectedName !== '' && isset($requestPayload[$expectedName])) {
+			if ($expectedName !== '' && isset($requestPayload[$expectedName]) && is_scalar($requestPayload[$expectedName])) {
 				$suppliedValue = (string) $requestPayload[$expectedName];
 				if ($suppliedValue !== '' && hash_equals($expectedValue, $suppliedValue)) {
 					return true;
@@ -280,7 +308,7 @@ final class ReactGatewayRouter extends Wire
 		}
 
 		foreach ($candidates as $fqcn) {
-			if (class_exists($fqcn) && is_subclass_of($fqcn, MarkupReactViewport::class)) {
+			if (is_subclass_of($fqcn, MarkupReactViewport::class)) {
 				$rc = new \ReflectionClass($fqcn);
 				if (!$rc->isAbstract() && !$rc->isInterface() && !$rc->isTrait()) {
 					/** @var MarkupReactViewport $inst */
@@ -314,7 +342,7 @@ final class ReactGatewayRouter extends Wire
 			}
 		}
 
-		$payload['_requestMethod'] = strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? 'POST')));
+		$payload['_requestMethod'] = strtoupper(trim((string) ($this->wire()->input->requestMethod() ?: 'POST')));
 
 		return $this->respondJsonGuarded(
 			fn(): array => $this->handleViewportAction($payload, true),
@@ -340,14 +368,14 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$stateToken = trim((string) ($requestPayload['stateToken'] ?? ''));
-		$action = trim((string) ($requestPayload['action'] ?? 'fetch'));
+		$stateToken = trim(self::scalarString($requestPayload['stateToken'] ?? ''));
+		$action = trim(self::scalarString($requestPayload['action'] ?? 'fetch', 'fetch'));
 		$actionPayload = isset($requestPayload['payload']) && is_array($requestPayload['payload'])
 			? $requestPayload['payload']
 			: $requestPayload;
 
 		if (in_array($action, self::MUTATING_VIEWPORT_ACTIONS, true)) {
-			$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (PHP_SAPI !== 'cli' ? ($_SERVER['REQUEST_METHOD'] ?? '') : ''))));
+			$reqMethod = strtoupper(trim(self::scalarString($requestPayload['_requestMethod'] ?? (!$this->wire()->config->cli ? (string) $this->wire()->input->requestMethod() : ''))));
 			if ($reqMethod !== '' && $reqMethod !== 'POST') {
 				return [
 					'ok' => false,
@@ -401,7 +429,7 @@ final class ReactGatewayRouter extends Wire
 			? $requestPayload['state']
 			: [];
 		if (array_key_exists('viewMode', $clientState)) {
-			$candidateMode = strtolower(trim((string) $clientState['viewMode']));
+			$candidateMode = strtolower(trim(self::scalarString($clientState['viewMode'])));
 			$allowedModes = is_array($envelope['allowedViewModes'] ?? null) ? $envelope['allowedViewModes'] : ['table', 'cards'];
 			if ($candidateMode !== '' && in_array($candidateMode, $allowedModes, true)) {
 				$viewport->viewMode = $candidateMode;
@@ -410,7 +438,7 @@ final class ReactGatewayRouter extends Wire
 
 		$modeMutatingActions = $viewport->allMutatingActions();
 		if (in_array($action, $modeMutatingActions, true)) {
-			$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (PHP_SAPI !== 'cli' ? ($_SERVER['REQUEST_METHOD'] ?? '') : ''))));
+			$reqMethod = strtoupper(trim(self::scalarString($requestPayload['_requestMethod'] ?? (!$this->wire()->config->cli ? (string) $this->wire()->input->requestMethod() : ''))));
 			if ($reqMethod !== '' && $reqMethod !== 'POST') {
 				return [
 					'ok' => false,
@@ -448,12 +476,42 @@ final class ReactGatewayRouter extends Wire
 			if (!array_key_exists($stateKey, $candidateState) || $stateKey === 'viewMode') {
 				continue;
 			}
+			$rawStateVal = $candidateState[$stateKey];
 			if ($stateKey === 'page') {
-				$safeClientState['pageNum'] = max(1, (int) $candidateState[$stateKey]);
+				$safeClientState['pageNum'] = is_numeric($rawStateVal) ? max(1, (int) $rawStateVal) : 1;
+			} elseif ($stateKey === 'limit') {
+				if (is_numeric($rawStateVal)) {
+					$safeClientState['limit'] = max(1, min(500, (int) $rawStateVal));
+				}
+			} elseif ($stateKey === 'sortDirection') {
+				if (is_string($rawStateVal)) {
+					$dir = strtolower(trim($rawStateVal));
+					if (in_array($dir, ['asc', 'desc'], true)) {
+						$safeClientState['sortDirection'] = $dir;
+					}
+				}
+			} elseif (in_array($stateKey, ['searchQuery', 'sortField', 'activeView', 'quickEditRecordId'], true)) {
+				if (is_scalar($rawStateVal)) {
+					$safeClientState[$stateKey] = (string) $rawStateVal;
+				}
+			} elseif (in_array($stateKey, ['selectedIds', 'hiddenColumns'], true)) {
+				if (is_array($rawStateVal)) {
+					$safeClientState[$stateKey] = self::scalarStringList($rawStateVal, 500);
+				}
+			} elseif ($stateKey === 'filterValues') {
+				if (is_array($rawStateVal)) {
+					$cleanFilterValues = [];
+					foreach ($rawStateVal as $fk => $fv) {
+						if (is_string($fk) && is_scalar($fv)) {
+							$cleanFilterValues[$fk] = $fv;
+						}
+					}
+					$safeClientState['filterValues'] = $cleanFilterValues;
+				}
 			} elseif (property_exists($viewport, $stateKey)) {
-				$safeClientState[$stateKey] = $candidateState[$stateKey];
+				$safeClientState[$stateKey] = $rawStateVal;
 			} else {
-				$safeModeState[$stateKey] = $candidateState[$stateKey];
+				$safeModeState[$stateKey] = $rawStateVal;
 			}
 		}
 		if ($safeClientState !== []) {
@@ -524,7 +582,7 @@ final class ReactGatewayRouter extends Wire
 			}
 		}
 
-		$payload['_requestMethod'] = strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? 'POST')));
+		$payload['_requestMethod'] = strtoupper(trim((string) ($this->wire()->input->requestMethod() ?: 'POST')));
 
 		return $this->respondJsonGuarded(
 			fn(): array => $this->handleWorkspacePrefsAction($payload, true, $user),
@@ -566,7 +624,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (PHP_SAPI !== 'cli' ? ($_SERVER['REQUEST_METHOD'] ?? '') : ''))));
+		$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (!$this->wire()->config->cli ? (string) $this->wire()->input->requestMethod() : ''))));
 		if ($reqMethod !== '' && $reqMethod !== 'POST') {
 			return [
 				'ok' => false,
@@ -583,7 +641,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$action = strtolower(trim((string) ($requestPayload['action'] ?? 'save')));
+		$action = strtolower(trim(self::scalarString($requestPayload['action'] ?? 'save', 'save')));
 		if ($action === '') {
 			$action = 'save';
 		}
@@ -731,17 +789,17 @@ final class ReactGatewayRouter extends Wire
 			}
 		} elseif ($action !== 'export_layout') {
 			match ($action) {
-				'toggle_favorite' => $store->toggleFavorite((string) ($requestPayload['workspaceId'] ?? ''), $resolvedUser),
+				'toggle_favorite' => $store->toggleFavorite(self::scalarString($requestPayload['workspaceId'] ?? ''), $resolvedUser),
 				'set_favorites' => $store->savePreferences(['favorites' => is_array($requestPayload['favorites'] ?? null) ? $requestPayload['favorites'] : []], $resolvedUser),
 				'toggle_widget' => $store->toggleWidgetVisibility(
-					(string) ($requestPayload['widgetId'] ?? ''),
+					self::scalarString($requestPayload['widgetId'] ?? ''),
 					array_key_exists('visible', $requestPayload) ? (bool) $requestPayload['visible'] : null,
 					$resolvedUser
 				),
 				'reorder_widgets' => $store->reorderWidgets(is_array($requestPayload['widgetOrder'] ?? null) ? $requestPayload['widgetOrder'] : [], $resolvedUser),
 				'resize_widget' => $store->setWidgetSize(
-					(string) ($requestPayload['widgetId'] ?? ''),
-					(string) ($requestPayload['size'] ?? 'md'),
+					self::scalarString($requestPayload['widgetId'] ?? ''),
+					self::scalarString($requestPayload['size'] ?? 'md', 'md'),
 					$resolvedUser
 				),
 				'reset' => $store->reset($resolvedUser),
@@ -961,7 +1019,7 @@ final class ReactGatewayRouter extends Wire
 			}
 		}
 
-		$payload['_requestMethod'] = strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? 'POST')));
+		$payload['_requestMethod'] = strtoupper(trim((string) ($this->wire()->input->requestMethod() ?: 'POST')));
 
 		return $this->respondJsonGuarded(
 			fn(): array => $this->handlePresenceAction($payload, true, $user),
@@ -987,7 +1045,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (PHP_SAPI !== 'cli' ? ($_SERVER['REQUEST_METHOD'] ?? '') : ''))));
+		$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (!$this->wire()->config->cli ? (string) $this->wire()->input->requestMethod() : ''))));
 		if ($reqMethod !== '' && $reqMethod !== 'POST') {
 			return [
 				'ok' => false,
@@ -1012,7 +1070,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$action = strtolower(trim((string) ($requestPayload['action'] ?? 'heartbeat')));
+		$action = strtolower(trim(self::scalarString($requestPayload['action'] ?? 'heartbeat', 'heartbeat')));
 		if ($action === '') {
 			$action = 'heartbeat';
 		}
@@ -1024,7 +1082,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$presenceToken = trim((string) ($requestPayload['presenceToken'] ?? ''));
+		$presenceToken = trim(self::scalarString($requestPayload['presenceToken'] ?? ''));
 		$verified = $presenceToken !== '' ? $this->react->verifyPresenceToken($presenceToken, $resolvedUser) : null;
 		if ($verified === null) {
 			return [
@@ -1034,7 +1092,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$requestedKey = trim((string) ($requestPayload['resourceKey'] ?? ''));
+		$requestedKey = trim(self::scalarString($requestPayload['resourceKey'] ?? ''));
 		if ($requestedKey !== '' && $requestedKey !== $verified['resourceKey']) {
 			return [
 				'ok' => false,
@@ -1053,7 +1111,7 @@ final class ReactGatewayRouter extends Wire
 
 		$store = $this->react->presence();
 		$resourceKey = $verified['resourceKey'];
-		$clientId = (string) ($requestPayload['clientId'] ?? '');
+		$clientId = self::scalarString($requestPayload['clientId'] ?? '');
 
 		$snapshot = match ($action) {
 			'leave' => $store->leave($resourceKey, $resolvedUser, $clientId),
@@ -1088,7 +1146,7 @@ final class ReactGatewayRouter extends Wire
 			}
 		}
 
-		$payload['_requestMethod'] = strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? 'POST')));
+		$payload['_requestMethod'] = strtoupper(trim((string) ($this->wire()->input->requestMethod() ?: 'POST')));
 
 		return $this->respondJsonGuarded(
 			fn(): array => $this->handleRelationAction($payload, true),
@@ -1114,7 +1172,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$token = trim((string) ($requestPayload['relationToken'] ?? ''));
+		$token = trim(self::scalarString($requestPayload['relationToken'] ?? ''));
 		if ($token === '') {
 			return [
 				'ok' => false,
@@ -1132,9 +1190,9 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$action = strtolower(trim((string) ($requestPayload['action'] ?? 'search')));
+		$action = strtolower(trim(self::scalarString($requestPayload['action'] ?? 'search', 'search')));
 		if (in_array($action, self::MUTATING_RELATION_ACTIONS, true)) {
-			$reqMethod = strtoupper(trim((string) ($requestPayload['_requestMethod'] ?? (PHP_SAPI !== 'cli' ? ($_SERVER['REQUEST_METHOD'] ?? '') : ''))));
+			$reqMethod = strtoupper(trim(self::scalarString($requestPayload['_requestMethod'] ?? (!$this->wire()->config->cli ? (string) $this->wire()->input->requestMethod() : ''))));
 			if ($reqMethod !== '' && $reqMethod !== 'POST') {
 				return [
 					'ok' => false,
@@ -1189,7 +1247,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$requestedResource = strtolower(trim((string) ($requestPayload['resource'] ?? '')));
+		$requestedResource = strtolower(trim(self::scalarString($requestPayload['resource'] ?? '')));
 		if ($requestedResource !== '' && $requestedResource !== '_all') {
 			if ($cardinality === 'm2a') {
 				if (!in_array($requestedResource, $allowedResources, true)) {
@@ -1216,9 +1274,11 @@ final class ReactGatewayRouter extends Wire
 		try {
 			if ($action === 'search') {
 				$queryParams = [
-					'q' => mb_substr(trim((string) ($requestPayload['q'] ?? '')), 0, 250),
-					'page' => max(1, (int) ($requestPayload['page'] ?? 1)),
-					'limit' => max(1, min(100, (int) ($requestPayload['limit'] ?? $config['limit'] ?? 25))),
+					'q' => mb_substr(trim(self::scalarString($requestPayload['q'] ?? '')), 0, 250),
+					'page' => is_numeric($requestPayload['page'] ?? null) ? max(1, (int) $requestPayload['page']) : 1,
+					'limit' => is_numeric($requestPayload['limit'] ?? null)
+						? max(1, min(100, (int) $requestPayload['limit']))
+						: max(1, min(100, (int) ($config['limit'] ?? 25))),
 					'dependsValue' => $dependsValue,
 					'exclude' => is_array($requestPayload['exclude'] ?? null) ? array_slice($requestPayload['exclude'], 0, 500) : [],
 				];
@@ -1280,7 +1340,7 @@ final class ReactGatewayRouter extends Wire
 				}
 				$parentId = $requestPayload['parentId'] ?? ($config['parentId'] ?? 0);
 				$nodes = $registry->get($activeResource)->tree(
-					is_numeric($parentId) ? (int) $parentId : (string) $parentId,
+					is_numeric($parentId) ? (int) $parentId : self::scalarString($parentId),
 					$config
 				);
 
@@ -1294,7 +1354,7 @@ final class ReactGatewayRouter extends Wire
 			if ($action === 'hydrate') {
 				$rawValues = is_array($requestPayload['values'] ?? null) ? array_slice($requestPayload['values'], 0, 500) : [];
 				if ($cardinality === 'm2a') {
-					$tokens = array_values(array_map('strval', $rawValues));
+					$tokens = self::scalarStringList($rawValues, 500);
 					$items = $registry->hydrateMorphTokens($tokens, $allowedResources, $config);
 				} else {
 					if (!$registry->has($activeResource)) {
@@ -1336,12 +1396,14 @@ final class ReactGatewayRouter extends Wire
 					return ['ok' => true, 'status' => 200, 'items' => [], 'total' => 0, 'hasMore' => false];
 				}
 				$res = $registry->get($targetRes)->queryReverse(
-					is_int($ownerId) ? $ownerId : (string) $ownerId,
+					is_int($ownerId) ? $ownerId : self::scalarString($ownerId),
 					$foreignField,
 					[
-						'q' => mb_substr(trim((string) ($requestPayload['q'] ?? '')), 0, 250),
-						'page' => max(1, (int) ($requestPayload['page'] ?? 1)),
-						'limit' => max(1, min(100, (int) ($requestPayload['limit'] ?? $config['limit'] ?? 25))),
+						'q' => mb_substr(trim(self::scalarString($requestPayload['q'] ?? '')), 0, 250),
+						'page' => is_numeric($requestPayload['page'] ?? null) ? max(1, (int) $requestPayload['page']) : 1,
+						'limit' => is_numeric($requestPayload['limit'] ?? null)
+							? max(1, min(100, (int) $requestPayload['limit']))
+							: max(1, min(100, (int) ($config['limit'] ?? 25))),
 					],
 					$config
 				);
@@ -1393,13 +1455,13 @@ final class ReactGatewayRouter extends Wire
 				$ownerId = $config['ownerId'] ?? '';
 				$foreignField = trim((string) ($config['foreignField'] ?? ''));
 				$targetVal = $requestPayload['targetValue'] ?? ($requestPayload['id'] ?? '');
-				if (!$registry->has($targetRes) || $ownerId === '' || $ownerId === 0 || $foreignField === '' || $targetVal === '') {
+				$cleanOwner = is_int($ownerId) ? $ownerId : self::scalarString($ownerId);
+				$cleanTarget = is_int($targetVal) ? $targetVal : self::scalarString($targetVal);
+				if (!$registry->has($targetRes) || $cleanOwner === '' || $cleanOwner === 0 || $foreignField === '' || $cleanTarget === '') {
 					return ['ok' => false, 'status' => 422, 'error' => $this->_('Missing ownerId, foreignField, or targetValue.')];
 				}
 
 				$adapter = $registry->get($targetRes);
-				$cleanOwner = is_int($ownerId) ? $ownerId : (string) $ownerId;
-				$cleanTarget = is_int($targetVal) ? $targetVal : (string) $targetVal;
 				$ok = $action === 'o2m_link'
 					? $adapter->link($cleanOwner, $foreignField, $cleanTarget, $config)
 					: $adapter->unlink($cleanOwner, $foreignField, $cleanTarget, $config);
@@ -1480,7 +1542,7 @@ final class ReactGatewayRouter extends Wire
 			}
 		}
 
-		$payload['_requestMethod'] = strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? 'POST')));
+		$payload['_requestMethod'] = strtoupper(trim((string) ($this->wire()->input->requestMethod() ?: 'POST')));
 
 		return $this->respondJsonGuarded(
 			fn(): array => $this->handleMediaAction($payload, true),
@@ -1510,7 +1572,7 @@ final class ReactGatewayRouter extends Wire
 	 */
 	public function handleTiptapRequest(HookEvent $event): string
 	{
-		$reqMethod = strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')));
+		$reqMethod = strtoupper(trim((string) ($this->wire()->input->requestMethod() ?: 'GET')));
 		$payload = [];
 		$get = $this->wire()->input->get->getArray();
 		if (is_array($get) && $get !== []) {
@@ -1568,7 +1630,7 @@ final class ReactGatewayRouter extends Wire
 	{
 		$get = $this->wire()->input->get->getArray();
 		$payload = is_array($get) ? $get : [];
-		$payload['_requestMethod'] = strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')));
+		$payload['_requestMethod'] = strtoupper(trim((string) ($this->wire()->input->requestMethod() ?: 'GET')));
 
 		return $this->respondJson($this->handleIconsAction($payload), 'public, max-age=3600');
 	}
@@ -1581,7 +1643,8 @@ final class ReactGatewayRouter extends Wire
 	 */
 	public function handleIconsAction(array $params): array
 	{
-		$reqMethod = strtoupper(trim((string) ($params['_requestMethod'] ?? 'GET')));
+		$rawMethod = $params['_requestMethod'] ?? 'GET';
+		$reqMethod = strtoupper(trim(is_scalar($rawMethod) ? (string) $rawMethod : 'GET'));
 		if ($reqMethod !== '' && $reqMethod !== 'GET' && $reqMethod !== 'HEAD') {
 			return [
 				'ok' => false,
@@ -1590,9 +1653,11 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$action = strtolower(trim((string) ($params['action'] ?? 'query')));
+		$rawAction = $params['action'] ?? 'query';
+		$action = strtolower(trim(is_scalar($rawAction) ? (string) $rawAction : 'query'));
 		if ($action === 'hydrate') {
-			$rawNames = substr(trim((string) ($params['names'] ?? '')), 0, 4096);
+			$rawNamesParam = $params['names'] ?? '';
+			$rawNames = substr(trim(is_scalar($rawNamesParam) ? (string) $rawNamesParam : ''), 0, 4096);
 			$parts = $rawNames !== ''
 				? array_values(array_filter(array_map('trim', explode(',', $rawNames)), static fn(string $s): bool => $s !== ''))
 				: [];
@@ -1604,9 +1669,12 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$query = substr(trim((string) ($params['q'] ?? '')), 0, 120);
-		$category = substr(trim((string) ($params['category'] ?? 'all')), 0, 80);
-		$style = substr(trim((string) ($params['style'] ?? 'all')), 0, 20);
+		$rawQuery = $params['q'] ?? '';
+		$rawCategory = $params['category'] ?? 'all';
+		$rawStyle = $params['style'] ?? 'all';
+		$query = substr(trim(is_scalar($rawQuery) ? (string) $rawQuery : ''), 0, 120);
+		$category = substr(trim(is_scalar($rawCategory) ? (string) $rawCategory : 'all'), 0, 80);
+		$style = substr(trim(is_scalar($rawStyle) ? (string) $rawStyle : 'all'), 0, 20);
 		$offset = is_numeric($params['offset'] ?? null) ? max(0, min(10000, (int) $params['offset'])) : 0;
 		$limit = is_numeric($params['limit'] ?? null) ? max(1, min(200, (int) $params['limit'])) : 96;
 		$includeMeta = !empty($params['meta']);
@@ -1631,7 +1699,7 @@ final class ReactGatewayRouter extends Wire
 				$payload['q'] = $rawQ;
 			}
 		}
-		$payload['_requestMethod'] = strtoupper(trim((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')));
+		$payload['_requestMethod'] = strtoupper(trim((string) ($this->wire()->input->requestMethod() ?: 'GET')));
 
 		return $this->respondJsonGuarded(
 			fn(): array => $this->handleCommandSearchAction($payload),
@@ -1661,7 +1729,7 @@ final class ReactGatewayRouter extends Wire
 			];
 		}
 
-		$reqMethod = strtoupper(trim((string) ($params['_requestMethod'] ?? 'GET')));
+		$reqMethod = strtoupper(trim(self::scalarString($params['_requestMethod'] ?? 'GET', 'GET')));
 		if ($reqMethod !== '' && $reqMethod !== 'GET' && $reqMethod !== 'HEAD') {
 			return [
 				'ok' => false,
