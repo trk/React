@@ -78,6 +78,40 @@ test.describe('ProcessReactWorkspace Comprehensive Subsystems E2E (Viewports, Me
 		await expect(vp).toContainText('Alpha Vessel');
 		await expect(vp).toContainText('Gamma Explorer');
 
+		// 1b. Select filters live inside Popover trigger (no inline dropdowns), support live filtering, Reset, Escape, and WCAG 2.1 AA
+		await expect(vp.locator('[data-rw-viewport-filters] select')).toHaveCount(0);
+		const filterTrigger = vp.locator('[data-rw-viewport-filter-trigger]');
+		await expect(filterTrigger).toBeVisible();
+		await filterTrigger.click();
+
+		const filterPopover = page.locator('[data-rw-viewport-filter-popover]');
+		await expect(filterPopover).toBeVisible();
+		const statusSelect = filterPopover.getByLabel('Status');
+		await expect(statusSelect).toBeVisible();
+
+		const axeFilterPopover = await new AxeBuilder({ page })
+			.include('#e2e-vp-host')
+			.include('[data-rw-viewport-filter-popover]')
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+			.analyze();
+		expect(axeFilterPopover.violations).toEqual([]);
+
+		await statusSelect.selectOption('unpublished');
+		await expect(vp).not.toContainText('Alpha Vessel');
+		await expect(filterTrigger).toContainText('1');
+		const popoverReset = filterPopover.locator('[data-rw-viewport-filter-reset]');
+		await expect(popoverReset).toBeVisible();
+		await popoverReset.click();
+		await expect(filterPopover).toHaveCount(0);
+		await expect(vp).toContainText('Alpha Vessel');
+		await expect(vp).toContainText('Gamma Explorer');
+
+		await filterTrigger.click();
+		await expect(filterPopover).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(filterPopover).toHaveCount(0);
+		await expect(filterTrigger).toBeFocused();
+
 		// 2. Live inline cell editing (`update_field` on PagesDataProvider) persists new Page title
 		const inlineBtn = vp.locator('button[title="Click to edit inline"]', { hasText: 'Alpha Vessel' }).first();
 		await inlineBtn.click();

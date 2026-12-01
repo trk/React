@@ -391,6 +391,9 @@ test('maintains strict brand neutrality across React source files and documentat
 
 	$root = LayeringScanner::moduleRoot();
 	$docFiles = ['README.md', 'API.md', 'AGENTS.md', '.agents/skills/pw-react/SKILL.md'];
+	foreach (glob($root . '/.agents/skills/pw-react/references/*.md') ?: [] as $skillRefMd) {
+		$docFiles[] = '.agents/skills/pw-react/references/' . basename($skillRefMd);
+	}
 	foreach (glob($root . '/docs/*.md') ?: [] as $docMd) {
 		$docFiles[] = 'docs/' . basename($docMd);
 	}

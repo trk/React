@@ -3180,7 +3180,11 @@ test('Hardening regression lock: page_link page-edit-images, SVG namespace/attr/
 			}
 		};
 		$react->providers()->register($vpTestProvId, $vpTestProv);
-		$vpErrInst = $react->configureTable($vpTestProvId);
+		$vpErrInst = $react->configureTable($vpTestProvId, [
+			'bulkActions' => [
+				'op_a' => ['label' => 'Op A'],
+			],
+		]);
 		$vpStateToken = $vpErrInst->signViewportState();
 
 		$vpTestProv->throwException = new WireException('Safe viewport hint');

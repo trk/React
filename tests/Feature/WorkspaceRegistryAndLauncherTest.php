@@ -1723,10 +1723,14 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 	$noHubReact = new React();
 	$pw->wire($noHubReact);
 	$noHubReact->setWorkspaceHubEnabled(false);
-	$refPulled = new \ReflectionProperty(React::class, 'pulledCapabilities');
+	$refLoader = new \ReflectionProperty(React::class, 'capabilityLoader');
 	$layoutsNoHub = $noHubReact->shellLayouts();
+	$loaderInstance = $refLoader->getValue($noHubReact);
+	$pulledCaps = $loaderInstance instanceof \Totoglu\React\Workspace\WorkspaceCapabilityLoader
+		? (new \ReflectionProperty($loaderInstance, 'pulledCapabilities'))->getValue($loaderInstance)
+		: [];
 	expect($layoutsNoHub->has('topbar'))->toBeTrue()
-		->and($refPulled->getValue($noHubReact))->not->toHaveKey('workspace');
+		->and($pulledCaps)->not->toHaveKey('workspace');
 
 	// 5. EditPresenceStore::pruneExpiredFiles() sweeps stale orphaned *.json.lock while preserving fresh ones
 	$presenceStore = $react->presence();

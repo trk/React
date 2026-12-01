@@ -442,8 +442,8 @@ test('modular dist bundles exist within strict size budgets and isolate CSS/JS p
 	$launcherContents = (string) file_get_contents($launcherFile);
 	$tiptapCoreContents = (string) file_get_contents($tiptapCoreFile);
 	expect($jsContents)->toContain('ReactWorkspaceRuntime')
-		->and($jsContents)->toContain('var(--button-bg)')
-		->and($jsContents)->toContain('var(--radius-button)')
+		->and($jsContents)->toContain('(--button-bg)')
+		->and($jsContents)->toContain('(--radius-button)')
 		->and($jsContents)->toContain('set_theme_mode')
 		->and($jsContents)->toContain('set_theme_preset')
 		->and($jsContents)->toContain('PortalRoot')

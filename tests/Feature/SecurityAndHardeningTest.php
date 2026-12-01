@@ -1463,6 +1463,62 @@ test('PagesDataProvider protects core system pages from destructive or status-di
 			->and($bulkTamper['error'])->toBe('Field is not editable')
 			->and($vpSecProvider->findById('row_1')?->values['secret'])->toBe('keep');
 
+		// Audit regression: forged bulk_action / row_action / toolbar_action / empty_trash / quick_create must respect signed viewport allowlists
+		$forgedBulk = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => $guardedVpToken,
+			'action' => 'bulk_action',
+			'payload' => ['bulkAction' => 'forged_wipe', 'ids' => ['row_1']],
+		], false);
+		expect($forgedBulk['ok'])->toBeFalse()
+			->and($forgedBulk['error'])->toBe('Bulk action is not allowed');
+
+		$forgedRow = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => $guardedVpToken,
+			'action' => 'row_action',
+			'payload' => ['id' => 'row_1', 'rowAction' => 'forged_delete'],
+		], false);
+		expect($forgedRow['ok'])->toBeFalse()
+			->and($forgedRow['error'])->toBe('Row action is not allowed');
+
+		$forgedToolbar = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => $guardedVpToken,
+			'action' => 'toolbar_action',
+			'payload' => ['toolbarAction' => 'forged_sync'],
+		], false);
+		expect($forgedToolbar['ok'])->toBeFalse()
+			->and($forgedToolbar['error'])->toBe('Toolbar action is not allowed');
+
+		$noTrashTable = $ws->configureTable('array:vp_sec_guards', [
+			'filters' => [
+				'status' => [
+					'label' => 'Status',
+					'options' => ['published' => 'Published'],
+				],
+			],
+		]);
+		$noTrashToken = $noTrashTable->mount()->toInertiaProp()['stateToken'];
+		$forgedTrash = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $noTrashToken,
+			'action' => 'empty_trash',
+		], false);
+		expect($forgedTrash['ok'])->toBeFalse()
+			->and($forgedTrash['error'])->toBe('Trash is not enabled');
+
+		$noCreateTable = $ws->configureTable('array:vp_sec_guards', ['showCreateButton' => false]);
+		$noCreateToken = $noCreateTable->mount()->toInertiaProp()['stateToken'];
+		$forgedCreate = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $noCreateToken,
+			'action' => 'quick_create',
+			'payload' => ['title' => 'Forged Record'],
+		], false);
+		expect($forgedCreate['ok'])->toBeFalse()
+			->and($forgedCreate['error'])->toBe('Record creation is not enabled');
+
 		$pageRelAdapter = $ws->relations()->get('page');
 		expect($pageRelAdapter->hydrate(['1'], ['valueField' => 'name']))->toBe([])
 			->and($pageRelAdapter->hydrate(['1'], ['valueField' => 'path']))->toBe([])
@@ -2591,6 +2647,684 @@ test('Hardening regressions: restorable(), OP_EMPTY_TRASH scope/nested subtree, 
 		}
 		if (is_dir($tmpDir)) {
 			@rmdir($tmpDir);
+		}
+	}
+});
+
+test('MarkupReactViewport Round-2 hardening blocks forged trash bulk deletes, preserves explicit empty bulkActions, supports PagesDataProvider::findById(), loads saved views, and guards non-scalar inputs', function (): void {
+	$ws = \ProcessWire\React::instance();
+	$pages = wire()->pages;
+	$users = wire()->users;
+	$prevUser = wire()->user;
+	$superuser = $users->get(41);
+	if ($superuser instanceof User && $superuser->id > 0) {
+		$users->setCurrentUser($superuser);
+	}
+
+	$suffix = substr(md5((string) microtime(true) . random_int(1, 999999)), 0, 8);
+	$createdPages = [];
+
+	try {
+		// 1. Explicit bulkActions => [] with default selectable => true must NOT re-hydrate defaults and must reject bulk actions
+		$emptyBulkProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r2_empty_bulk_' . $suffix,
+			[
+				['id' => 'eb_1', 'title' => 'Alpha', 'status' => \Totoglu\React\Data\ReactRecord::STATUS_PUBLISHED],
+				['id' => 'eb_2', 'title' => 'Beta', 'status' => \Totoglu\React\Data\ReactRecord::STATUS_TRASH],
+			],
+			[
+				'title' => 'Empty Bulk Test',
+			]
+		);
+		wire($emptyBulkProvider);
+		$ws->providers()->register('array:r2_empty_bulk_' . $suffix, $emptyBulkProvider);
+
+		$emptyBulkTable = $ws->configureTable('array:r2_empty_bulk_' . $suffix, [
+			'componentId' => 'r2-empty-bulk-' . $suffix,
+			'selectable' => true,
+			'bulkActions' => [],
+		]);
+		$emptyBulkProp = $emptyBulkTable->toInertiaProp();
+		expect($emptyBulkProp['bulkActions'])->toBe([])
+			->and($emptyBulkTable->bulkActionsExplicit)->toBeTrue();
+
+		foreach (['publish', 'trash', 'delete'] as $blockedBulkOp) {
+			$res = $ws->handleViewportAction([
+				'_requestMethod' => 'POST',
+				'stateToken' => (string) $emptyBulkProp['stateToken'],
+				'state' => ['filterValues' => ['status' => 'trash']],
+				'action' => 'bulk_action',
+				'payload' => ['bulkAction' => $blockedBulkOp, 'ids' => ['eb_1', 'eb_2']],
+			], false);
+			expect($res['ok'])->toBeFalse()
+				->and($res['error'])->toBe('Bulk action is not allowed');
+		}
+
+		// 2. Forging filterValues.status = 'trash' on a provider without trash support OR against active non-trashed records must fail / mutate 0
+		$noTrashProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r2_no_trash_' . $suffix,
+			[
+				['id' => 'nt_1', 'title' => 'Order #1', 'status' => \Totoglu\React\Data\ReactRecord::STATUS_PUBLISHED],
+			],
+			[
+				'title' => 'No Trash Orders',
+				'statusOptions' => ['published' => 'Published', 'draft' => 'Draft'],
+			]
+		);
+		wire($noTrashProvider);
+		$ws->providers()->register('array:r2_no_trash_' . $suffix, $noTrashProvider);
+
+		$noTrashTable = $ws->configureTable('array:r2_no_trash_' . $suffix, [
+			'componentId' => 'r2-no-trash-' . $suffix,
+		]);
+		$noTrashProp = $noTrashTable->toInertiaProp();
+		$forgedNoTrashDelete = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $noTrashProp['stateToken'],
+			'state' => ['filterValues' => ['status' => 'trash']],
+			'action' => 'bulk_action',
+			'payload' => ['bulkAction' => 'delete', 'ids' => ['nt_1']],
+		], false);
+		expect($forgedNoTrashDelete['ok'])->toBeFalse()
+			->and($forgedNoTrashDelete['error'])->toBe('Bulk action is not allowed')
+			->and($noTrashProvider->findById('nt_1'))->not->toBeNull();
+
+		// Trash-enabled ArrayDataProvider refuses permanent delete of active (non-trashed) rows, allows deleting trashed rows
+		$trashArrayProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r2_trash_guard_' . $suffix,
+			[
+				['id' => 'ta_active', 'title' => 'Active Row', 'status' => \Totoglu\React\Data\ReactRecord::STATUS_PUBLISHED],
+				['id' => 'ta_trashed', 'title' => 'Trashed Row', 'status' => \Totoglu\React\Data\ReactRecord::STATUS_TRASH],
+			],
+			[
+				'title' => 'Trash Guard Array',
+			]
+		);
+		wire($trashArrayProvider);
+		$ws->providers()->register('array:r2_trash_guard_' . $suffix, $trashArrayProvider);
+
+		expect($trashArrayProvider->mutate('delete', ['ta_active']))->toBe(0)
+			->and($trashArrayProvider->findById('ta_active'))->not->toBeNull();
+
+		$trashArrayTable = $ws->configureTable('array:r2_trash_guard_' . $suffix, [
+			'componentId' => 'r2-trash-guard-' . $suffix,
+		]);
+		$trashArrayProp = $trashArrayTable->toInertiaProp();
+		$mixedDelete = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $trashArrayProp['stateToken'],
+			'state' => ['filterValues' => ['status' => 'trash']],
+			'action' => 'bulk_action',
+			'payload' => ['bulkAction' => 'delete', 'ids' => ['ta_active', 'ta_trashed']],
+		], false);
+		expect($mixedDelete['ok'])->toBeTrue()
+			->and($trashArrayProvider->findById('ta_active'))->not->toBeNull()
+			->and($trashArrayProvider->findById('ta_trashed'))->toBeNull();
+
+		// 3. PagesDataProvider::findById() enables off-page-1 & trashed row actions, refuses active permanent delete, and href rowActions are not mutatable
+		$home = $pages->get(1);
+		$baseTpl = wire()->templates->get('page') ?: wire()->templates->get('basic-page');
+		expect($baseTpl)->not->toBeNull();
+
+		$p1 = $pages->new(['template' => $baseTpl->name, 'parent' => $home, 'name' => 'r2-p1-' . $suffix, 'title' => 'R2 Page 1 ' . $suffix]);
+		$p2 = $pages->new(['template' => $baseTpl->name, 'parent' => $home, 'name' => 'r2-p2-' . $suffix, 'title' => 'R2 Page 2 ' . $suffix]);
+		$p3 = $pages->new(['template' => $baseTpl->name, 'parent' => $home, 'name' => 'r2-p3-' . $suffix, 'title' => 'R2 Page 3 ' . $suffix]);
+		$createdPages = [$p1, $p2, $p3];
+		$pages->uncacheAll();
+		$pages->trash($pages->get((int) $p3->id));
+
+		$pagesProvider = new \Totoglu\React\Provider\PagesDataProvider('template=' . $baseTpl->name . ', title*=' . $suffix, []);
+		wire($pagesProvider);
+
+		expect($pagesProvider->findById((string) $p1->id)?->id)->toBe((string) $p1->id)
+			->and($pagesProvider->findById((string) $p3->id)?->isTrash())->toBeTrue()
+			->and($pagesProvider->mutate('delete', [(string) $p1->id]))->toBe(0)
+			->and($pages->count('id=' . (int) $p1->id . ', include=all'))->toBe(1);
+
+		$pagesTable = $ws->configureTable($pagesProvider, [
+			'componentId' => 'r2-pages-' . $suffix,
+			'limit' => 1,
+			'rowActions' => [
+				'edit' => ['label' => 'Edit', 'href' => '/edit/{id}'],
+			],
+		]);
+		// Associative href row action must NOT be accepted as a mutating row_action
+		$hrefAttempt = $pagesTable->executeAction('row_action', ['rowAction' => 'edit', 'id' => (string) $p1->id]);
+		expect($hrefAttempt['notice']['type'] ?? '')->toBe('error')
+			->and($hrefAttempt['notice']['message'] ?? '')->toBe('Row action is not allowed');
+
+		// Off-page-1 toggleStatus and trashed restoreItem/deleteItem succeed via findById()
+		$toggleOffPage = $pagesTable->toggleStatus((string) $p2->id);
+		expect($toggleOffPage['notice']['type'] ?? '')->toBe('success');
+
+		$restoreTrashed = $pagesTable->restoreItem((string) $p3->id);
+		expect($restoreTrashed['notice']['type'] ?? '')->toBe('success');
+		$pages->uncacheAll();
+		expect($pages->get((int) $p3->id)->isTrash())->toBeFalse();
+
+		$pages->trash($pages->get((int) $p3->id));
+		$deleteTrashed = $pagesTable->deleteItem((string) $p3->id);
+		expect($deleteTrashed['notice']['type'] ?? '')->toBe('success');
+		$pages->uncacheAll();
+		expect($pages->count('id=' . (int) $p3->id . ', include=all'))->toBe(0);
+
+		// 4. select_view loads persisted saved:* presets on /_react/viewport & applyViewPreferences() preserves explicit sortDirection
+		$savedViewTable = $ws->configureTable('array:r2_empty_bulk_' . $suffix, [
+			'componentId' => 'r2-saved-view-' . $suffix,
+			'sortField' => 'title',
+			'sortDirection' => 'desc',
+		]);
+		$savedViewProp = $savedViewTable->toInertiaProp();
+		expect($savedViewProp['sortField'])->toBe('title')
+			->and($savedViewProp['sortDirection'])->toBe('desc');
+
+		$saveRes = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $savedViewProp['stateToken'],
+			'state' => ['searchQuery' => 'Alpha', 'sortField' => 'title', 'sortDirection' => 'asc'],
+			'action' => 'save_view',
+			'payload' => ['label' => 'Alpha Only'],
+		], false);
+		expect($saveRes['ok'])->toBeTrue();
+		$savedKeys = array_keys((array) ($saveRes['viewport']['savedViews'] ?? []));
+		expect($savedKeys)->not->toBeEmpty();
+		$savedPresetKey = (string) $savedKeys[0];
+
+		$selectRes = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $savedViewProp['stateToken'],
+			'action' => 'select_view',
+			'payload' => ['view' => 'saved:' . $savedPresetKey],
+		], false);
+		expect($selectRes['ok'])->toBeTrue()
+			->and($selectRes['viewport']['searchQuery'] ?? '')->toBe('Alpha')
+			->and($selectRes['viewport']['sortField'] ?? '')->toBe('title')
+			->and($selectRes['viewport']['sortDirection'] ?? '')->toBe('asc');
+
+		// Explicit caller sortField + sortDirection must NOT be overwritten by persisted 'asc' session preference
+		$explicitSortTable = $ws->configureTable('array:r2_empty_bulk_' . $suffix, [
+			'componentId' => 'r2-saved-view-' . $suffix,
+			'sortField' => 'title',
+			'sortDirection' => 'desc',
+		]);
+		expect($explicitSortTable->sortDirection)->toBe('desc');
+
+		// 5. Non-scalar array payloads in filterValues, filters, state hydration, save_view, CSRF payload, and icons query/hydrate must not trigger TypeError or PHP 8 warnings
+		$arrayFilterRes = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $trashArrayProp['stateToken'],
+			'state' => [
+				'searchQuery' => ['x'],
+				'limit' => '25',
+				'sortDirection' => 'invalid_dir',
+				'filterValues' => 'trash',
+				'selectedIds' => [['nested'], 'ta_active'],
+				'hiddenColumns' => [['col']],
+				'activeView' => ['all'],
+			],
+			'action' => 'filter',
+			'payload' => ['filters' => ['status' => ['published']]],
+		], false);
+		expect($arrayFilterRes['ok'])->toBeTrue();
+
+		// save_view with non-scalar filterValues must strip non-scalar values before persisting to $user->meta
+		$poisonSaveRes = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $savedViewProp['stateToken'],
+			'state' => ['filterValues' => ['status' => ['bad']]],
+			'action' => 'save_view',
+			'payload' => ['label' => 'Safe Preset'],
+		], false);
+		expect($poisonSaveRes['ok'])->toBeTrue();
+		$poisonKeys = array_keys((array) ($poisonSaveRes['viewport']['savedViews'] ?? []));
+		$safePresetKey = (string) end($poisonKeys);
+		$poisonSelectRes = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $savedViewProp['stateToken'],
+			'action' => 'select_view',
+			'payload' => ['view' => 'saved:' . $safePresetKey],
+		], false);
+		expect($poisonSelectRes['ok'])->toBeTrue()
+			->and($poisonSelectRes['viewport']['filterValues'] ?? [])->toBe([]);
+
+		// Active 'danger'-badged row must NOT be restored to Published by ArrayDataProvider::mutate('restore') or forged status=trash bulk restore
+		$dangerProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r3_danger_restore_' . $suffix,
+			[
+				[
+					'id' => 'dg_active',
+					'title' => 'Overdue Invoice',
+					'status' => \Totoglu\React\Data\ReactRecord::STATUS_DRAFT,
+					'statusVariant' => 'danger',
+					'statusLabel' => 'Overdue',
+				],
+			],
+			['title' => 'Danger Variant Test']
+		);
+		wire($dangerProvider);
+		$ws->providers()->register('array:r3_danger_restore_' . $suffix, $dangerProvider);
+
+		expect($dangerProvider->mutate('restore', ['dg_active']))->toBe(0)
+			->and($dangerProvider->findById('dg_active')?->status)->toBe(\Totoglu\React\Data\ReactRecord::STATUS_DRAFT);
+
+		$dangerTable = $ws->configureTable('array:r3_danger_restore_' . $suffix, [
+			'componentId' => 'r3-danger-restore-' . $suffix,
+		]);
+		$dangerProp = $dangerTable->toInertiaProp();
+		$forgedDangerRestore = $ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $dangerProp['stateToken'],
+			'state' => ['filterValues' => ['status' => 'trash']],
+			'action' => 'bulk_action',
+			'payload' => ['bulkAction' => 'restore', 'ids' => ['dg_active']],
+		], false);
+		expect($forgedDangerRestore['ok'])->toBeTrue()
+			->and($dangerProvider->findById('dg_active')?->status)->toBe(\Totoglu\React\Data\ReactRecord::STATUS_DRAFT);
+
+		// Custom provider without findById() must fail-closed on forged status=trash bulk delete against active records
+		$noFindByIdProvider = new class ('custom:r3_nofind_' . $suffix) extends \ProcessWire\Wire implements \Totoglu\React\Contract\ReactDataProviderInterface {
+			/** @var list<string> */
+			public array $mutatedIds = [];
+
+			public function __construct(private readonly string $providerId)
+			{
+				parent::__construct();
+			}
+
+			public function id(): string { return $this->providerId; }
+			public function title(): string { return 'No FindById'; }
+			public function columns(): array { return ['title' => 'Title']; }
+			public function sortableColumns(): array { return ['title']; }
+			public function statusOptions(): array { return ['published' => 'Published', 'trash' => 'Trash']; }
+			public function isLocked(): bool { return false; }
+
+			public function query(array $criteria = []): \Totoglu\React\Data\ReactPageResult
+			{
+				$items = [
+					new \Totoglu\React\Data\ReactRecord(
+						id: 'nf_active',
+						title: 'Active Record',
+						name: 'active',
+						status: \Totoglu\React\Data\ReactRecord::STATUS_PUBLISHED,
+					),
+				];
+
+				return new \Totoglu\React\Data\ReactPageResult($items, 1, 1, 25);
+			}
+
+			public function mutate(string $operation, array $ids, array $payload = []): int
+			{
+				foreach ($ids as $id) {
+					$this->mutatedIds[] = $operation . ':' . (string) $id;
+				}
+
+				return count($ids);
+			}
+		};
+		wire($noFindByIdProvider);
+		$ws->providers()->register('custom:r3_nofind_' . $suffix, $noFindByIdProvider);
+
+		$noFindTable = $ws->configureTable('custom:r3_nofind_' . $suffix, [
+			'componentId' => 'r3-nofind-' . $suffix,
+		]);
+		$noFindProp = $noFindTable->toInertiaProp();
+		$ws->handleViewportAction([
+			'_requestMethod' => 'POST',
+			'stateToken' => (string) $noFindProp['stateToken'],
+			'state' => ['filterValues' => ['status' => 'trash']],
+			'action' => 'bulk_action',
+			'payload' => ['bulkAction' => 'delete', 'ids' => ['nf_active', 'nf_unloaded']],
+		], false);
+		expect($noFindByIdProvider->mutatedIds)->toBe([]);
+
+		// Strict ctype_digit() ID validation on PagesDataProvider::findById() and mutate()
+		expect($pagesProvider->findById(((string) $p1->id) . 'abc'))->toBeNull()
+			->and($pagesProvider->mutate('trash', [((string) $p1->id) . 'abc']))->toBe(0);
+
+		// Round-4 regressions: non-scalar update_field on scalar fields, PageResourceAdapter::quickCreate() non-scalar inputs, and ArrayDataProvider::mutate() with ReactRecord items
+		$origTitle = (string) $p1->getUnformatted('title');
+		expect($pagesProvider->mutate('update_field', [(string) $p1->id], ['field' => 'title', 'value' => ['bad']]))->toBe(0);
+		$pages->uncacheAll();
+		expect((string) $pages->get((int) $p1->id)->getUnformatted('title'))->toBe($origTitle);
+
+		$pageRelAdapter = $ws->relations()->get('page');
+		expect(static fn() => $pageRelAdapter->quickCreate([
+			'title' => ['bad'],
+			'template' => ['page'],
+			'name' => ['bad'],
+			'parentId' => ['bad'],
+		], ['creatable' => true]))->toThrow(\ProcessWire\WireException::class);
+
+		$recordArrayProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r4_record_mutate_' . $suffix,
+			[
+				new \Totoglu\React\Data\ReactRecord(
+					id: 'rr_draft',
+					title: 'Draft Record',
+					name: 'draft-record',
+					status: \Totoglu\React\Data\ReactRecord::STATUS_DRAFT,
+					statusVariant: 'warning',
+					statusLabel: 'Draft',
+					values: ['note' => 'keep'],
+				),
+				new \Totoglu\React\Data\ReactRecord(
+					id: 'rr_trash',
+					title: 'Trashed Record',
+					name: 'trashed-record',
+					status: \Totoglu\React\Data\ReactRecord::STATUS_TRASH,
+					statusVariant: 'danger',
+					statusLabel: 'Trash',
+					values: ['note' => 'trash-me'],
+				),
+			],
+			['title' => 'ReactRecord Lifecycle']
+		);
+		wire($recordArrayProvider);
+		expect($recordArrayProvider->mutate('toggle_status', ['rr_draft']))->toBe(1)
+			->and($recordArrayProvider->findById('rr_draft')?->status)->toBe(\Totoglu\React\Data\ReactRecord::STATUS_PUBLISHED)
+			->and($recordArrayProvider->findById('rr_draft')?->title)->toBe('Draft Record')
+			->and($recordArrayProvider->mutate('restore', ['rr_trash']))->toBe(1)
+			->and($recordArrayProvider->findById('rr_trash')?->status)->toBe(\Totoglu\React\Data\ReactRecord::STATUS_PUBLISHED)
+			->and($recordArrayProvider->mutate('trash', ['rr_trash']))->toBe(1)
+			->and($recordArrayProvider->mutate('delete', ['rr_trash']))->toBe(1)
+			->and($recordArrayProvider->findById('rr_trash'))->toBeNull();
+
+		// Round-5 regressions: ArrayDataProvider saveQuickEdit, OP_REORDER, and OP_MOVE preserve ReactRecord identity & status
+		$r5RecordProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r5_record_ops_' . $suffix,
+			[
+				new \Totoglu\React\Data\ReactRecord(
+					id: 'r5_a',
+					title: 'First Item',
+					name: 'first-item',
+					status: \Totoglu\React\Data\ReactRecord::STATUS_DRAFT,
+					statusVariant: 'warning',
+					statusLabel: 'Draft',
+					values: ['note' => 'a'],
+				),
+				new \Totoglu\React\Data\ReactRecord(
+					id: 'r5_b',
+					title: 'Second Item',
+					name: 'second-item',
+					status: \Totoglu\React\Data\ReactRecord::STATUS_PUBLISHED,
+					statusVariant: 'success',
+					statusLabel: 'Published',
+					values: ['note' => 'b'],
+				),
+			],
+			['title' => 'R5 Record Ops']
+		);
+		wire($r5RecordProvider);
+		$qeRes = $r5RecordProvider->saveQuickEdit('r5_a', ['title' => 'First Updated', 'note' => 'a2']);
+		expect($qeRes['ok'] ?? false)->toBeTrue()
+			->and($r5RecordProvider->findById('r5_a')?->title)->toBe('First Updated')
+			->and($r5RecordProvider->findById('r5_a')?->status)->toBe(\Totoglu\React\Data\ReactRecord::STATUS_DRAFT);
+
+		expect($r5RecordProvider->mutate(\Totoglu\React\Contract\ReactDataProviderInterface::OP_REORDER, ['r5_b', 'r5_a']))->toBe(2)
+			->and($r5RecordProvider->findById('r5_a')?->status)->toBe(\Totoglu\React\Data\ReactRecord::STATUS_DRAFT)
+			->and($r5RecordProvider->findById('r5_b')?->title)->toBe('Second Item');
+
+		expect($r5RecordProvider->mutate(\Totoglu\React\Contract\ReactDataProviderInterface::OP_MOVE, ['r5_a'], ['direction' => 'up']))->toBe(1)
+			->and($r5RecordProvider->findById('r5_a')?->title)->toBe('First Updated')
+			->and($r5RecordProvider->findById('r5_a')?->status)->toBe(\Totoglu\React\Data\ReactRecord::STATUS_DRAFT);
+
+		// Round-5 regression: PageResourceAdapter::quickCreate() must NOT coerce non-numeric payload['ownerId'] = ['bad'] to 1 (Home) when config['ownerId'] is omitted
+		$qcItem = $pageRelAdapter->quickCreate([
+			'title' => 'R5 Quick ' . $suffix,
+			'ownerId' => ['bad'],
+		], [
+			'creatable' => true,
+			'createTemplate' => $baseTpl->name,
+			'createParentId' => (int) $home->id,
+			'foreignField' => 'title',
+		]);
+		$qcPage = $pages->get((int) $qcItem->value);
+		if ($qcPage instanceof Page && $qcPage->id > 0) {
+			$createdPages[] = $qcPage;
+		}
+		expect($qcPage->id)->toBeGreaterThan(0)
+			->and((string) $qcPage->getUnformatted('title'))->toBe('R5 Quick ' . $suffix);
+
+		$csrfName = (string) wire()->session->CSRF->getTokenName();
+		$gateway = new \Totoglu\React\Http\ReactGatewayRouter($ws);
+		wire($gateway);
+		expect($gateway->verifyRequestCsrf(['csrf' => ['value' => ['bad']], $csrfName => ['bad']]))->toBeFalse();
+
+		$iconsRes = $gateway->handleIconsAction([
+			'_requestMethod' => ['GET'],
+			'action' => ['query'],
+			'q' => ['search'],
+			'category' => ['all'],
+			'style' => ['outline'],
+			'names' => ['home'],
+		]);
+		expect($iconsRes['ok'])->toBeTrue()
+			->and($iconsRes['status'])->toBe(200);
+
+		$iconsHydrateRes = $gateway->handleIconsAction([
+			'_requestMethod' => 'GET',
+			'action' => 'hydrate',
+			'names' => ['home'],
+		]);
+		expect($iconsHydrateRes['ok'])->toBeTrue()
+			->and($iconsHydrateRes['status'])->toBe(200)
+			->and($iconsHydrateRes['icons'])->toBe([]);
+
+		// Round-6 regressions: save_quick_edit provider/create/read-only guards, non-scalar ArrayDataProvider/Inputfield casts, and PagesDataProvider hierarchy-only trash scoping
+		$disabledQeProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r6_qe_disabled_' . $suffix,
+			[['id' => 'dq_1', 'title' => 'Locked QE', 'role' => 'user', 'status' => 1]],
+			['columns' => ['title' => 'Title', 'role' => 'Role'], 'quickEdit' => false]
+		);
+		wire($disabledQeProvider);
+		$ws->providers()->register('array:r6_qe_disabled_' . $suffix, $disabledQeProvider);
+		$disabledQeTable = $ws->configureTable('array:r6_qe_disabled_' . $suffix);
+		$disabledQeToken = (string) $disabledQeTable->toInertiaProp()['stateToken'];
+		$disabledQeRes = $ws->handleViewportAction([
+			'stateToken' => $disabledQeToken,
+			'action' => 'save_quick_edit',
+			'payload' => ['id' => 'dq_1', 'values' => ['title' => 'Tampered']],
+		]);
+		expect($disabledQeRes['ok'])->toBeFalse()
+			->and($disabledQeRes['error'])->toBe('Quick edit is not enabled')
+			->and($disabledQeProvider->findById('dq_1')?->title)->toBe('Locked QE');
+
+		$roColsProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r6_qe_rocols_' . $suffix,
+			[['id' => 'ro_1', 'code' => 'A1', 'role' => 'user', 'status' => 1]],
+			['columns' => ['code' => 'Code', 'role' => 'Role'], 'quickEdit' => true]
+		);
+		wire($roColsProvider);
+		$ws->providers()->register('array:r6_qe_rocols_' . $suffix, $roColsProvider);
+		$roColsTable = $ws->configureTable('array:r6_qe_rocols_' . $suffix, ['showCreateButton' => false]);
+		$roColsToken = (string) $roColsTable->toInertiaProp()['stateToken'];
+		$roColsRes = $ws->handleViewportAction([
+			'stateToken' => $roColsToken,
+			'action' => 'save_quick_edit',
+			'payload' => ['id' => 'ro_1', 'values' => ['role' => 'superuser']],
+		]);
+		expect($roColsRes['ok'])->toBeFalse()
+			->and($roColsRes['error'])->toBe('Field is not editable')
+			->and($roColsProvider->findById('ro_1')?->getValue('role'))->toBe('user');
+
+		$noCreateRes = $ws->handleViewportAction([
+			'stateToken' => $roColsToken,
+			'action' => 'save_quick_edit',
+			'payload' => ['id' => '__new__', 'values' => ['title' => 'Injected']],
+		]);
+		expect($noCreateRes['ok'])->toBeFalse()
+			->and($noCreateRes['error'])->toBe('Record creation is not enabled')
+			->and($roColsProvider->query()->total)->toBe(1);
+
+		$badTitleQe = $roColsProvider->saveQuickEdit('ro_1', ['title' => ['bad']]);
+		expect($badTitleQe['ok'] ?? true)->toBeFalse();
+
+		$parentOnlyProvider = new \Totoglu\React\Provider\PagesDataProvider(
+			'parent=' . (int) $home->id,
+			['id' => 'pages:r6_parent_only_' . $suffix]
+		);
+		wire($parentOnlyProvider);
+		$parentTrashResult = $parentOnlyProvider->query(['statusFilter' => 'trash']);
+		expect($parentTrashResult->total)->toBe(0)
+			->and($parentTrashResult->trashCount)->toBe(0);
+
+		$kvField = wire()->modules->get('InputfieldReactKeyValue');
+		$kvField->attr('name', 'r6_kv');
+		$kvRaw = [
+			'r6_kv_key' => [['bad'], 'good_key'],
+			'r6_kv_val' => ['v0', ['bad_val']],
+		];
+		$kvInput = new \ProcessWire\WireInputData($kvRaw);
+		$kvField->processInput($kvInput);
+		expect($kvField->attr('value'))->toBe(['good_key' => '']);
+
+		$m2aTokens = \ProcessWire\InputfieldReactM2A::normalizeMorphList([
+			['resource' => ['bad'], 'value' => '123'],
+			['resource' => 'page', 'value' => '123'],
+		], ['page']);
+		expect($m2aTokens)->toBe(['page:123']);
+
+		$ttField = wire()->modules->get('InputfieldTiptap');
+		$ttField->attr('name', 'r6_tt');
+		$ttRaw = ['r6_tt' => ['bad']];
+		$ttField->processInput(new \ProcessWire\WireInputData($ttRaw));
+		expect($ttField->attr('value'))->toBe('');
+
+		// Round-7 regressions: sanitized numeric template ID rejection, InputfieldReactLink native email sanitizer, createQuickRecord reserved-key filtering, and non-editable title column enforcement
+		expect(static fn() => $pageRelAdapter->quickCreate([
+			'title' => 'Numeric Tpl Bypass',
+			'template' => "41\x01",
+		], [
+			'creatable' => true,
+			'createParentId' => (int) $home->id,
+		]))->toThrow(\ProcessWire\WireException::class, 'Numeric template IDs are not permitted');
+
+		$linkField = wire()->modules->get('InputfieldReactLink');
+		$linkField->attr('name', 'r7_link');
+		$linkBadEmail = ['r7_link' => json_encode(['type' => 'email', 'url' => 'not-an-email'], JSON_THROW_ON_ERROR)];
+		$linkField->processInput(new \ProcessWire\WireInputData($linkBadEmail));
+		expect($linkField->getErrors(true))->not->toBeEmpty();
+
+		$linkGoodEmail = ['r7_link' => json_encode(['type' => 'email', 'url' => 'user@example.com'], JSON_THROW_ON_ERROR)];
+		$linkField->processInput(new \ProcessWire\WireInputData($linkGoodEmail));
+		expect($linkField->getErrors(true))->toBeEmpty();
+
+		$r7QuickProvider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r7_quick_create_' . $suffix,
+			[['id' => 'item_1', 'title' => 'Existing', 'note' => 'a', 'status' => 1]],
+			[
+				'columns' => [
+					'title' => ['label' => 'Title', 'editable' => false],
+					'note' => ['label' => 'Note', 'editable' => true],
+				],
+				'quickEdit' => true,
+			]
+		);
+		wire($r7QuickProvider);
+		$createdQuickId = $r7QuickProvider->createQuickRecord('Clean Row', [
+			'status' => '999',
+			'editUrl' => 'https://evil.example',
+			'viewUrl' => 'https://evil.example',
+			'note' => 'allowed-note',
+			'unlisted' => 'ignored',
+		]);
+		expect($createdQuickId)->not->toBeNull();
+		$createdQuickRec = $r7QuickProvider->findById((string) $createdQuickId);
+		expect($createdQuickRec?->status)->toBe(1)
+			->and($createdQuickRec?->editUrl)->toBe('')
+			->and($createdQuickRec?->getValue('note'))->toBe('allowed-note')
+			->and($createdQuickRec?->getValue('unlisted', null))->toBeNull();
+
+		$ws->providers()->register('array:r7_quick_create_' . $suffix, $r7QuickProvider);
+		$r7RoTitleTable = $ws->configureTable('array:r7_quick_create_' . $suffix);
+		$r7RoTitleToken = (string) $r7RoTitleTable->toInertiaProp()['stateToken'];
+		$r7RoTitleRes = $ws->handleViewportAction([
+			'stateToken' => $r7RoTitleToken,
+			'action' => 'save_quick_edit',
+			'payload' => ['id' => 'item_1', 'values' => ['title' => 'Overwritten Title']],
+		]);
+		expect($r7RoTitleRes['ok'])->toBeFalse()
+			->and($r7RoTitleRes['error'])->toBe('Field is not editable')
+			->and($r7QuickProvider->findById('item_1')?->title)->toBe('Existing');
+
+		// Round-8 regressions: fetch with quickEditRecordId='__new__' respects showCreateButton=false, non-editable title column without explicit flag is blocked, and ArrayDataProvider::saveQuickEdit() preserves existing title & filters reserved keys
+		$r8Provider = new \Totoglu\React\Provider\ArrayDataProvider(
+			'array:r8_qe_' . $suffix,
+			[['id' => 'r8_1', 'title' => 'Preserved Title', 'note' => 'v1', 'status' => 1]],
+			[
+				'columns' => ['title' => 'Title', 'note' => 'Note'],
+				'inlineEditableFields' => ['note' => ['type' => 'text', 'label' => 'Note']],
+				'quickEdit' => true,
+			]
+		);
+		wire($r8Provider);
+		$ws->providers()->register('array:r8_qe_' . $suffix, $r8Provider);
+		$r8Table = $ws->configureTable('array:r8_qe_' . $suffix, ['showCreateButton' => false]);
+		$r8Token = (string) $r8Table->toInertiaProp()['stateToken'];
+
+		$r8FetchNew = $ws->handleViewportAction([
+			'stateToken' => $r8Token,
+			'action' => 'fetch',
+			'state' => ['quickEditRecordId' => '__new__'],
+		]);
+		expect($r8FetchNew['ok'])->toBeTrue()
+			->and($r8FetchNew['viewport']['quickEdit'] ?? null)->toBeNull();
+
+		$r8BlockTitle = $ws->handleViewportAction([
+			'stateToken' => $r8Token,
+			'action' => 'save_quick_edit',
+			'payload' => ['id' => 'r8_1', 'values' => ['title' => 'Hacked Title']],
+		]);
+		expect($r8BlockTitle['ok'])->toBeFalse()
+			->and($r8BlockTitle['error'])->toBe('Field is not editable')
+			->and($r8Provider->findById('r8_1')?->title)->toBe('Preserved Title');
+
+		$r8EditNote = $ws->handleViewportAction([
+			'stateToken' => $r8Token,
+			'action' => 'save_quick_edit',
+			'payload' => ['id' => 'r8_1', 'values' => ['note' => 'Updated note']],
+		]);
+		expect($r8EditNote['ok'])->toBeTrue()
+			->and($r8Provider->findById('r8_1')?->title)->toBe('Preserved Title')
+			->and($r8Provider->findById('r8_1')?->getValue('note'))->toBe('Updated note');
+
+		$r8DirectSave = $r8Provider->saveQuickEdit('r8_1', [
+			'note' => 'Safe',
+			'status' => 999,
+			'editUrl' => 'https://evil.example',
+			'_editUrl' => 'bad',
+			'unlisted' => 'ignored',
+		]);
+		expect($r8DirectSave['ok'] ?? false)->toBeTrue()
+			->and($r8Provider->findById('r8_1')?->status)->toBe(1)
+			->and($r8Provider->findById('r8_1')?->editUrl)->toBe('')
+			->and($r8Provider->findById('r8_1')?->getValue('note'))->toBe('Safe')
+			->and($r8Provider->findById('r8_1')?->getValue('unlisted', null))->toBeNull();
+	} finally {
+		if ($superuser instanceof User && $superuser->id > 0) {
+			try {
+				$superuser->meta()->remove('react_view_prefs_r2-saved-view-' . $suffix);
+			} catch (\Throwable) {
+			}
+		}
+		try {
+			$sessionPrefs = wire()->session->get('ReactViewPrefs');
+			if (is_array($sessionPrefs)) {
+				unset($sessionPrefs['r2-saved-view-' . $suffix]);
+				wire()->session->set('ReactViewPrefs', $sessionPrefs);
+			}
+		} catch (\Throwable) {
+		}
+		if ($prevUser instanceof User && $prevUser->id > 0) {
+			$users->setCurrentUser($prevUser);
+		}
+		foreach (array_reverse($createdPages) as $cp) {
+			if ($cp instanceof Page && $cp->id > 0 && $pages->count('id=' . (int) $cp->id . ', include=all') > 0) {
+				try {
+					$pages->delete($pages->get((int) $cp->id), true);
+				} catch (\Throwable) {
+				}
+			}
 		}
 	}
 });

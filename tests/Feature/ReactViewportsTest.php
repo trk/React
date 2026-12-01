@@ -1429,3 +1429,68 @@ test('MarkupReactTable and MarkupReactCards are non-singular and isolate state a
 		->and($cHtml1)->toContain('cards-alpha')
 		->and($cHtml2)->toContain('cards-beta');
 });
+
+test('MarkupReactViewport resolveProviderFilters fills empty boolean options and omits empty dropdown filters while preserving server allowlist', function (): void {
+	/** @var React $workspace */
+	$workspace = wire('react');
+
+	$provider = new ArrayDataProvider(
+		id: 'array:filter_hygiene',
+		items: [
+			[
+				'id' => 'f_1',
+				'title' => 'Active Item',
+				'featured' => 'true',
+				'region' => 'aegean',
+				'empty_select' => 'x',
+				'category' => 'hero',
+			],
+			[
+				'id' => 'f_2',
+				'title' => 'Inactive Item',
+				'featured' => 'false',
+				'region' => 'med',
+				'empty_select' => 'y',
+				'category' => 'content',
+			],
+		],
+		options: [
+			'title' => 'Filter Hygiene',
+			'columns' => ['title' => 'Title', 'region' => 'Region'],
+			'filterableFields' => [
+				'featured' => ['label' => 'Featured', 'type' => 'boolean', 'options' => []],
+				'empty_select' => ['label' => 'Empty Select', 'type' => 'select', 'options' => []],
+				'empty_text' => ['label' => 'Empty Text', 'type' => 'text'],
+				'region' => ['label' => 'Region', 'type' => 'select', 'options' => ['aegean' => 'Aegean', 'med' => 'Med']],
+				'category' => ['label' => 'Category', 'type' => 'select', 'display' => 'pills', 'options' => ['hero' => 'Hero', 'content' => 'Content']],
+			],
+		],
+	);
+	wire($provider);
+	$workspace->providers()->register('array:filter_hygiene', $provider);
+
+	try {
+		$table = $workspace->configureTable('array:filter_hygiene');
+		$prop = $table->toInertiaProp();
+		$filters = $prop['filters'] ?? [];
+
+		expect($filters)->toHaveKey('featured')
+			->and($filters['featured']['options'] ?? null)->toBe(['true' => 'Yes', 'false' => 'No'])
+			->and($filters)->toHaveKey('region')
+			->and($filters)->toHaveKey('category')
+			->and($filters)->not->toHaveKey('empty_select')
+			->and($filters)->not->toHaveKey('empty_text');
+
+		// Empty dropdown keys remain allowlisted server-side via resolveAllowedClientFilterKeys()
+		$res = $workspace->handleViewportAction([
+			'stateToken' => (string) $prop['stateToken'],
+			'action' => 'filter',
+			'payload' => ['key' => 'empty_select', 'value' => 'x'],
+		]);
+		expect($res['ok'])->toBeTrue()
+			->and($res['viewport']['total'])->toBe(1)
+			->and($res['viewport']['records'][0]['id'])->toBe('f_1');
+	} finally {
+		$workspace->providers()->unregister('array:filter_hygiene');
+	}
+});

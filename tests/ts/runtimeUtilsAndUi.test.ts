@@ -1551,4 +1551,70 @@ describe('Runtime Utilities, Formula Engine, i18n, Sortable Tree & Media Helpers
 			)
 		).toBe(1);
 	});
+
+	it('renders ViewportToolbar select filters inside a single Popover trigger and omits empty-option select filters', async () => {
+		const { ViewportToolbar } = await import('../../resources/ts/viewports/ViewportToolbar');
+		const baseState = {
+			componentId: 'vp_filter_popover',
+			title: 'Catalog',
+			viewMode: 'table',
+			columns: { title: { label: 'Title' } },
+			records: [{ id: '1', title: 'Alpha' }],
+		};
+		const noopProps = {
+			busy: false,
+			searchInput: '',
+			onSearchInputChange: () => {},
+			onSubmitSearch: () => {},
+			onResetFilters: () => {},
+			dispatch: async () => {},
+			onRequestDeleteView: () => {},
+			onRequestToolbarConfirm: () => {},
+		};
+
+		// Empty-option select filters produce no Popover trigger and no empty <select>
+		const emptySelectsHtml = renderToStaticMarkup(
+			React.createElement(ViewportToolbar, {
+				...noopProps,
+				state: {
+					...baseState,
+					filters: {
+						empty_one: { label: 'Empty One', type: 'select', options: {} },
+						empty_two: { label: 'Empty Two', type: 'text', options: {} },
+					},
+				},
+			})
+		);
+		expect(emptySelectsHtml).not.toContain('data-rw-viewport-filter-trigger');
+		expect(emptySelectsHtml).not.toContain('<select');
+
+		// Valid select filters collapse behind a single Popover trigger with active count badge (no inline <select>)
+		const activeSelectsHtml = renderToStaticMarkup(
+			React.createElement(ViewportToolbar, {
+				...noopProps,
+				state: {
+					...baseState,
+					filters: {
+						status: { label: 'Status', type: 'select', options: { published: 'Published', draft: 'Draft' } },
+						featured: { label: 'Featured', type: 'boolean', options: { true: 'Yes', false: 'No' } },
+						empty_ignored: { label: 'Ignored', type: 'select', options: {} },
+						category: { label: 'Category', type: 'select', display: 'pills', options: { hero: 'Hero' } },
+					},
+					filterValues: {
+						status: 'published',
+						featured: 'true',
+						empty_ignored: 'stale',
+					},
+				},
+			})
+		);
+		expect(activeSelectsHtml).toContain('data-rw-viewport-filter-trigger=""');
+		expect(activeSelectsHtml).toContain('aria-label="Filters (2)"');
+		expect(activeSelectsHtml).toContain('aria-haspopup="dialog"');
+		expect(activeSelectsHtml).not.toContain('aria-label="Status"');
+		expect(activeSelectsHtml).not.toContain('aria-label="Featured"');
+		expect(activeSelectsHtml).not.toContain('aria-label="Ignored"');
+		expect(activeSelectsHtml).toContain('Category');
+		expect(activeSelectsHtml).toContain('Reset');
+	});
 });

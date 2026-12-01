@@ -16,6 +16,15 @@ import type { SchemaFormPayload } from '../../resources/ts/fields/types';
 import { CORE_UI_ICON_NODES } from '../../resources/ts/icons/coreUiIcons';
 import { DynamicIcon } from '../../resources/ts/lib/utils';
 
+function readCombinedReactCss(): string {
+	const cssRoot = resolve(import.meta.dirname, '../../resources/css');
+	return [
+		readFileSync(resolve(cssRoot, 'entries/ReactInertia.css'), 'utf8'),
+		readFileSync(resolve(cssRoot, 'components/meta-and-refs.css'), 'utf8'),
+		readFileSync(resolve(cssRoot, 'components/revisions-diff.css'), 'utf8'),
+	].join('\n');
+}
+
 function makeTabbedSchema(surface: 'card' | 'plain' | null, tabs: SchemaFormPayload['tabs']): SchemaFormPayload {
 	return {
 		id: 'rw_card_tabs_test',
@@ -223,8 +232,7 @@ describe('SchemaForm Card Tabs-Over-Card & SchemaMarkupNode Copy Feedback', () =
 	});
 
 	it('ships semantic token CSS contracts for card tabs, metadata grid, reference list, and revision table', () => {
-		const cssPath = resolve(import.meta.dirname, '../../resources/css/entries/ReactInertia.css');
-		const css = readFileSync(cssPath, 'utf8');
+		const css = readCombinedReactCss();
 
 		expect(css).toContain('[data-rw-tablist][data-rw-card-tabs="above"]');
 		expect(css).toContain('[data-rw-meta-grid]');
@@ -368,8 +376,7 @@ describe('SchemaForm Card Tabs-Over-Card & SchemaMarkupNode Copy Feedback', () =
 	});
 
 	it('collapses overflowing horizontal tabs into sibling More menu outside role=tablist and highlights active overflow tab + error badge', () => {
-		const cssPath = resolve(import.meta.dirname, '../../resources/css/entries/ReactInertia.css');
-		const css = readFileSync(cssPath, 'utf8');
+		const css = readCombinedReactCss();
 		expect(css).toContain('[data-rw-tabs-more][data-overflow-active="1"]');
 		expect(css).toContain('[data-rw-tablist][data-rw-form-tabs-layout="vertical"]');
 
