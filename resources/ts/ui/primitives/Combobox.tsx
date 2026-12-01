@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { t } from '../../lib/i18n';
 import { cn, DynamicIcon } from '../../lib/utils';
@@ -56,11 +56,6 @@ export function Combobox({
 	const [inputQuery, setInputQuery] = useState<string>('');
 	const [openState, setOpenState] = useState(false);
 
-	useEffect(() => {
-		if (readOnly) {
-			setOpenState(false);
-		}
-	}, [readOnly]);
 	const { contains } = BaseCombobox.useFilter();
 	const effectiveOptions = useMemo(() => {
 		const next = [...options];
@@ -135,7 +130,7 @@ export function Combobox({
 					aria-describedby={ariaDescribedBy}
 					aria-readonly={readOnly || undefined}
 					readOnly={readOnly}
-					placeholder={placeholder ?? t('common.selectOption', 'Select option...')}
+					placeholder={placeholder ?? t('common.selectOption', 'Select option…')}
 					className={cn(
 						'flex h-9 w-full min-w-0 rounded-md border border-input bg-input-surface pl-3 pr-14 text-sm text-foreground shadow-2xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
 						ariaInvalid && 'border-destructive focus-visible:ring-destructive/40',
@@ -166,7 +161,7 @@ export function Combobox({
 					<BaseCombobox.Popup
 						data-rw-portal-overlay=""
 						className={cn(
-							'z-50 max-h-64 w-[var(--anchor-width)] min-w-48 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none',
+							'z-50 max-h-64 w-(--anchor-width) min-w-48 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none',
 							popupClassName,
 						)}
 					>

@@ -153,57 +153,54 @@ export interface SortableHandleProps extends React.ButtonHTMLAttributes<HTMLButt
 	isGrabbed?: boolean;
 	isDragging?: boolean;
 	showKeyHint?: boolean;
+	ref?: React.Ref<HTMLButtonElement>;
 }
 
-export const SortableHandle = React.forwardRef<HTMLButtonElement, SortableHandleProps>(
-	function SortableHandle(
-		{
-			icon = 'grip-vertical',
-			size = 'sm',
-			isGrabbed = false,
-			isDragging = false,
-			showKeyHint = false,
-			className,
-			disabled,
-			title,
-			...props
-		},
-		ref
-	) {
-		const sizeClass =
-			size === 'xs' ? 'size-6' : size === 'md' ? 'size-8' : 'size-7';
+export const SortableHandle = function SortableHandle({
+	icon = 'grip-vertical',
+	size = 'sm',
+	isGrabbed = false,
+	isDragging = false,
+	showKeyHint = false,
+	className,
+	disabled,
+	title,
+	ref,
+	...props
+}: SortableHandleProps): React.ReactElement {
+	const sizeClass =
+		size === 'xs' ? 'size-6' : size === 'md' ? 'size-8' : 'size-7';
 
-		return (
-			<span className="inline-flex items-center gap-1.5 shrink-0">
-				<button
-					ref={ref}
-					type="button"
-					disabled={disabled}
-					aria-pressed={isGrabbed ? true : undefined}
-					aria-label={props['aria-label'] || title || 'Drag or press Space to reorder'}
-					title={title || 'Drag or press Space to reorder'}
-					className={cn(
-						'inline-flex touch-none select-none items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none disabled:opacity-35',
-						sizeClass,
-						(isGrabbed || isDragging) && 'bg-primary/15 text-primary-ink ring-1 ring-primary/40',
-						className
-					)}
-					{...props}
+	return (
+		<span className="inline-flex items-center gap-1.5 shrink-0">
+			<button
+				ref={ref}
+				type="button"
+				disabled={disabled}
+				aria-pressed={isGrabbed ? true : undefined}
+				aria-label={props['aria-label'] || title || 'Drag or press Space to reorder'}
+				title={title || 'Drag or press Space to reorder'}
+				className={cn(
+					'inline-flex touch-none select-none items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none disabled:opacity-35',
+					sizeClass,
+					(isGrabbed || isDragging) && 'bg-primary/15 text-primary-ink ring-1 ring-primary/40',
+					className
+				)}
+				{...props}
+			>
+				<DynamicIcon name={icon} aria-hidden="true" className="size-3.5" />
+			</button>
+			{showKeyHint && isGrabbed ? (
+				<span
+					aria-hidden="true"
+					className="hidden sm:inline-block rounded bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary-ink whitespace-nowrap"
 				>
-					<DynamicIcon name={icon} aria-hidden="true" className="size-3.5" />
-				</button>
-				{showKeyHint && isGrabbed ? (
-					<span
-						aria-hidden="true"
-						className="hidden sm:inline-block rounded bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary-ink whitespace-nowrap"
-					>
-						Arrows move · Space drop · Esc cancel
-					</span>
-				) : null}
-			</span>
-		);
-	}
-);
+					Arrows move · Space drop · Esc cancel
+				</span>
+			) : null}
+		</span>
+	);
+};
 
 export function SortableStatusRegion({ message }: { message: string }): React.ReactElement {
 	return (

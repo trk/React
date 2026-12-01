@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { t } from '../../lib/i18n';
 import { cn, DynamicIcon } from '../../lib/utils';
 import { PortalRoot } from '../../portal/PortalRoot';
@@ -40,6 +40,10 @@ export function CommandDialog({
 		open,
 		onOpenChange
 	);
+	const contextValue = useMemo(
+		() => ({ listId, activeId, setActiveId, listRef, hasListbox, setHasListbox }),
+		[listId, activeId, hasListbox]
+	);
 
 	if (!open) {
 		return null;
@@ -59,7 +63,7 @@ export function CommandDialog({
 				onClose={handleClose}
 				className={cn('text-popover-foreground', className)}
 			>
-				<CommandCtx.Provider value={{ listId, activeId, setActiveId, listRef, hasListbox, setHasListbox }}>
+				<CommandCtx.Provider value={contextValue}>
 					{children}
 				</CommandCtx.Provider>
 			</dialog>

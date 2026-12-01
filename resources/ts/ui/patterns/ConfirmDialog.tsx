@@ -65,6 +65,7 @@ export function ConfirmDialog({
 			icon={resolvedIcon}
 			tone={variant}
 			showCloseButton={false}
+			closeOnBackdropClick={false}
 			maxWidth={requireAcknowledge ? 'max-w-[28rem]' : 'max-w-[26rem]'}
 			footer={
 				<>

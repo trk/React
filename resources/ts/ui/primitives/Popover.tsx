@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Popover as BasePopover } from '@base-ui/react/popover';
 import { cn } from '../../lib/utils';
 import { getPortalContainer } from '../../portal/PortalRoot';
@@ -29,9 +29,10 @@ export function Popover({
 	children,
 }: PopoverProps): React.ReactElement {
 	const [triggerEl, setTriggerEl] = useState<HTMLElement | null>(null);
+	const contextValue = useMemo(() => ({ triggerEl, setTriggerEl }), [triggerEl]);
 
 	return (
-		<PopoverAnchorContext.Provider value={{ triggerEl, setTriggerEl }}>
+		<PopoverAnchorContext.Provider value={contextValue}>
 			<BasePopover.Root
 				open={open}
 				defaultOpen={defaultOpen}
@@ -48,39 +49,44 @@ export interface PopoverTriggerProps extends React.ButtonHTMLAttributes<HTMLButt
 	render?: React.ReactElement;
 	asChild?: boolean;
 	nativeButton?: boolean;
+	ref?: React.Ref<HTMLButtonElement>;
 }
 
-export const PopoverTrigger = React.forwardRef<HTMLButtonElement, PopoverTriggerProps>(
-	({ render, asChild = false, nativeButton, children, ...props }, forwardedRef) => {
-		const { setTriggerEl } = useContext(PopoverAnchorContext);
-		const refCallback = useCallback(
-			(node: HTMLButtonElement | null) => {
-				setTriggerEl(node);
-				if (typeof forwardedRef === 'function') {
-					forwardedRef(node);
-				} else if (forwardedRef && typeof forwardedRef === 'object') {
-					(forwardedRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
-				}
-			},
-			[forwardedRef, setTriggerEl]
-		);
+export function PopoverTrigger({
+	render,
+	asChild = false,
+	nativeButton,
+	children,
+	ref: forwardedRef,
+	...props
+}: PopoverTriggerProps): React.ReactElement {
+	const { setTriggerEl } = useContext(PopoverAnchorContext);
+	const refCallback = useCallback(
+		(node: HTMLButtonElement | null) => {
+			setTriggerEl(node);
+			if (typeof forwardedRef === 'function') {
+				forwardedRef(node);
+			} else if (forwardedRef && typeof forwardedRef === 'object') {
+				(forwardedRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
+			}
+		},
+		[forwardedRef, setTriggerEl]
+	);
 
-		const resolvedRender =
-			render ?? (asChild && React.isValidElement(children) ? (children as React.ReactElement) : undefined);
+	const resolvedRender =
+		render ?? (asChild && React.isValidElement(children) ? (children as React.ReactElement) : undefined);
 
-		return (
-			<BasePopover.Trigger
-				ref={refCallback}
-				render={resolvedRender}
-				nativeButton={nativeButton}
-				{...(props as Record<string, unknown>)}
-			>
-				{resolvedRender && !render ? undefined : children}
-			</BasePopover.Trigger>
-		);
-	}
-);
-PopoverTrigger.displayName = 'PopoverTrigger';
+	return (
+		<BasePopover.Trigger
+			ref={refCallback}
+			render={resolvedRender}
+			nativeButton={nativeButton}
+			{...(props as Record<string, unknown>)}
+		>
+			{resolvedRender && !render ? undefined : children}
+		</BasePopover.Trigger>
+	);
+}
 
 export interface PopoverContentProps extends React.HTMLAttributes<HTMLDivElement> {
 	side?: 'top' | 'bottom' | 'left' | 'right';

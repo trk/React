@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import { visitSameModuleHref, withWorkspaceShellUrl } from '../../lib/inertia-bridge';
 import { t } from '../../lib/i18n';
@@ -31,9 +31,10 @@ export function Menu({
 	children,
 }: MenuProps): React.ReactElement {
 	const [triggerEl, setTriggerEl] = useState<HTMLElement | null>(null);
+	const contextValue = useMemo(() => ({ triggerEl, setTriggerEl }), [triggerEl]);
 
 	return (
-		<MenuAnchorContext.Provider value={{ triggerEl, setTriggerEl }}>
+		<MenuAnchorContext.Provider value={contextValue}>
 			<BaseMenu.Root
 				open={open}
 				defaultOpen={defaultOpen}
@@ -49,38 +50,42 @@ export function Menu({
 export interface MenuTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 	render?: React.ReactElement;
 	asChild?: boolean;
+	ref?: React.Ref<HTMLButtonElement>;
 }
 
-export const MenuTrigger = React.forwardRef<HTMLButtonElement, MenuTriggerProps>(
-	({ render, asChild = false, children, ...props }, forwardedRef) => {
-		const { setTriggerEl } = useContext(MenuAnchorContext);
-		const refCallback = useCallback(
-			(node: HTMLButtonElement | null) => {
-				setTriggerEl(node);
-				if (typeof forwardedRef === 'function') {
-					forwardedRef(node);
-				} else if (forwardedRef && typeof forwardedRef === 'object') {
-					(forwardedRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
-				}
-			},
-			[forwardedRef, setTriggerEl]
-		);
+export function MenuTrigger({
+	render,
+	asChild = false,
+	children,
+	ref: forwardedRef,
+	...props
+}: MenuTriggerProps): React.ReactElement {
+	const { setTriggerEl } = useContext(MenuAnchorContext);
+	const refCallback = useCallback(
+		(node: HTMLButtonElement | null) => {
+			setTriggerEl(node);
+			if (typeof forwardedRef === 'function') {
+				forwardedRef(node);
+			} else if (forwardedRef && typeof forwardedRef === 'object') {
+				(forwardedRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
+			}
+		},
+		[forwardedRef, setTriggerEl]
+	);
 
-		const resolvedRender =
-			render ?? (asChild && React.isValidElement(children) ? (children as React.ReactElement) : undefined);
+	const resolvedRender =
+		render ?? (asChild && React.isValidElement(children) ? (children as React.ReactElement) : undefined);
 
-		return (
-			<BaseMenu.Trigger
-				ref={refCallback}
-				render={resolvedRender}
-				{...(props as Record<string, unknown>)}
-			>
-				{resolvedRender && !render ? undefined : children}
-			</BaseMenu.Trigger>
-		);
-	}
-);
-MenuTrigger.displayName = 'MenuTrigger';
+	return (
+		<BaseMenu.Trigger
+			ref={refCallback}
+			render={resolvedRender}
+			{...(props as Record<string, unknown>)}
+		>
+			{resolvedRender && !render ? undefined : children}
+		</BaseMenu.Trigger>
+	);
+}
 
 export interface MenuContentProps extends React.HTMLAttributes<HTMLDivElement> {
 	side?: 'top' | 'bottom' | 'left' | 'right';

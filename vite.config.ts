@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { ICON_ALIASES, POPULAR_ICONS } from './resources/ts/icons/faAliases.ts';
 import { createTailwindCascadeLayersPlugin } from './resources/tailwind-layers.mjs';
+import { buildRuntimeShimModule, RUNTIME_EXPORTS } from './resources/runtime-exports.mjs';
 import {
 	CORE_JS_ENTRIES,
 	CORE_STYLE_ENTRIES,
@@ -525,108 +526,25 @@ function optimizeReactWorkspaceDepsPlugin(
 				].join('\n');
 			}
 			if (id.startsWith(rwUiPrefix)) {
-				return [
-					'const U = window.ReactWorkspaceRuntime.UI;',
-					'export const {',
-					'  Button, buttonVariants, Badge, badgeVariants,',
-					'  Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter,',
-					'  Label, Input, Textarea, Select, Switch, Checkbox, RadioGroup, RadioGroupItem,',
-					'  Tabs, TabsList, TabsTrigger, TabsContent,',
-					'  ResponsiveTabBar,',
-					'  Table, TableHeader, TableBody, TableRow, TableHead, TableCell,',
-					'  Alert, AlertTitle, AlertDescription, Progress, Separator, Skeleton,',
-					'  Dialog, Sheet, Drawer, useModalDialogController,',
-					'  TooltipProvider, Tooltip, TooltipTrigger, TooltipContent,',
-					'  Popover, PopoverTrigger, PopoverContent, PopoverTitle, PopoverDescription, PopoverClose,',
-					'  Menu, MenuTrigger, MenuContent, MenuItem, MenuSeparator, MenuGroup, MenuGroupLabel, DropdownMenu,',
-					'  Combobox,',
-					'  Accordion, AccordionItem, AccordionTrigger, AccordionContent,',
-					'  ScrollArea,',
-					'  toastManager, useToast, ToastProvider, ToastViewport,',
-					'  CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem,',
-					'  Stepper, Timeline,',
-					'  StatCard, CliBox, CodePreview, EmptyState, ConfirmDialog,',
-					'  buildViewportActionItems,',
-					'  BadgeGroup, CopyValueButton, RecordLeadingVisual, useRwDarkTheme, applyTextTruncate, isFramedIconPayload, isVisualOnlyColumn, resolvePrimaryColumnKey, hasCustomIconColor, isViewportCellObject, normalizeViewportBadges, normalizeViewportThumb, resolveRecordVisuals,',
-					'  PortalRoot, getPortalContainer, PORTAL_ROOT_ID,',
-					'  SortableHandle, SortableStatusRegion, useSortableList, moveArrayItem, projectTreeReorder,',
-					'  ColumnSpanSlider, clampColSpan, colSpanToPercent, percentToColSpan, formatColSpanHint,',
-					'} = U;',
-				].join('\n');
+				return buildRuntimeShimModule('window.ReactWorkspaceRuntime.UI', RUNTIME_EXPORTS.UI);
 			}
 			if (id.startsWith(rwPortalPrefix)) {
-				return [
-					'const P = window.ReactWorkspaceRuntime.Portal;',
-					'export const { PortalRoot, getPortalContainer, PORTAL_ROOT_ID } = P;',
-				].join('\n');
+				return buildRuntimeShimModule('window.ReactWorkspaceRuntime.Portal', RUNTIME_EXPORTS.Portal);
 			}
 			if (id.startsWith(rwHooksPrefix)) {
-				return [
-					'const H = window.ReactWorkspaceRuntime.Hooks;',
-					'export const {',
-					'  fetchGatewayJson,',
-					'  applyThemeCss, applyThemeMode, THEME_PRESETS, useTheme,',
-					'  dispatchDirtyFormState, markHostFormDirty, useDirtyFormBridge,',
-					'  useUnsavedChangesGuard,',
-					'  useEditPresence,',
-					'  KeyboardShortcutsProvider, useKeyboardShortcuts, useRegisteredKeyboardShortcuts, formatShortcutKeys,',
-					'} = H;',
-				].join('\n');
+				return buildRuntimeShimModule('window.ReactWorkspaceRuntime.Hooks', RUNTIME_EXPORTS.Hooks);
 			}
 			if (id.startsWith(rwUtilsPrefix)) {
-				return [
-					'const U = window.ReactWorkspaceRuntime.Utils;',
-					'export const { cn, CORE_UI_ICON_NODES, DynamicIcon, getCsrfToken, normalizeIconName, notifyIconCatalogLoaded, resolveCanonicalIconName, sanitizeAssetUrl, sanitizeHref, sanitizeImageSrc, sanitizeSameOriginUrl, shouldIgnoreEscapeEvent, isWorkspaceShellActive, withWorkspaceShellUrl, subscribeIconCatalog, t, translate, useTranslations, registerTranslations, hasTranslation, getLocale } = U;',
-				].join('\n');
+				return buildRuntimeShimModule('window.ReactWorkspaceRuntime.Utils', RUNTIME_EXPORTS.Utils);
 			}
 			if (id.startsWith(rwI18nPrefix)) {
-				return [
-					'const R = window.ReactWorkspaceRuntime;',
-					'export const { t, translate, useTranslations, registerTranslations, hasTranslation, getLocale } = R;',
-				].join('\n');
+				return buildRuntimeShimModule('window.ReactWorkspaceRuntime', RUNTIME_EXPORTS.I18n);
 			}
 			if (id.startsWith(rwInertiaBridgePrefix)) {
-				return [
-					'const I = window.ReactWorkspaceRuntime.Inertia;',
-					'export const { isInertiaAppActive, isWorkspaceShellActive, submitNativeFormPost, visitSameModuleHref, withWorkspaceShellUrl, SafeHead, SafeLink, safeRouter, safeUsePage } = I;',
-				].join('\n');
+				return buildRuntimeShimModule('window.ReactWorkspaceRuntime.Inertia', RUNTIME_EXPORTS.Inertia);
 			}
 			if (id.startsWith(rwMediaPrefix)) {
-				return [
-					'const RM = window.ReactMediaRuntime;',
-					'export const {',
-					'  AssetInspectorSheet,',
-					'  CompactMediaDropBar,',
-					'  CompactMediaLockedBar,',
-					'  clampMovedCropRect,',
-					'  computeDraggedCropRect,',
-					'  computePresetCropRect,',
-					'  CropStage,',
-					'  extractClipboardFiles,',
-					'  formatFocusPoint,',
-					'  getLanguageCountSummary,',
-					'  hasDraggedOsFiles,',
-					'  hydrateStudioMediaItems,',
-					'  MediaCustomFieldRendererContext,',
-					'  MediaHiddenFormInputs,',
-					'  MediaStatusBar,',
-					'  MultiLangDescriptionEditor,',
-					'  normalizeMediaControlProps,',
-					'  notifyHostFormChanged,',
-					'  parseFocusPoint,',
-					'  parseTagsArray,',
-					'  postMediaJsonAction,',
-					'  prepareImageFileForUpload,',
-					'  registerMediaCustomFieldRenderer,',
-					'  sanitizeHexColor,',
-					'  sanitizeRasterLqip,',
-					'  stripAdminCacheBuster,',
-					'  TagsChipEditor,',
-					'  uploadMediaFileViaXhr,',
-					'  useMediaCollectionController,',
-					'  validateStudioIncomingFiles,',
-					'} = RM;',
-				].join('\n');
+				return buildRuntimeShimModule('window.ReactMediaRuntime', RUNTIME_EXPORTS.Media);
 			}
 			return null;
 		},
@@ -687,7 +605,7 @@ export default defineConfig(async () => {
 			minify: true,
 			cssMinify: true,
 			chunkSizeWarningLimit: 720,
-			rollupOptions: {
+			rolldownOptions: {
 				input: inputMap,
 				output: {
 					format: 'es',

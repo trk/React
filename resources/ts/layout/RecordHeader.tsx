@@ -36,7 +36,7 @@ export function RecordHeader({
 	const safeBackHref = backHref ? sanitizeHref(backHref) : '';
 	const resolvedBackLabel = backLabel || t('common.back', 'Back');
 	const backControlClass =
-		'inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-button)] border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer';
+		'inline-flex size-8 shrink-0 items-center justify-center rounded-(--radius-button) border border-border bg-card text-foreground shadow-2xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer';
 
 	const backControl = onBack ? (
 		<Tooltip>

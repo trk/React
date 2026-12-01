@@ -12,7 +12,8 @@ import { Button } from './Button';
 export function useModalDialogController(
 	dialogRef: React.RefObject<HTMLDialogElement | null>,
 	open: boolean,
-	onOpenChange: (open: boolean) => void
+	onOpenChange: (open: boolean) => void,
+	closeOnBackdropClick = true
 ): {
 	handlePointerDown: (e: React.PointerEvent<HTMLDialogElement>) => void;
 	handlePointerUp: (e: React.PointerEvent<HTMLDialogElement>) => void;
@@ -67,6 +68,10 @@ export function useModalDialogController(
 	};
 
 	const handlePointerDown = (e: React.PointerEvent<HTMLDialogElement>) => {
+		if (!closeOnBackdropClick) {
+			pressedOutsideRef.current = false;
+			return;
+		}
 		if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) {
 			return;
 		}
@@ -79,6 +84,10 @@ export function useModalDialogController(
 	};
 
 	const handlePointerUp = (e: React.PointerEvent<HTMLDialogElement>) => {
+		if (!closeOnBackdropClick) {
+			pressedOutsideRef.current = false;
+			return;
+		}
 		if (typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype) {
 			return;
 		}
@@ -112,6 +121,7 @@ export interface DialogProps {
 	icon?: string;
 	tone?: DialogTone;
 	showCloseButton?: boolean;
+	closeOnBackdropClick?: boolean;
 	children?: React.ReactNode;
 	footer?: React.ReactNode;
 	maxWidth?: string;
@@ -126,6 +136,7 @@ export function Dialog({
 	icon,
 	tone = 'default',
 	showCloseButton = true,
+	closeOnBackdropClick = true,
 	children,
 	footer,
 	maxWidth = 'max-w-lg',
@@ -142,7 +153,8 @@ export function Dialog({
 	const { handlePointerDown, handlePointerUp, handleClose } = useModalDialogController(
 		dialogRef,
 		open,
-		handleDismiss
+		handleDismiss,
+		closeOnBackdropClick
 	);
 
 	if (!open) {
@@ -159,7 +171,7 @@ export function Dialog({
 			data-rw-portal-overlay=""
 			aria-labelledby={titleId}
 			aria-describedby={description ? descId : undefined}
-			{...({ closedby: 'any' } as Record<string, string>)}
+			{...({ closedby: closeOnBackdropClick ? 'any' : 'closerequest' } as Record<string, string>)}
 			onPointerDown={handlePointerDown}
 			onPointerUp={handlePointerUp}
 			onClose={handleClose}

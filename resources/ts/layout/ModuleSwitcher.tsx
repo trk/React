@@ -359,7 +359,7 @@ export function ModuleSwitcher({
 					title={`${activeTitle} — ${t('shell.switchModule', 'Switch module')}`}
 					aria-label={`${activeTitle} — ${t('shell.switchModule', 'Switch module')}`}
 					className={cn(
-						'mx-auto flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-2xs transition-all hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring cursor-pointer',
+						'mx-auto flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-2xs transition-[filter,background-color,box-shadow] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring cursor-pointer',
 						className
 					)}
 				>

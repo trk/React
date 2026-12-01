@@ -703,7 +703,7 @@ export function IconField(props: ReactInputfieldProps & { __isIslandHost?: boole
 			<div
 				ref={triggerBoxRef}
 				className={cn(
-					'flex h-10 w-full items-center rounded-md border border-border bg-[var(--input-surface,var(--background))] px-2.5 text-sm transition-colors',
+					'flex h-10 w-full items-center rounded-md border border-border bg-input-surface px-2.5 text-sm transition-colors',
 					!isDisabled && 'hover:border-foreground/30 focus-within:ring-2 focus-within:ring-ring',
 					isDisabled && 'cursor-not-allowed opacity-60'
 				)}

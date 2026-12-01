@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { cn } from '../../lib/utils';
 import { getPortalContainer } from '../../portal/PortalRoot';
@@ -47,9 +47,10 @@ export function Tooltip({
 	children,
 }: TooltipProps): React.ReactElement {
 	const [triggerEl, setTriggerEl] = useState<HTMLElement | null>(null);
+	const contextValue = useMemo(() => ({ triggerEl, setTriggerEl }), [triggerEl]);
 
 	return (
-		<TooltipAnchorContext.Provider value={{ triggerEl, setTriggerEl }}>
+		<TooltipAnchorContext.Provider value={contextValue}>
 			<BaseTooltip.Root
 				open={open}
 				defaultOpen={defaultOpen}
@@ -67,40 +68,46 @@ export interface TooltipTriggerProps extends Omit<React.ButtonHTMLAttributes<HTM
 	asChild?: boolean;
 	delay?: number;
 	closeDelay?: number;
+	ref?: React.Ref<HTMLButtonElement>;
 }
 
-export const TooltipTrigger = React.forwardRef<HTMLButtonElement, TooltipTriggerProps>(
-	({ render, asChild = false, delay, closeDelay, children, ...props }, forwardedRef) => {
-		const { setTriggerEl } = useContext(TooltipAnchorContext);
-		const refCallback = useCallback(
-			(node: HTMLButtonElement | null) => {
-				setTriggerEl(node);
-				if (typeof forwardedRef === 'function') {
-					forwardedRef(node);
-				} else if (forwardedRef && typeof forwardedRef === 'object') {
-					(forwardedRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
-				}
-			},
-			[forwardedRef, setTriggerEl]
-		);
+export function TooltipTrigger({
+	render,
+	asChild = false,
+	delay,
+	closeDelay,
+	children,
+	ref: forwardedRef,
+	...props
+}: TooltipTriggerProps): React.ReactElement {
+	const { setTriggerEl } = useContext(TooltipAnchorContext);
+	const refCallback = useCallback(
+		(node: HTMLButtonElement | null) => {
+			setTriggerEl(node);
+			if (typeof forwardedRef === 'function') {
+				forwardedRef(node);
+			} else if (forwardedRef && typeof forwardedRef === 'object') {
+				(forwardedRef as React.MutableRefObject<HTMLButtonElement | null>).current = node;
+			}
+		},
+		[forwardedRef, setTriggerEl]
+	);
 
-		const resolvedRender =
-			render ?? (asChild && React.isValidElement(children) ? (children as React.ReactElement) : undefined);
+	const resolvedRender =
+		render ?? (asChild && React.isValidElement(children) ? (children as React.ReactElement) : undefined);
 
-		return (
-			<BaseTooltip.Trigger
-				ref={refCallback}
-				delay={delay}
-				closeDelay={closeDelay}
-				render={resolvedRender}
-				{...(props as Record<string, unknown>)}
-			>
-				{resolvedRender && !render ? undefined : children}
-			</BaseTooltip.Trigger>
-		);
-	}
-);
-TooltipTrigger.displayName = 'TooltipTrigger';
+	return (
+		<BaseTooltip.Trigger
+			ref={refCallback}
+			delay={delay}
+			closeDelay={closeDelay}
+			render={resolvedRender}
+			{...(props as Record<string, unknown>)}
+		>
+			{resolvedRender && !render ? undefined : children}
+		</BaseTooltip.Trigger>
+	);
+}
 
 export interface TooltipContentProps extends React.HTMLAttributes<HTMLDivElement> {
 	side?: 'top' | 'bottom' | 'left' | 'right';

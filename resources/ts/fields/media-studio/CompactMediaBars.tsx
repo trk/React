@@ -125,7 +125,7 @@ export function CompactMediaDropBar({
 		>
 			<div className="flex min-w-0 flex-1 items-center gap-2.5">
 				<span
-					className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[var(--radius-button)] bg-[var(--button-bg)] px-3 text-xs font-medium text-[var(--button-fg)] shadow-2xs transition-colors group-hover/dropbar:bg-[var(--button-hover-bg)] group-hover/dropbar:text-[var(--button-hover-fg)] pointer-coarse:h-8 pointer-coarse:px-3.5"
+					className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-(--radius-button) bg-(--button-bg) px-3 text-xs font-medium text-(--button-fg) shadow-2xs transition-colors group-hover/dropbar:bg-(--button-hover-bg) group-hover/dropbar:text-(--button-hover-fg) pointer-coarse:h-8 pointer-coarse:px-3.5"
 				>
 					<DynamicIcon name={buttonIcon} className="size-3.5 shrink-0" aria-hidden="true" />
 					<span>{buttonLabel}</span>

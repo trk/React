@@ -360,7 +360,7 @@ export function DataGrid<TData extends Record<string, unknown>>({
 												type="button"
 												onClick={header.column.getToggleSortingHandler()}
 												className={cn(
-													'inline-flex items-center gap-1 hover:text-foreground cursor-pointer',
+													'inline-flex items-center gap-1 rounded-xs hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
 													colMeta?.align === 'right' && 'ml-auto'
 												)}
 											>

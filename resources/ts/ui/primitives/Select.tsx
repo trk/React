@@ -9,10 +9,11 @@ export interface SelectOption {
 
 export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
 	options?: SelectOption[];
+	ref?: React.Ref<HTMLSelectElement>;
 }
 
-export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-	({ className, options, children, ...props }, ref) => (
+export function Select({ className, options, children, ref, ...props }: SelectProps): React.ReactElement {
+	return (
 		<select
 			ref={ref}
 			data-rw-select=""
@@ -29,6 +30,5 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
 			))}
 			{children}
 		</select>
-	)
-);
-Select.displayName = 'Select';
+	);
+}

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { t } from '../lib/i18n';
 import { cn, DynamicIcon, sanitizeHref, shouldIgnoreEscapeEvent } from '../lib/utils';
-import { Badge, Button, Input, Select } from '../ui';
+import { Badge, Button, Input, Popover, PopoverContent, PopoverTrigger, Select } from '../ui';
 import type { ViewportFilter, ViewportPillOption, ViewportState } from './types';
 import { ViewportPillStrip } from './ViewportPillStrip';
 import { ensureViewportModeScriptLoaded, ensureViewportModeStylesLoaded, getViewport } from './ViewportRegistry';
@@ -44,11 +44,13 @@ export function ViewportToolbar({
 	onRequestToolbarConfirm,
 }: ViewportToolbarProps): React.ReactElement {
 	const [showColumnPicker, setShowColumnPicker] = useState(false);
+	const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
 	const [newViewLabel, setNewViewLabel] = useState('');
 	const [showSaveViewInput, setShowSaveViewInput] = useState(false);
 	const columnPickerRef = useRef<HTMLDivElement | null>(null);
 	const columnPickerTriggerRef = useRef<HTMLButtonElement | null>(null);
 	const columnPickerId = useId();
+	const filterPopoverBaseId = useId();
 
 	useEffect(() => {
 		if (!showColumnPicker || typeof document === 'undefined') {
@@ -109,8 +111,15 @@ export function ViewportToolbar({
 			: [];
 	const selectFilterEntries =
 		state.showFilterBar !== false
-			? filterEntries.filter(([, fDef]) => fDef.display !== 'pills')
+			? filterEntries.filter(
+					([, fDef]) =>
+						fDef.display !== 'pills' && Object.keys(fDef.options || {}).length > 0
+				)
 			: [];
+	const activeSelectFilterCount = selectFilterEntries.reduce((count, [fKey]) => {
+		const raw = state.filterValues?.[fKey];
+		return raw !== undefined && raw !== null && String(raw).trim() !== '' ? count + 1 : count;
+	}, 0);
 	const selectedCount = Array.isArray(state.selectedIds) ? state.selectedIds.length : 0;
 	const hasResetButton = isViewportFiltered(state);
 	const hasPillFilters = inlineViewPillItems.length > 0 || pillFilterEntries.length > 0;
@@ -210,24 +219,98 @@ export function ViewportToolbar({
 								);
 							})}
 
-							{selectFilterEntries.map(([fKey, fDef]) => (
-								<Select
-									key={fKey}
-									aria-label={fDef.label}
-									value={String(state.filterValues?.[fKey] ?? '')}
-									onChange={(e) => dispatch('filter', { key: fKey, value: e.target.value })}
-									className="h-8 w-full shrink-0 text-xs sm:w-auto sm:min-w-32 sm:max-w-48"
-								>
-									<option value="">
-										{fDef.label}: {t('common.all', 'All')}
-									</option>
-									{Object.entries(fDef.options || {}).map(([optKey, optLabel]) => (
-										<option key={optKey} value={optKey}>
-											{optLabel}
-										</option>
-									))}
-								</Select>
-							))}
+							{selectFilterEntries.length > 0 && (
+								<Popover open={filterPopoverOpen} onOpenChange={setFilterPopoverOpen}>
+									<PopoverTrigger
+										render={
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												icon="filter"
+												disabled={busy}
+												aria-label={
+													activeSelectFilterCount > 0
+														? `${t('viewport.filters', 'Filters')} (${activeSelectFilterCount})`
+														: t('viewport.filters', 'Filters')
+												}
+												data-rw-viewport-filter-trigger=""
+												className="shrink-0"
+											>
+												<span>{t('viewport.filters', 'Filters')}</span>
+												{activeSelectFilterCount > 0 ? (
+													<Badge
+														variant="secondary"
+														mono
+														className="ml-0.5 px-1.5 py-0 text-[10px]"
+													>
+														{activeSelectFilterCount}
+													</Badge>
+												) : null}
+											</Button>
+										}
+									/>
+									<PopoverContent
+										align="start"
+										data-rw-viewport-filter-popover=""
+										className="w-72 max-w-[calc(100vw-1.5rem)]"
+									>
+										<div className="space-y-3">
+											{selectFilterEntries.map(([fKey, fDef]) => {
+												const fieldDomId = `${filterPopoverBaseId}-${fKey}`;
+												return (
+													<div key={fKey} className="space-y-1">
+														<label
+															htmlFor={fieldDomId}
+															className="block text-xs font-medium text-muted-foreground"
+														>
+															{fDef.label}
+														</label>
+														<Select
+															id={fieldDomId}
+															aria-label={fDef.label}
+															value={String(state.filterValues?.[fKey] ?? '')}
+															disabled={busy}
+															onChange={(e) => {
+																void dispatch('filter', {
+																	key: fKey,
+																	value: e.target.value,
+																});
+															}}
+															className="h-8 w-full text-xs"
+														>
+															<option value="">{t('common.all', 'All')}</option>
+															{Object.entries(fDef.options || {}).map(([optKey, optLabel]) => (
+																<option key={optKey} value={optKey}>
+																	{optLabel}
+																</option>
+															))}
+														</Select>
+													</div>
+												);
+											})}
+										</div>
+										{activeSelectFilterCount > 0 && (
+											<div className="mt-3 flex items-center justify-end border-t border-border pt-2.5">
+												<Button
+													type="button"
+													variant="ghost"
+													size="xs"
+													icon="rotate-ccw"
+													disabled={busy}
+													data-rw-viewport-filter-reset=""
+													onClick={() => {
+														onResetFilters();
+														setFilterPopoverOpen(false);
+													}}
+												>
+													{t('viewport.clearFilters', 'Clear filters')}
+												</Button>
+											</div>
+										)}
+									</PopoverContent>
+								</Popover>
+							)}
 
 							{savedViewsEntries.map(([sKey, sDef]) => {
 								const fullKey = `saved:${sKey}`;

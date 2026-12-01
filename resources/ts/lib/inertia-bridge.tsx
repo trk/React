@@ -398,9 +398,10 @@ interface SafeLinkProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onError
 	onCancel?: unknown;
 	onSuccess?: unknown;
 	onError?: unknown;
+	ref?: React.Ref<HTMLAnchorElement | HTMLButtonElement>;
 }
 
-const SafeLinkImpl = React.forwardRef<HTMLAnchorElement | HTMLButtonElement, SafeLinkProps>((props, ref) => {
+function SafeLinkImpl({ ref, ...props }: SafeLinkProps): React.ReactElement {
 	const skipWorkspaceParam =
 		props?.['data-rw-admin-return'] !== undefined || props?.['data-rw-no-ws'] !== undefined;
 	const rawResolvedPropHref =
@@ -499,8 +500,7 @@ const SafeLinkImpl = React.forwardRef<HTMLAnchorElement | HTMLButtonElement, Saf
 			{children}
 		</a>
 	);
-});
-SafeLinkImpl.displayName = 'SafeInertiaLink';
+}
 
 export const SafeLink = SafeLinkImpl as unknown as typeof InertiaReactModule.Link;
 

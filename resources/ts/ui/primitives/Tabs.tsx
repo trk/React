@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useId, useRef } from 'react';
+import React, { createContext, useContext, useId, useMemo, useRef } from 'react';
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import { cn, DynamicIcon } from '../../lib/utils';
 import { Badge } from './Badge';
@@ -39,9 +39,13 @@ export function Tabs({
 }: TabsProps): React.ReactElement {
 	const baseId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 	const idsRef = useRef<Record<string, string>>({});
+	const contextValue = useMemo(
+		() => ({ baseId, variant, ids: idsRef.current }),
+		[baseId, variant]
+	);
 
 	return (
-		<TabsStyleContext.Provider value={{ baseId, variant, ids: idsRef.current }}>
+		<TabsStyleContext.Provider value={contextValue}>
 			<BaseTabs.Root
 				value={value}
 				defaultValue={defaultValue}
@@ -74,6 +78,10 @@ export function TabsList({
 }: TabsListProps): React.ReactElement {
 	const ctx = useContext(TabsStyleContext);
 	const resolvedVariant = variant ?? ctx.variant;
+	const overrideContextValue = useMemo(
+		() => (variant ? { ...ctx, variant } : null),
+		[ctx, variant]
+	);
 	const list = (
 		<BaseTabs.List
 			data-rw-tablist=""
@@ -91,8 +99,8 @@ export function TabsList({
 		/>
 	);
 
-	return variant ? (
-		<TabsStyleContext.Provider value={{ ...ctx, variant }}>{list}</TabsStyleContext.Provider>
+	return overrideContextValue ? (
+		<TabsStyleContext.Provider value={overrideContextValue}>{list}</TabsStyleContext.Provider>
 	) : (
 		list
 	);
