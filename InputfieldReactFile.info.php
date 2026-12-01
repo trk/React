@@ -6,7 +6,7 @@ namespace ProcessWire;
 
 return [
 	'title' => __('React File', __FILE__),
-	'version' => 34,
+	'version' => 35,
 	'summary' => __('File upload and management field supporting drag-and-drop, reordering, file replacement, multi-language descriptions, tags, and custom details.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
 	'icon' => 'file-text-o',
