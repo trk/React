@@ -1,54 +1,63 @@
 # React Documentation
 
-Documentation for `ProcessWire\React` (`Totoglu\React`) and the optional `ProcessWire\ProcessReactWorkspace` hub module (`site/modules/React/`).
+Developer guides and architectural references for `ProcessWire\React` (`Totoglu\React`) and the optional `ProcessReactWorkspace` hub. Use this page to jump straight to the guide that matches what you are building.
 
-`React` provides the shared **React 19 + Inertia.js v3 + Tailwind CSS v4** UI runtime, dual-context admin controller (`ProcessReact`), dual-mode form controls and `SchemaForm` serializer, Tiptap v3 rich text editor (`InputfieldTiptap`), centralized vector icon subsystem (`IconManager`), interactive data viewports (`MarkupReactTable`, `MarkupReactCards`, `MarkupReactTab`), typed client SDK (`@pw/react/*`), and HMAC/CSRF-hardened `/_react/*` gateways for ProcessWire 3.0.271+ on PHP 8.4+.
+[Module README](../README.md) · [API Reference](../API.md) · [Architecture Overview](./ARCHITECTURE.md)
 
 ---
 
-## Start Here by Goal
+## Choose Your Path
 
-| Goal / Reader Role | Start Reading | Then Consult |
+| If You Want To… | Start Here | Then Consult |
 |---|---|---|
-| High-level architecture, dual-context shell, multi-shell & build overview | [Architecture Overview](./ARCHITECTURE.md) | [01 — Deep-Dive](./01-architecture.md) |
-| Understand internals, tech stack, CI/test gates, and ADRs | [01 — Architecture & Technical Deep-Dive](./01-architecture.md) | [AGENTS.md](../AGENTS.md) |
-| Build a dual-context `Setup > <Module>` / `Admin > Workspace` `Process` module | [02 — Workspaces, Dual-Context Shell & Themes](./02-workspaces-and-admin-shell.md) | [API.md §1–2](../API.md#L7-L147) |
-| Configure or build `SchemaForm`, media, relation, icon, link, key-value, tab, or Tiptap fields | [03 — Inputfields, Forms & Rich Text (`InputfieldTiptap`)](./03-inputfields-forms-and-tiptap.md) | [API.md §3–8](../API.md#L149-L226) |
-| Render interactive tables, cards, custom viewports, or `ReactDataProviderInterface` adapters | [04 — Viewports & Data Providers](./04-viewports-and-data-providers.md) | [API.md §9](../API.md#L228-L235) |
-| Bundle downstream TypeScript with `@pw/react/*`, delta CSS, i18n packs, or audit `/_react/*` security | [05 — Frontend Runtime, Typed SDK, i18n & Security](./05-frontend-runtime-sdk-and-security.md) | [API.md §10](../API.md#L238-L261) |
-| Look up exact PHP signatures, return shapes, or companion module names | [API Reference](../API.md) | [Module README](../README.md) |
+| Build a dual-context admin module (`Setup > <Module>` & `Admin > Workspace`) | [02 — Workspaces, Dual-Context Shell & Themes](./02-workspaces-and-admin-shell.md) | [API.md §1–2](../API.md#L7-L147) |
+| Add Tiptap, Media Studio, Relations, Vector Icons, Links, or `SchemaForm` fields | [03 — Inputfields, Forms & Rich Text](./03-inputfields-forms-and-tiptap.md) | [API.md §3–8](../API.md#L149-L226) |
+| Render interactive tables, cards, or custom data providers | [04 — Viewports & Data Providers](./04-viewports-and-data-providers.md) | [API.md §9](../API.md#L228-L236) |
+| Bundle downstream TypeScript with `@pw/react/*`, add translations, or review security | [05 — Frontend Runtime, Typed SDK, i18n & Security](./05-frontend-runtime-sdk-and-security.md) | [API.md §10](../API.md#L238-L262) |
+| Understand internal architecture, build pipelines, CI gates, or contribute to `React` | [Architecture Overview](./ARCHITECTURE.md) | [01 — Deep-Dive](./01-architecture.md) · [AGENTS.md](../AGENTS.md) |
 
 ---
 
-## Documentation Chapters
+## Developer Guides
 
-| Chapter | Title | Covered Topics |
-|---|---|---|
-| **[ARCHITECTURE](./ARCHITECTURE.md)** | **High-Level Architecture Overview** | Layered isolation, dual-context shell, `topbar` vs `sidebar` navigation, forms, 22-pass build pipeline, and security invariants. |
-| **[01](./01-architecture.md)** | **Architecture & Technical Deep-Dive** | Snapshot identity, verified stack inventory, entry points, command & CI matrix, deployment/runtime surface, C4 Mermaid diagrams, layering governance, cross-cutting concerns, and architectural decisions (ADRs). |
-| **[02](./02-workspaces-and-admin-shell.md)** | **Workspaces, Dual-Context Shell & Themes** | `ProcessReact` & `InteractWithReact`, `EmbeddedAdminPageResponse` vs `views/admin.php`, `___executeNavJSON()` / `buildAdminNavJSON()`, multi-shell `AppShell` (`topbar` / `sidebar`), `CommandSearchRegistry`, optional `ProcessReactWorkspace`, Bento widgets, preferences & edit presence, and `ThemeManager` presets. |
-| **[03](./03-inputfields-forms-and-tiptap.md)** | **Inputfields, Forms & Rich Text (`InputfieldTiptap`)** | `InputfieldReact` dual-mode islands, `FormSchemaSerializer` (`surface: 'card'`, `appendDeleteTab`), `MarkupReactTab`, `InputfieldReactKeyValue`, `InputfieldReactLink`, `InputfieldReactIcon` & `IconManager`, `MediaGateway`, `M2O`/`M2M`/`O2M`/`M2A` relations, `InputfieldTiptap` capability packs, and flat mini-blocks. |
-| **[04](./04-viewports-and-data-providers.md)** | **Viewports & Data Providers** | `MarkupReactViewport`, `MarkupReactTable`, `MarkupReactCards`, pluggable view modes, `ProviderRegistry` (`pages:`, `array:`, deferred adapters), all 9 capability contracts, `ReactRecord` visuals, and `/_react/viewport` mutations. |
-| **[05](./05-frontend-runtime-sdk-and-security.md)** | **Frontend Runtime, Typed SDK, i18n & Security** | Multi-pass Vite isolation (`build-bundles.mjs`), 32 `dist/` artifacts, `@pw/react/*` subpaths, Tailwind v4 `module-delta.css` 39 utility sub-layers, ProcessWire `OnceProp` `i18n`, `SignedTokenCodec`, CSRF, and gateway threat controls. |
+| Guide | What You Will Learn |
+|---|---|
+| **[02 — Workspaces, Dual-Context Shell & Themes](./02-workspaces-and-admin-shell.md)** | Building `ProcessReact` modules, flyout navigation, `topbar` vs `sidebar` layouts, command search, optional `ProcessReactWorkspace` hub widgets, and theme presets. |
+| **[03 — Inputfields, Forms & Rich Text](./03-inputfields-forms-and-tiptap.md)** | Dual-mode `InputfieldReact` controls, `SchemaForm` serialization, Media Studio, relational pickers (`M2O`/`M2M`/`O2M`/`M2A`), vector icons, polymorphic links, and Tiptap v3 mini-blocks. |
+| **[04 — Viewports & Data Providers](./04-viewports-and-data-providers.md)** | Rendering `MarkupReactTable` and `MarkupReactCards`, plugging in custom view modes, implementing data provider contracts, and handling signed viewport actions. |
+| **[05 — Frontend Runtime, Typed SDK, i18n & Security](./05-frontend-runtime-sdk-and-security.md)** | Multi-pass Vite bundle isolation, consuming `@pw/react/*` subpaths, Tailwind v4 delta CSS layers, 6-locale translation packs, and `/_react/*` gateway security. |
 
 ---
 
-## System Overview
+## Architecture & Internals
+
+| Document | Audience & Focus |
+|---|---|
+| **[Architecture Overview](./ARCHITECTURE.md)** | Fast architectural map of layering rules, shell contexts, build isolation, and security invariants. |
+| **[01 — Architecture & Technical Deep-Dive](./01-architecture.md)** | Verified tech-stack inventory, entry points, command/CI verification matrix, C4 Mermaid diagrams, cross-cutting concerns, and architectural decision records (ADRs). |
+
+---
+
+## System Mental Model
 
 ```mermaid
 flowchart TD
-    PW["ProcessWire Core 3.0.271+ & Inertia"] --> CORE["React Module (Autoload Singleton + Fuel $wire->react)"]
-    CORE --> SHELL["Dual-Context Shell (ProcessReact / ProcessReactWorkspace)"]
-    CORE --> CTRL["15 Companion Modules (MarkupReact* + InputfieldReact* + InputfieldTiptap + Textformatter)"]
-    CORE --> HTTP["8 /_react/* JSON, Search & Multipart Gateways (HMAC-SHA256 + CSRF)"]
-    CORE --> CLIENTS["Isolated Client Runtime (dist/ReactInertia.js + @pw/react/* + module-delta.css)"]
+    PW["ProcessWire Core 3.0.271+ & Inertia"] --> CORE["React Module ($wire->react)"]
+    CORE --> SHELL["Admin Shell (ProcessReact & Optional ProcessReactWorkspace)"]
+    CORE --> CTRL["15 Companion Modules (Viewports, Inputfields & Tiptap)"]
+    CORE --> HTTP["8 Authenticated /_react/* Gateways (CSRF + HMAC-SHA256)"]
+    CORE --> SDK["Isolated Client Runtime (dist/ Bundles & @pw/react/* SDK)"]
 ```
 
 ---
 
-## Related Module Artifacts
+## Companion Module Artifacts
 
-- [Module README](../README.md) — Quick-start installation, companion module summary, configuration options, and reading map.
-- [API Reference](../API.md) — Canonical PHP signatures, service accessors, constants, and client bundle inventory.
-- [Agent Guidelines](../AGENTS.md) — Internal invariants for contributors modifying `site/modules/React/`.
-- [Agent Consumer Playbook](../.agents/skills/pw-react/SKILL.md) — Task workflow for building downstream ProcessWire features on `React`.
+Each file in `site/modules/React/` has a single responsibility to prevent duplication:
+
+| Artifact | Audience | Role |
+|---|---|---|
+| [README.md](../README.md) | Developers evaluating or installing `React` | Quick-start overview, installation, companion catalog, and configuration table. |
+| [API.md](../API.md) | Developers looking up exact contracts | Canonical PHP signatures, service accessors, constants, and `dist/` bundle inventory. |
+| [AGENTS.md](../AGENTS.md) | Contributors & coding agents editing `React` | Internal architecture invariants, layering boundaries, and build/test rules. |
+| [pw-react/SKILL.md](../.agents/skills/pw-react/SKILL.md) | Coding agents building on top of `React` | Task-oriented playbook for downstream ProcessWire modules. |
