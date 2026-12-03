@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { t } from '../../lib/i18n';
 import { cn, DynamicIcon } from '../../lib/utils';
 import { Badge } from '../../ui';
 import type { ReactInputfieldProps } from '../types';
@@ -47,7 +48,7 @@ export function RatingField(props: ReactInputfieldProps): React.ReactElement {
 			<div
 				className="inline-flex items-center gap-0.5 py-0.5"
 				role="radiogroup"
-				aria-label={props.label || props.name || 'Rating'}
+				aria-label={props.label || props.name || t('form.rating', 'Rating')}
 				onMouseLeave={() => setHoverRating(0)}
 			>
 				{Array.from({ length: maxStars }, (_, i) => i + 1).map((star) => {
@@ -83,7 +84,7 @@ export function RatingField(props: ReactInputfieldProps): React.ReactElement {
 									moveToStar(maxStars);
 								}
 							}}
-							aria-label={`Rate ${star} out of ${maxStars}`}
+							aria-label={t('form.rateOutOf', { star, max: maxStars }, 'Rate {star} out of {max}')}
 							className={cn(
 								'rounded p-0.5 transition-transform hover:scale-110 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed',
 								isFilled ? 'text-warning' : 'text-muted-foreground/35 hover:text-warning/80'

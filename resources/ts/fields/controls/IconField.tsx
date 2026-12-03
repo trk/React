@@ -552,7 +552,9 @@ export function IconField(props: ReactInputfieldProps & { __isIslandHost?: boole
 			if (targetOverlay && popoverEl && targetOverlay !== popoverEl && (!rootEl || !targetOverlay.contains(rootEl))) {
 				return;
 			}
-			const overlays = document.querySelectorAll('[data-rw-portal-overlay]');
+			const overlays = document.querySelectorAll(
+				'[data-rw-portal-overlay]:not(#_rw_portal_root):not([data-rw-tiptap-bubble-portal])'
+			);
 			if (popoverEl && overlays.length > 0 && overlays[overlays.length - 1] !== popoverEl) {
 				return;
 			}

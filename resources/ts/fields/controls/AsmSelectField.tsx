@@ -89,6 +89,8 @@ export function AsmSelectField(props: ReactInputfieldProps): React.ReactElement 
 				disabled={props.disabled}
 				value={selectedValues}
 				onChange={() => {}}
+				tabIndex={-1}
+				aria-hidden="true"
 				className="sr-only"
 			>
 				{selectedValues.map((val) => (
@@ -102,7 +104,7 @@ export function AsmSelectField(props: ReactInputfieldProps): React.ReactElement 
 				<Select
 					value=""
 					disabled={!canAdd}
-					aria-label={props.label || props.name || 'Add item'}
+					aria-label={props.label || props.name || t('form.addRow', 'Add item')}
 					aria-invalid={hasError ? 'true' : 'false'}
 					aria-describedby={props.describedBy || undefined}
 					onChange={(e) => {
@@ -113,10 +115,10 @@ export function AsmSelectField(props: ReactInputfieldProps): React.ReactElement 
 				>
 					<option value="">
 						{canAdd
-							? props.placeholder || '+ Add item...'
+							? props.placeholder || t('form.addItemPlaceholder', '+ Add item...')
 							: selectedValues.length > 0
-								? 'All options selected'
-								: props.placeholder || 'No options available'}
+								? t('combobox.allSelected', 'All options selected')
+								: props.placeholder || t('form.noOptionsAvailable', 'No options available')}
 					</option>
 					{availableOptions.map((opt) => (
 						<option key={opt.value} value={opt.value} disabled={opt.disabled}>

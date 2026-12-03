@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { t } from '../../lib/i18n';
 import { cn, DynamicIcon, shouldIgnoreEscapeEvent } from '../../lib/utils';
-import { Badge } from '../../ui';
+import { Badge, PortalRoot } from '../../ui';
 import type { ReactInputfieldProps } from '../types';
 
 /**
@@ -91,6 +91,12 @@ export function TagsField(props: ReactInputfieldProps): React.ReactElement {
 	const [draft, setDraft] = useState<string>('');
 	const [focused, setFocused] = useState<boolean>(false);
 	const [activeIndex, setActiveIndex] = useState<number>(-1);
+	const [suggestionsCoords, setSuggestionsCoords] = useState<{
+		left: number;
+		top: number;
+		width: number;
+		placement: 'bottom' | 'top';
+	} | null>(null);
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const blurTimerRef = useRef<number | null>(null);
 
@@ -213,6 +219,38 @@ export function TagsField(props: ReactInputfieldProps): React.ReactElement {
 		};
 		window.addEventListener('keydown', onEscape, true);
 		return () => window.removeEventListener('keydown', onEscape, true);
+	}, [showSuggestions]);
+
+	useEffect(() => {
+		if (!showSuggestions || typeof window === 'undefined') {
+			setSuggestionsCoords(null);
+			return;
+		}
+		const update = () => {
+			const el = rootRef.current;
+			if (!el) return;
+			const rect = el.getBoundingClientRect();
+			const vw = window.innerWidth || 1024;
+			const vh = window.innerHeight || 768;
+			const width = Math.min(Math.max(rect.width, 192), vw - 16);
+			const left = Math.max(8, Math.min(rect.left, vw - width - 8));
+			const spaceBelow = vh - rect.bottom - 8;
+			const spaceAbove = rect.top - 8;
+			const flipTop = spaceBelow < 192 && spaceAbove > spaceBelow;
+			setSuggestionsCoords({
+				left,
+				top: flipTop ? Math.max(8, rect.top - 4) : Math.min(vh - 8, rect.bottom + 4),
+				width,
+				placement: flipTop ? 'top' : 'bottom',
+			});
+		};
+		update();
+		window.addEventListener('resize', update);
+		window.addEventListener('scroll', update, true);
+		return () => {
+			window.removeEventListener('resize', update);
+			window.removeEventListener('scroll', update, true);
+		};
 	}, [showSuggestions]);
 
 	return (
@@ -372,39 +410,50 @@ export function TagsField(props: ReactInputfieldProps): React.ReactElement {
 				) : null}
 			</div>
 
-			{showSuggestions ? (
-				<div
-					id={listboxId}
-					role="listbox"
-					aria-label={t('tags.suggestions', 'Suggested tags')}
-					className="absolute left-0 right-0 z-40 mt-1 max-h-48 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
-				>
-					{filteredSuggestions.map((suggestion, idx) => (
-						<button
-							key={suggestion}
-							id={`${listboxId}-opt-${idx}`}
-							type="button"
-							role="option"
-							tabIndex={-1}
-							aria-selected={idx === activeIndex}
-							onMouseDown={(e) => {
-								clearBlurTimer();
-								e.preventDefault();
-								tryAddFromString(suggestion);
-								inputRef.current?.focus();
-							}}
-							className={cn(
-								'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer',
-								idx === activeIndex
-									? 'bg-muted text-foreground font-medium'
-									: 'text-popover-foreground hover:bg-muted/70',
-							)}
-						>
-							<DynamicIcon name="tag" aria-hidden="true" className="size-3.5 text-muted-foreground shrink-0" />
-							<span className="truncate">{suggestion}</span>
-						</button>
-					))}
-				</div>
+			{showSuggestions && suggestionsCoords ? (
+				<PortalRoot anchor={rootRef.current} ssrFallback={false}>
+					<div
+						id={listboxId}
+						role="listbox"
+						aria-label={t('tags.suggestions', 'Suggested tags')}
+						data-rw-portal-overlay=""
+						style={{
+							position: 'fixed',
+							left: `${suggestionsCoords.left}px`,
+							top: `${suggestionsCoords.top}px`,
+							width: `${suggestionsCoords.width}px`,
+							zIndex: 50,
+							...(suggestionsCoords.placement === 'top' ? { transform: 'translateY(-100%)' } : {}),
+						}}
+						className="max-h-48 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+					>
+						{filteredSuggestions.map((suggestion, idx) => (
+							<button
+								key={suggestion}
+								id={`${listboxId}-opt-${idx}`}
+								type="button"
+								role="option"
+								tabIndex={-1}
+								aria-selected={idx === activeIndex}
+								onMouseDown={(e) => {
+									clearBlurTimer();
+									e.preventDefault();
+									tryAddFromString(suggestion);
+									inputRef.current?.focus();
+								}}
+								className={cn(
+									'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer',
+									idx === activeIndex
+										? 'bg-muted text-foreground font-medium'
+										: 'text-popover-foreground hover:bg-muted/70',
+								)}
+							>
+								<DynamicIcon name="tag" aria-hidden="true" className="size-3.5 text-muted-foreground shrink-0" />
+								<span className="truncate">{suggestion}</span>
+							</button>
+						))}
+					</div>
+				</PortalRoot>
 			) : null}
 		</div>
 	);

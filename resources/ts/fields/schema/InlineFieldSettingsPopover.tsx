@@ -146,7 +146,9 @@ export const SettingsPopoverShell: React.FC<SettingsPopoverShellProps> = ({
 			if (targetOverlay && panelOverlay && targetOverlay !== panelOverlay) {
 				return;
 			}
-			const overlays = document.querySelectorAll('[data-rw-portal-overlay]');
+			const overlays = document.querySelectorAll(
+				'[data-rw-portal-overlay]:not(#_rw_portal_root):not([data-rw-tiptap-bubble-portal])'
+			);
 			if (panelOverlay && overlays.length > 0 && overlays[overlays.length - 1] !== panelOverlay) {
 				return;
 			}

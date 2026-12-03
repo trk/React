@@ -1,4 +1,5 @@
 import React, { useContext, useMemo, useRef, useState } from 'react';
+import { t } from '../../lib/i18n';
 import { cn, DynamicIcon } from '../../lib/utils';
 import { HeadingField, SubmitField } from '../controls';
 import {
@@ -124,6 +125,7 @@ export const SchemaField: React.FC<SchemaFieldComponentProps> = ({
 	}
 
 	if (rawType === 'submit') {
+		const defaultSubmitLabel = t('form.submit', 'Submit');
 		const dropdownItems: InputfieldSubmitDropdownItem[] = (field.actions || []).map((a) => ({
 			type: a.type ?? 'value',
 			value: a.value,
@@ -136,12 +138,12 @@ export const SchemaField: React.FC<SchemaFieldComponentProps> = ({
 					controlType="submit"
 					id={fieldId}
 					name={field.name}
-					value={field.label || String(value ?? 'Submit')}
+					value={field.label || String(value ?? defaultSubmitLabel)}
 					disabled={isDisabled}
 					submit={{
 						type: 'submit',
-						value: field.label || 'Submit',
-						label: field.label || 'Submit',
+						value: field.label || defaultSubmitLabel,
+						label: field.label || defaultSubmitLabel,
 						icon: field.icon,
 						danger: field.danger,
 						header: field.header,
@@ -168,7 +170,7 @@ export const SchemaField: React.FC<SchemaFieldComponentProps> = ({
 
 	const inlineSettingsNode = hasInlineSettings ? (
 		<InlineFieldSettingsPopover
-			ownerLabel={field.label || field.name || 'Field'}
+			ownerLabel={field.label || field.name || t('form.fieldLabel', 'Field')}
 			settingNames={field.inlineSettings || []}
 			fieldsByName={effectiveFieldsByName}
 			formValues={formValues ?? schemaCtx?.values}

@@ -291,7 +291,7 @@ export function TreeSelectRelationWidget({
 					</div>
 					{isBusy ? (
 						<div style={{ paddingLeft: `${(depth + 1) * 16 + 24}px` }} className="py-1 text-[11px] text-muted-foreground">
-							Loading children...
+							{t('relation.loadingChildren', 'Loading children...')}
 						</div>
 					) : null}
 					{canExpand && isExp && subNodes.length > 0 && depth + 1 < MAX_TREE_DEPTH
@@ -353,7 +353,7 @@ export function TreeSelectRelationWidget({
 						</Button>
 						{creatable ? (
 							<Button type="button" variant="outline" size="xs" icon="plus" onClick={() => onOpenQuickCreate()}>
-								New
+								{t('relation.newShort', 'New')}
 							</Button>
 						) : null}
 					</div>
@@ -410,6 +410,8 @@ export function TreeSelectRelationWidget({
 								) : (
 									<p className="p-2 text-xs text-muted-foreground">{t('relation.noMatchingPages', 'No matching pages found.')}</p>
 								)
+							) : !rootLoaded ? (
+								<p role="status" className="p-2 text-xs text-muted-foreground">{t('common.loading', 'Loading...')}</p>
 							) : rootNodes.length > 0 ? (
 								renderTreeNodes(rootNodes)
 							) : (

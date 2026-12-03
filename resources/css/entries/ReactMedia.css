@@ -12,6 +12,7 @@ dialog[data-rw-inspector-sheet] {
 	max-inline-size: 100vw;
 	block-size: 100dvh;
 	max-block-size: 100dvh;
+	overflow: clip;
 	background: var(--card);
 	color: var(--card-foreground);
 	border-inline-start: 1px solid var(--border);

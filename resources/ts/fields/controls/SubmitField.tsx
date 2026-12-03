@@ -1,13 +1,14 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../../lib/i18n';
-import { cn, DynamicIcon, sanitizeHref } from '../../lib/utils';
+import { cn, DynamicIcon, sanitizeHref, shouldIgnoreEscapeEvent } from '../../lib/utils';
 import { Button, PortalRoot } from '../../ui';
 import type { InputfieldSubmitDropdownItem, ReactInputfieldProps } from '../types';
 
 export function SubmitField(props: ReactInputfieldProps): React.ReactElement {
 	const sub = props.submit;
-	const buttonValue = sub?.value ?? (typeof props.value === 'string' ? props.value : 'Submit');
-	const buttonLabel = sub?.label || buttonValue || 'Submit';
+	const defaultSubmitLabel = t('form.submit', 'Submit');
+	const buttonValue = sub?.value ?? (typeof props.value === 'string' ? props.value : defaultSubmitLabel);
+	const buttonLabel = sub?.label || buttonValue || defaultSubmitLabel;
 	const dropdownItems = sub?.dropdownItems ?? [];
 	const hasDropdown = dropdownItems.length > 0;
 
@@ -68,22 +69,24 @@ export function SubmitField(props: ReactInputfieldProps): React.ReactElement {
 			}
 		};
 		const handleKeyDown = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') {
-				e.preventDefault();
-				setMenuOpen(false);
-				triggerRef.current?.focus({ preventScroll: true });
+			if (shouldIgnoreEscapeEvent(e, menuRef.current)) {
+				return;
 			}
+			e.preventDefault();
+			e.stopPropagation();
+			setMenuOpen(false);
+			triggerRef.current?.focus({ preventScroll: true });
 		};
 		const handleScrollOrResize = () => {
 			updateMenuPosition();
 		};
 		document.addEventListener('mousedown', handlePointerDown);
-		document.addEventListener('keydown', handleKeyDown);
+		document.addEventListener('keydown', handleKeyDown, true);
 		window.addEventListener('resize', handleScrollOrResize);
 		window.addEventListener('scroll', handleScrollOrResize, true);
 		return () => {
 			document.removeEventListener('mousedown', handlePointerDown);
-			document.removeEventListener('keydown', handleKeyDown);
+			document.removeEventListener('keydown', handleKeyDown, true);
 			window.removeEventListener('resize', handleScrollOrResize);
 			window.removeEventListener('scroll', handleScrollOrResize, true);
 		};
@@ -200,6 +203,7 @@ export function SubmitField(props: ReactInputfieldProps): React.ReactElement {
 						id={menuId}
 						ref={menuRef}
 						role="menu"
+						data-rw-portal-overlay=""
 						aria-orientation="vertical"
 						aria-label={t('form.moreSubmitActions', 'More submit actions')}
 						style={{ position: 'fixed', top: `${coords.top}px`, left: `${coords.left}px` }}

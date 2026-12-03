@@ -70,7 +70,7 @@ export function RadioRelationWidget({
 					const optDisabled = isRelationItemDisabled(opt);
 					const checked = value === tok;
 					return (
-						<label
+						<div
 							key={resolveRelationItemKey(opt)}
 							className={cn(
 								'flex items-start justify-between gap-2 px-3 py-2 text-xs transition-colors',
@@ -84,10 +84,15 @@ export function RadioRelationWidget({
 									: checked
 										? 'bg-primary/6'
 										: 'hover:bg-muted/35',
-								(disabled || optDisabled) ? 'opacity-60 pointer-events-none' : 'cursor-pointer'
+								(disabled || optDisabled) && 'opacity-60'
 							)}
 						>
-							<div className="flex min-w-0 flex-1 items-start gap-2.5">
+							<label
+								className={cn(
+									'flex min-w-0 flex-1 items-start gap-2.5',
+									(disabled || optDisabled) ? 'pointer-events-none' : 'cursor-pointer'
+								)}
+							>
 								<input
 									type="radio"
 									name={radioGroupName}
@@ -105,7 +110,7 @@ export function RadioRelationWidget({
 										</div>
 									) : null}
 								</div>
-							</div>
+							</label>
 							<div className="flex items-center gap-1 shrink-0">
 								{opt.badge ? (
 									<Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
@@ -114,7 +119,7 @@ export function RadioRelationWidget({
 								) : null}
 								<QuickEditButton item={opt} enabled={editableLink} />
 							</div>
-						</label>
+						</div>
 					);
 				})}
 			</div>
@@ -122,12 +127,12 @@ export function RadioRelationWidget({
 			<div className="flex items-center gap-2">
 				{!required && value && !disabled ? (
 					<Button type="button" variant="ghost" size="xs" onClick={() => onSelect('')}>
-						Clear selection
+						{t('media.clearSelection', 'Clear selection')}
 					</Button>
 				) : null}
 				{creatable && !disabled ? (
 					<Button type="button" variant="outline" size="xs" icon="plus" onClick={onOpenQuickCreate}>
-						Quick Create
+						{t('relation.quickCreate', 'Quick create')}
 					</Button>
 				) : null}
 			</div>
@@ -218,12 +223,12 @@ export function CheckboxesRelationWidget({
 										onChange(merged, visibleOptions);
 									}}
 								>
-									Select all
+									{t('relation.selectAll', 'Select all')}
 								</Button>
 							) : null}
 							{selectedValues.length > 0 ? (
 								<Button type="button" variant="ghost" size="xs" onClick={() => onChange([])}>
-									Clear ({selectedValues.length})
+									{t('common.clear', 'Clear')} ({selectedValues.length})
 								</Button>
 							) : null}
 						</div>
@@ -249,7 +254,7 @@ export function CheckboxesRelationWidget({
 					const checked = selectedSet.has(tok);
 					const lockedByMax = !checked && maxItems > 0 && selectedValues.length >= maxItems;
 					return (
-						<label
+						<div
 							key={resolveRelationItemKey(opt)}
 							className={cn(
 								'flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs transition-colors',
@@ -263,12 +268,15 @@ export function CheckboxesRelationWidget({
 									: checked
 										? 'bg-primary/6'
 										: 'hover:bg-muted/35',
-								(disabled || optDisabled || lockedByMax)
-									? 'opacity-55 pointer-events-none'
-									: 'cursor-pointer'
+								(disabled || optDisabled || lockedByMax) && 'opacity-55'
 							)}
 						>
-							<div className="flex min-w-0 flex-1 items-center gap-2">
+							<label
+								className={cn(
+									'flex min-w-0 flex-1 items-center gap-2',
+									(disabled || optDisabled || lockedByMax) ? 'pointer-events-none' : 'cursor-pointer'
+								)}
+							>
 								<input
 									type="checkbox"
 									checked={checked}
@@ -285,7 +293,7 @@ export function CheckboxesRelationWidget({
 										</div>
 									) : null}
 								</div>
-							</div>
+							</label>
 							<div className="flex items-center gap-1 shrink-0">
 								{opt.badge ? (
 									<Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
@@ -294,14 +302,14 @@ export function CheckboxesRelationWidget({
 								) : null}
 								<QuickEditButton item={opt} enabled={editableLink} />
 							</div>
-						</label>
+						</div>
 					);
 				})}
 			</div>
 
 			{creatable && !disabled ? (
 				<Button type="button" variant="outline" size="xs" icon="plus" onClick={onOpenQuickCreate}>
-					Quick Create
+					{t('relation.quickCreate', 'Quick create')}
 				</Button>
 			) : null}
 		</div>

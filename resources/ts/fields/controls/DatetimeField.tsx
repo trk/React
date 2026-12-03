@@ -99,6 +99,7 @@ export function DatetimeField(props: ReactInputfieldProps): React.ReactElement {
 	const [datePart, setDatePart] = useState<string>(resolvedParts.date);
 	const [timePart, setTimePart] = useState<string>(resolvedParts.time);
 	const [open, setOpen] = useState<boolean>(false);
+	const [, setCalendarTick] = useState(0);
 	const inputRef = useRef<HTMLInputElement | null>(null);
 
 	if (incomingSig !== prevIncomingSig) {
@@ -115,9 +116,17 @@ export function DatetimeField(props: ReactInputfieldProps): React.ReactElement {
 	}
 
 	useEffect(() => {
+		let cancelled = false;
 		if (mode === 'picker' && typeof window !== 'undefined' && !window.ReactWorkspaceRuntime?.Calendar?.isLoaded()) {
-			void window.ReactWorkspaceRuntime?.ensureCalendarLoaded?.();
+			void window.ReactWorkspaceRuntime?.ensureCalendarLoaded?.().then(() => {
+				if (!cancelled) {
+					setCalendarTick((n) => n + 1);
+				}
+			});
 		}
+		return () => {
+			cancelled = true;
+		};
 	}, [mode]);
 
 	const commitValue = (nextVal: string) => {
@@ -196,6 +205,7 @@ export function DatetimeField(props: ReactInputfieldProps): React.ReactElement {
 						id={`${props.id}__time`}
 						name={`${props.name}__time`}
 						type="time"
+						aria-label={t('calendar.timeLabel', 'Time')}
 						value={timePart}
 						onChange={(e) => {
 							const nextTime = e.target.value;

@@ -376,16 +376,17 @@ export function SpacingField(props: ReactInputfieldProps): React.ReactElement {
 			>
 				{activeSides.map((side, idx) => {
 					const inputId = props.id ? `${props.id}_${side}` : undefined;
+					const resolvedId = idx === 0 ? (props.id || inputId) : inputId;
 					return (
 						<div key={side} className="min-w-0 space-y-1">
 							<label
-								htmlFor={inputId}
+								htmlFor={resolvedId}
 								className="block text-[11px] font-medium text-muted-foreground"
 							>
 								{sideLabels[side]}
 							</label>
 							<Input
-								id={idx === 0 ? props.id : inputId}
+								id={resolvedId}
 								type="text"
 								data-rw-spacing-side={side}
 								inputMode={allowAuto ? 'text' : 'decimal'}

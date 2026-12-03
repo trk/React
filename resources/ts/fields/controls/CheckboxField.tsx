@@ -40,6 +40,8 @@ export function CheckboxField(props: ReactInputfieldProps): React.ReactElement {
 				checked={isChecked}
 				disabled={props.disabled}
 				onChange={(e) => toggleChecked(e.target.checked)}
+				tabIndex={-1}
+				aria-hidden="true"
 				className="sr-only"
 				{...(props.dataAttributes ?? {})}
 			/>

@@ -59,6 +59,8 @@ export function O2MRelationView({
 	const [linkDrawerOpen, setLinkDrawerOpen] = useState(false);
 	const [linkSearch, setLinkSearch] = useState('');
 	const [linkCandidates, setLinkCandidates] = useState<RelationItemData[]>([]);
+	const [linkSearching, setLinkSearching] = useState(false);
+	const [linkError, setLinkError] = useState<string | null>(null);
 	const [busyTarget, setBusyTarget] = useState<string>('');
 
 	const hasOwner = Boolean(ownerId !== undefined && ownerId !== null && String(ownerId) !== '' && String(ownerId) !== '0');
@@ -114,12 +116,30 @@ export function O2MRelationView({
 	useEffect(() => {
 		if (!linkDrawerOpen) return;
 		const ctrl = new AbortController();
+		setLinkError(null);
+		setLinkSearching(true);
 		const timer = window.setTimeout(() => {
-			callEndpoint({ action: 'search', q: linkSearch, page: 1, limit: 25 }, false, ctrl.signal).then((res) => {
-				if (res?.ok && Array.isArray(res.items)) {
-					setLinkCandidates(res.items);
-				}
-			});
+			callEndpoint({ action: 'search', q: linkSearch, page: 1, limit: 25 }, false, ctrl.signal)
+				.then((res) => {
+					if (ctrl.signal.aborted) return;
+					if (res?.ok && Array.isArray(res.items)) {
+						setLinkCandidates(res.items);
+					} else {
+						setLinkCandidates([]);
+						setLinkError(res?.error || t('relation.linkSearchFailed', 'Could not load records.'));
+					}
+				})
+				.catch(() => {
+					if (!ctrl.signal.aborted) {
+						setLinkCandidates([]);
+						setLinkError(t('relation.linkSearchFailed', 'Could not load records.'));
+					}
+				})
+				.finally(() => {
+					if (!ctrl.signal.aborted) {
+						setLinkSearching(false);
+					}
+				});
 		}, 180);
 		return () => {
 			window.clearTimeout(timer);
@@ -129,12 +149,17 @@ export function O2MRelationView({
 
 	const handleLinkItem = async (candidate: RelationItemData) => {
 		const targetVal = String(candidate.value);
+		setLinkError(null);
 		setBusyTarget(targetVal);
 		try {
 			const res = await callEndpoint({ action: 'o2m_link', targetValue: candidate.value }, true);
 			if (res?.ok) {
 				fetchO2mList();
+			} else {
+				setLinkError(res?.error || t('relation.linkFailed', 'Could not link record.'));
 			}
+		} catch {
+			setLinkError(t('relation.linkFailed', 'Could not link record.'));
 		} finally {
 			setBusyTarget('');
 		}
@@ -142,13 +167,18 @@ export function O2MRelationView({
 
 	const handleUnlinkItem = async (item: RelationItemData) => {
 		const targetVal = String(item.value);
+		setLinkError(null);
 		setBusyTarget(targetVal);
 		try {
 			const res = await callEndpoint({ action: 'o2m_unlink', targetValue: item.value }, true);
 			if (res?.ok) {
 				setItems((prev) => prev.filter((p) => String(p.value) !== targetVal));
 				setTotal((t) => Math.max(0, t - 1));
+			} else {
+				setLinkError(res?.error || t('relation.unlinkFailed', 'Could not unlink record.'));
 			}
+		} catch {
+			setLinkError(t('relation.unlinkFailed', 'Could not unlink record.'));
 		} finally {
 			setBusyTarget('');
 		}
@@ -219,6 +249,15 @@ export function O2MRelationView({
 			</div>
 
 			{statusSlot}
+
+			{!linkDrawerOpen && linkError ? (
+				<div
+					role="alert"
+					className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+				>
+					{linkError}
+				</div>
+			) : null}
 
 			{items.length === 0 ? (
 				<div className="rounded-md border border-dashed border-border/70 bg-muted/15 px-3 py-3 text-center text-xs text-muted-foreground">
@@ -369,43 +408,61 @@ export function O2MRelationView({
 						placeholder={t('relation.searchResourcePlaceholder', { resource: resourceLabel }, 'Search {resource}...')}
 						autoFocus
 					/>
+					{linkError ? (
+						<div
+							role="alert"
+							className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
+						>
+							{linkError}
+						</div>
+					) : null}
 					<div className="divide-y divide-border rounded-lg border border-border">
-						{linkCandidates.map((cand) => {
-							const isLinked = linkedValues.has(String(cand.value));
-							return (
-								<div
-									key={resolveRelationItemKey(cand)}
-									className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
-								>
-									<div className="flex items-center gap-2 min-w-0">
-										<RelationItemVisual item={cand} fallbackIcon={resourceIcon} size="sm" />
-										<div className="min-w-0">
-											<div className="font-medium truncate">{cand.label}</div>
-											{cand.subtitle ? (
-												<div className="font-mono text-[11px] text-muted-foreground truncate">
-													{cand.subtitle}
-												</div>
-											) : null}
+						{linkSearching && linkCandidates.length === 0 ? (
+							<div role="status" className="p-4 text-center text-xs text-muted-foreground">
+								{t('relation.loadingShort', 'Loading records...')}
+							</div>
+						) : !linkSearching && linkCandidates.length === 0 ? (
+							<div role="status" className="p-4 text-center text-xs text-muted-foreground">
+								{t('relation.noRecordsMatchSearch', 'No records match your search.')}
+							</div>
+						) : (
+							linkCandidates.map((cand) => {
+								const isLinked = linkedValues.has(String(cand.value));
+								return (
+									<div
+										key={resolveRelationItemKey(cand)}
+										className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
+									>
+										<div className="flex items-center gap-2 min-w-0">
+											<RelationItemVisual item={cand} fallbackIcon={resourceIcon} size="sm" />
+											<div className="min-w-0">
+												<div className="font-medium truncate">{cand.label}</div>
+												{cand.subtitle ? (
+													<div className="font-mono text-[11px] text-muted-foreground truncate">
+														{cand.subtitle}
+													</div>
+												) : null}
+											</div>
 										</div>
+										{isLinked ? (
+											<Badge variant="secondary" className="text-[10px]">
+												{t('relation.linked', 'Linked')}
+											</Badge>
+										) : (
+											<Button
+												type="button"
+												variant="outline"
+												size="xs"
+												disabled={busyTarget === String(cand.value)}
+												onClick={() => void handleLinkItem(cand)}
+											>
+												{t('relation.link', 'Link')}
+											</Button>
+										)}
 									</div>
-									{isLinked ? (
-										<Badge variant="secondary" className="text-[10px]">
-											{t('relation.linked', 'Linked')}
-										</Badge>
-									) : (
-										<Button
-											type="button"
-											variant="outline"
-											size="xs"
-											disabled={busyTarget === String(cand.value)}
-											onClick={() => void handleLinkItem(cand)}
-										>
-											{t('relation.link', 'Link')}
-										</Button>
-									)}
-								</div>
-							);
-						})}
+								);
+							})
+						)}
 					</div>
 				</div>
 			</Sheet>

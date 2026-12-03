@@ -1036,10 +1036,18 @@ const ConditionValueEditor: React.FC<ConditionValueEditorProps> = ({
 export function ConditionBuilderField(rawProps: ConditionBuilderFieldProps): React.ReactElement {
 	const baseId = useId();
 	const hasControlWrapper = Boolean(rawProps.control && typeof rawProps.control === 'object');
-	const isStandaloneControlled = rawProps.onValueChange !== undefined || rawProps.onChange !== undefined;
+	const isIslandHost = Boolean((rawProps as { isIslandHost?: boolean }).isIslandHost);
+	const isExternallyControlled =
+		!isIslandHost && (rawProps.onValueChange !== undefined || rawProps.onChange !== undefined);
 
 	const initialUnwrapped = useMemo<Partial<ReactInputfieldProps> & ConditionBuilderFieldProps>(() => {
 		if (!hasControlWrapper) {
+			if (rawProps.props && typeof rawProps.props === 'object') {
+				return {
+					...(rawProps.props as Record<string, unknown>),
+					...rawProps,
+				} as Partial<ReactInputfieldProps> & ConditionBuilderFieldProps;
+			}
 			return rawProps;
 		}
 		const def = resolveStandaloneFieldDefinition(rawProps as unknown as Record<string, unknown>);
@@ -1052,11 +1060,10 @@ export function ConditionBuilderField(rawProps: ConditionBuilderFieldProps): Rea
 		setLocalValue(initialUnwrapped.value);
 	}, [initialUnwrapped.value]);
 
-	const props = (
-		hasControlWrapper
-			? { ...initialUnwrapped, value: isStandaloneControlled ? initialUnwrapped.value : localValue }
-			: rawProps
-	) as ConditionBuilderFieldProps;
+	const props = {
+		...initialUnwrapped,
+		value: isExternallyControlled ? initialUnwrapped.value : localValue,
+	} as ConditionBuilderFieldProps;
 
 	const resolvedId = typeof props.id === 'string' && props.id.trim() !== '' ? props.id.trim() : baseId;
 	const resolvedName = typeof props.name === 'string' ? props.name.trim() : '';
@@ -1162,7 +1169,7 @@ export function ConditionBuilderField(rawProps: ConditionBuilderFieldProps): Rea
 		if (isLocked) {
 			return;
 		}
-		if (!isStandaloneControlled && hasControlWrapper) {
+		if (!isExternallyControlled) {
 			setLocalValue(next);
 		}
 		props.onValueChange?.(resolvedName, next);

@@ -44,6 +44,7 @@ export {
 } from './media-studio/CropStage';
 
 export { AssetInspectorSheet } from './media-studio/AssetInspectorSheet';
+export { MediaLibraryPickerModal } from './media-studio/MediaLibraryPickerModal';
 
 export {
 	CompactMediaDropBar,

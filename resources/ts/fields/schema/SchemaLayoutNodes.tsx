@@ -85,7 +85,7 @@ export function SchemaIslandNode({
 	const inlineSettingsNode =
 		Array.isArray(field.inlineSettings) && field.inlineSettings.length > 0 ? (
 			<InlineFieldSettingsPopover
-				ownerLabel={field.label || field.name || 'Field'}
+				ownerLabel={field.label || field.name || t('form.fieldLabel', 'Field')}
 				settingNames={field.inlineSettings}
 				fieldsByName={effectiveFieldsByName}
 				formValues={formValues ?? schemaCtx?.values}
@@ -949,7 +949,7 @@ export function SchemaTabsGroupNode({
 						confirmDelete: Boolean(pane.confirmDelete),
 					}))}
 					activeId={resolvedActiveId}
-					ariaLabel={field.label || 'Sections'}
+					ariaLabel={field.label || t('form.sections', 'Sections')}
 					variant={isVertical ? 'vertical' : isSegmented ? 'segmented' : 'line'}
 					compact={!isVertical}
 					className={

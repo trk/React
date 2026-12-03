@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { t } from '../../lib/i18n';
 import { cn, DynamicIcon, sanitizeHref } from '../../lib/utils';
 import { Textarea } from '../../ui';
@@ -247,7 +247,23 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 				? 'preview'
 				: 'write';
 	const [mode, setMode] = useState<MarkdownMode>(defaultMode);
+	const [canSplitViewport, setCanSplitViewport] = useState<boolean>(() =>
+		typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+			? true
+			: window.matchMedia('(min-width: 768px)').matches,
+	);
 	const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+	useEffect(() => {
+		if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+			return;
+		}
+		const mq = window.matchMedia('(min-width: 768px)');
+		const update = () => setCanSplitViewport(mq.matches);
+		update();
+		mq.addEventListener('change', update);
+		return () => mq.removeEventListener('change', update);
+	}, []);
 
 	if (incoming !== prevIncoming) {
 		setPrevIncoming(incoming);
@@ -258,12 +274,13 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 
 	const hasError = Boolean(props.error && props.error.trim() !== '');
 	const locked = Boolean(props.readOnly || props.disabled);
-	const allowSplit = props.allowSplit !== false;
-	const showToolbar = props.showToolbar !== false && !locked && mode !== 'preview';
+	const allowSplit = props.allowSplit !== false && canSplitViewport;
+	const activeMode: MarkdownMode = mode === 'split' && !allowSplit ? 'write' : mode;
+	const showToolbar = props.showToolbar !== false && !locked && activeMode !== 'preview';
 
 	const previewNodes = useMemo(
-		() => (mode === 'write' ? [] : renderMarkdownNodes(text)),
-		[mode, text],
+		() => (activeMode === 'write' ? [] : renderMarkdownNodes(text)),
+		[activeMode, text],
 	);
 
 	const wordCount = useMemo(() => {
@@ -304,13 +321,13 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 		textBadge?: string;
 		onClick: () => void;
 	}> = [
-		{ key: 'h2', label: t('markdown.heading', 'Heading'), icon: 'heading', onClick: () => wrapSelection('\n## ', '', 'Heading') },
-		{ key: 'bold', label: t('markdown.bold', 'Bold'), textBadge: 'B', onClick: () => wrapSelection('**', '**', 'bold text') },
-		{ key: 'italic', label: t('markdown.italic', 'Italic'), textBadge: 'I', onClick: () => wrapSelection('*', '*', 'italic text') },
-		{ key: 'code', label: t('markdown.code', 'Code'), icon: 'code', onClick: () => wrapSelection('`', '`', 'code') },
-		{ key: 'list', label: t('markdown.list', 'List'), icon: 'list', onClick: () => wrapSelection('\n- ', '', 'List item') },
-		{ key: 'quote', label: t('markdown.quote', 'Quote'), icon: 'quote', onClick: () => wrapSelection('\n> ', '', 'Quoted line') },
-		{ key: 'link', label: t('markdown.link', 'Link'), icon: 'link', onClick: () => wrapSelection('[', '](https://example.com)', 'link text') },
+		{ key: 'h2', label: t('markdown.heading', 'Heading'), icon: 'heading', onClick: () => wrapSelection('\n## ', '', t('markdown.heading', 'Heading')) },
+		{ key: 'bold', label: t('markdown.bold', 'Bold'), textBadge: 'B', onClick: () => wrapSelection('**', '**', t('markdown.sampleBold', 'bold text')) },
+		{ key: 'italic', label: t('markdown.italic', 'Italic'), textBadge: 'I', onClick: () => wrapSelection('*', '*', t('markdown.sampleItalic', 'italic text')) },
+		{ key: 'code', label: t('markdown.code', 'Code'), icon: 'code', onClick: () => wrapSelection('`', '`', t('markdown.code', 'Code')) },
+		{ key: 'list', label: t('markdown.list', 'List'), icon: 'list', onClick: () => wrapSelection('\n- ', '', t('markdown.sampleListItem', 'List item')) },
+		{ key: 'quote', label: t('markdown.quote', 'Quote'), icon: 'quote', onClick: () => wrapSelection('\n> ', '', t('markdown.sampleQuote', 'Quoted line')) },
+		{ key: 'link', label: t('markdown.link', 'Link'), icon: 'link', onClick: () => wrapSelection('[', '](https://example.com)', t('markdown.sampleLink', 'link text')) },
 	];
 
 	return (
@@ -320,9 +337,9 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 				hasError && 'border-destructive',
 			)}
 			data-rw-control="markdown"
-			data-rw-markdown-mode={mode}
+			data-rw-markdown-mode={activeMode}
 		>
-			{mode === 'preview' && props.name && !props.inlinePortal ? (
+			{activeMode === 'preview' && props.name && !props.inlinePortal ? (
 				<input type="hidden" name={props.name} value={text} />
 			) : null}
 
@@ -337,15 +354,15 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 						id={writeTabId}
 						type="button"
 						role="tab"
-						tabIndex={mode === 'write' ? 0 : -1}
+						tabIndex={activeMode === 'write' ? 0 : -1}
 						data-rw-md-tab="write"
-						aria-selected={mode === 'write'}
-						aria-controls={mode === 'write' || mode === 'split' ? writePaneId : undefined}
+						aria-selected={activeMode === 'write'}
+						aria-controls={activeMode === 'write' || activeMode === 'split' ? writePaneId : undefined}
 						disabled={props.disabled}
 						onClick={() => setMode('write')}
 						className={cn(
 							'inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-							mode === 'write'
+							activeMode === 'write'
 								? 'bg-primary text-primary-foreground'
 								: 'text-muted-foreground hover:text-foreground',
 						)}
@@ -357,15 +374,15 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 						id={previewTabId}
 						type="button"
 						role="tab"
-						tabIndex={mode === 'preview' ? 0 : -1}
+						tabIndex={activeMode === 'preview' ? 0 : -1}
 						data-rw-md-tab="preview"
-						aria-selected={mode === 'preview'}
-						aria-controls={mode === 'preview' || mode === 'split' ? previewPaneId : undefined}
+						aria-selected={activeMode === 'preview'}
+						aria-controls={activeMode === 'preview' || activeMode === 'split' ? previewPaneId : undefined}
 						disabled={props.disabled}
 						onClick={() => setMode('preview')}
 						className={cn(
 							'inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-							mode === 'preview'
+							activeMode === 'preview'
 								? 'bg-primary text-primary-foreground'
 								: 'text-muted-foreground hover:text-foreground',
 						)}
@@ -378,15 +395,15 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 							id={splitTabId}
 							type="button"
 							role="tab"
-							tabIndex={mode === 'split' ? 0 : -1}
+							tabIndex={activeMode === 'split' ? 0 : -1}
 							data-rw-md-tab="split"
-							aria-selected={mode === 'split'}
-							aria-controls={mode === 'split' ? `${writePaneId} ${previewPaneId}` : undefined}
+							aria-selected={activeMode === 'split'}
+							aria-controls={activeMode === 'split' ? `${writePaneId} ${previewPaneId}` : undefined}
 							disabled={props.disabled}
 							onClick={() => setMode('split')}
 							className={cn(
-								'hidden md:inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-								mode === 'split'
+								'inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+								activeMode === 'split'
 									? 'bg-primary text-primary-foreground'
 									: 'text-muted-foreground hover:text-foreground',
 							)}
@@ -425,14 +442,14 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 			<div
 				className={cn(
 					'min-w-0',
-					mode === 'split' && 'md:grid md:grid-cols-2 md:divide-x md:divide-border',
+					activeMode === 'split' && 'md:grid md:grid-cols-2 md:divide-x md:divide-border',
 				)}
 			>
-				{mode === 'write' || mode === 'split' ? (
+				{activeMode === 'write' || activeMode === 'split' ? (
 					<div
 						id={writePaneId}
 						role="tabpanel"
-						aria-labelledby={mode === 'split' ? splitTabId : writeTabId}
+						aria-labelledby={activeMode === 'split' ? splitTabId : writeTabId}
 						className="min-w-0 p-2"
 					>
 						<Textarea
@@ -456,11 +473,11 @@ export function MarkdownField(props: ReactInputfieldProps): React.ReactElement {
 					</div>
 				) : null}
 
-				{mode === 'preview' || mode === 'split' ? (
+				{activeMode === 'preview' || activeMode === 'split' ? (
 					<div
 						id={previewPaneId}
 						role="tabpanel"
-						aria-labelledby={mode === 'split' ? splitTabId : previewTabId}
+						aria-labelledby={activeMode === 'split' ? splitTabId : previewTabId}
 						data-rw-md-preview=""
 						className="min-h-32 min-w-0 overflow-x-auto px-3.5 py-2.5 text-xs text-foreground"
 					>

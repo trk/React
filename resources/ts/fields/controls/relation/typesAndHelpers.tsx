@@ -1,6 +1,56 @@
+import React, { useEffect, useState } from 'react';
 import { t } from '../../../lib/i18n';
 import { cn, DynamicIcon, sanitizeHref, sanitizeImageSrc } from '../../../lib/utils';
 import type { RelationItemData, RelationResourceDescriptor } from '../../types';
+
+export interface AnchoredDropdownCoords {
+	left: number;
+	top: number;
+	width: number;
+	placement: 'bottom' | 'top';
+}
+
+export function useAnchoredFixedDropdown(
+	open: boolean,
+	anchorRef: React.RefObject<HTMLElement | null>,
+	estimatedHeight = 280
+): AnchoredDropdownCoords | null {
+	const [coords, setCoords] = useState<AnchoredDropdownCoords | null>(null);
+
+	useEffect(() => {
+		if (!open || typeof window === 'undefined') {
+			setCoords(null);
+			return;
+		}
+		const update = () => {
+			const el = anchorRef.current;
+			if (!el) return;
+			const rect = el.getBoundingClientRect();
+			const vw = window.innerWidth || 1024;
+			const vh = window.innerHeight || 768;
+			const width = Math.min(Math.max(rect.width, 192), vw - 16);
+			const left = Math.max(8, Math.min(rect.left, vw - width - 8));
+			const spaceBelow = vh - rect.bottom - 8;
+			const spaceAbove = rect.top - 8;
+			const flipTop = spaceBelow < Math.min(estimatedHeight, 220) && spaceAbove > spaceBelow;
+			setCoords({
+				left,
+				top: flipTop ? Math.max(8, rect.top - 4) : Math.min(vh - 8, rect.bottom + 4),
+				width,
+				placement: flipTop ? 'top' : 'bottom',
+			});
+		};
+		update();
+		window.addEventListener('resize', update);
+		window.addEventListener('scroll', update, true);
+		return () => {
+			window.removeEventListener('resize', update);
+			window.removeEventListener('scroll', update, true);
+		};
+	}, [open, anchorRef, estimatedHeight]);
+
+	return coords;
+}
 
 export interface RelationFieldProps {
 	id?: string;

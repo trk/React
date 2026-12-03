@@ -170,7 +170,7 @@ export function PickerDrawerRelationWidget({
 							if (cardinality !== 'm2a') {
 								return (
 									<Button type="button" variant="outline" size="xs" icon="plus" onClick={() => onOpenQuickCreate()}>
-										New
+										{t('relation.newShort', 'New')}
 									</Button>
 								);
 							}
@@ -232,7 +232,7 @@ export function PickerDrawerRelationWidget({
 									setPage(1);
 								}}
 							>
-								All
+								{t('common.all', 'All')}
 							</Button>
 							{allowedResources.map((resName) => {
 								const meta = resources.find((r) => r.name === resName);
@@ -331,7 +331,7 @@ export function PickerDrawerRelationWidget({
 								disabled={page <= 1 || loading}
 								onClick={() => setPage((p) => Math.max(1, p - 1))}
 							>
-								Previous
+								{t('viewport.previousPage', 'Previous')}
 							</Button>
 							<Button
 								type="button"
@@ -340,11 +340,12 @@ export function PickerDrawerRelationWidget({
 								disabled={!hasMore || loading}
 								onClick={() => setPage((p) => p + 1)}
 							>
-								Next
+								{t('viewport.nextPage', 'Next')}
 							</Button>
 						</div>
 						<Button type="button" size="xs" onClick={() => setOpen(false)}>
-							Done {multiple && multiValues.length > 0 ? `(${multiValues.length})` : ''}
+							{t('common.done', 'Done')}
+							{multiple && multiValues.length > 0 ? ` (${multiValues.length})` : ''}
 						</Button>
 					</div>
 				</div>

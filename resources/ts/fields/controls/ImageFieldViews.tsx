@@ -203,8 +203,11 @@ export const ImageGridCard = React.memo(function ImageGridCard({
 						</span>
 					) : null}
 					{!img.markedForDelete && descriptionRows > 0 && !langSummary.hasDefault ? (
-						<span className="rounded-sm bg-warning px-1 py-0.5 text-[9px] font-semibold text-warning-foreground">
-							!Alt
+						<span
+							className="rounded-sm bg-warning px-1 py-0.5 text-[9px] font-semibold text-warning-foreground"
+							title={t('media.missingAlt', 'Missing alt')}
+						>
+							{t('media.missingAltShort', '!Alt')}
 						</span>
 					) : null}
 				</div>
@@ -452,8 +455,10 @@ export const ImageTableRow = React.memo(function ImageTableRow({
 										</span>
 									) : null}
 									{descriptionRows > 0 && !langSummary.hasDefault ? (
-										<span className="shrink-0 font-medium text-warning">
-											<span className="@sm/rw-media:hidden">· !Alt</span>
+										<span className="shrink-0 font-medium text-warning" title={t('media.missingAlt', 'Missing alt')}>
+											<span className="@sm/rw-media:hidden">
+												· {t('media.missingAltShort', '!Alt')}
+											</span>
 											<span className="hidden @sm/rw-media:inline">
 												· {t('media.missingAlt', 'Missing alt')}
 											</span>

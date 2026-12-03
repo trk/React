@@ -102,6 +102,34 @@ export const SchemaForm: React.FC<SchemaFormProps> = (props) => {
 	} = useSchemaFormController(props);
 
 	const [asyncPanelCounts, setAsyncPanelCounts] = React.useState<Record<string, number>>({});
+	const focusFirstInvalidField = React.useCallback(() => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+		window.requestAnimationFrame(() => {
+			const root = containerRef.current;
+			if (!root) {
+				return;
+			}
+			const candidates = Array.from(
+				root.querySelectorAll<HTMLElement>('[aria-invalid="true"], [data-rw-field-error]')
+			);
+			const target = candidates.find((el) => el.offsetParent !== null) ?? candidates[0];
+			if (!target) {
+				return;
+			}
+			if (typeof target.scrollIntoView === 'function') {
+				target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			}
+			const focusable = target.matches('input, select, textarea, button, [tabindex]')
+				? target
+				: target.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]') ??
+					target.closest('[data-rw-field]')?.querySelector<HTMLElement>('input, select, textarea, button, [tabindex]');
+			if (focusable && typeof focusable.focus === 'function') {
+				focusable.focus({ preventScroll: true });
+			}
+		});
+	}, [containerRef]);
 	const handleAsyncMarkupLoaded = React.useCallback(
 		(fieldName: string, meta: { count?: number; empty: boolean }) => {
 			if (!fieldName || typeof meta.count !== 'number') {
@@ -502,6 +530,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = (props) => {
 									if (props.validateOnSubmit !== false) {
 										const stepCheck = validateStep(activeStepIndex);
 										if (!stepCheck.valid) {
+											focusFirstInvalidField();
 											return;
 										}
 									}
@@ -526,9 +555,11 @@ export const SchemaForm: React.FC<SchemaFormProps> = (props) => {
 		useVerticalTopTabs ? (
 			<div className="@container/rw-form min-w-0">
 				<Card data-rw-form-card="" data-rw-tabs-layout="vertical" className="p-0">
-					<div className="flex min-w-0">
-						<aside className="w-56 shrink-0 rounded-s-xl border-r border-border bg-muted/20 p-2">
-							<div className="sticky top-4">{renderTopTablist('vertical')}</div>
+					<div className="flex min-w-0 flex-col md:flex-row">
+						<aside className="w-full shrink-0 rounded-t-xl border-b border-border bg-muted/20 p-2 md:w-56 md:rounded-t-none md:rounded-s-xl md:border-r md:border-b-0">
+							<div className="md:sticky md:top-[calc(var(--rw-shell-sticky-top,0px)+1rem)]">
+								{renderTopTablist('vertical')}
+							</div>
 						</aside>
 						<div className="min-w-0 flex-1 p-5 space-y-5">
 							{renderTopTabPanels()}
@@ -555,9 +586,9 @@ export const SchemaForm: React.FC<SchemaFormProps> = (props) => {
 	) : useVerticalTopTabs ? (
 		<div
 			data-rw-tabs-layout="vertical"
-			className="@container/rw-form min-w-0 flex items-start gap-6"
+			className="@container/rw-form min-w-0 flex flex-col items-stretch gap-5 md:flex-row md:items-start md:gap-6"
 		>
-			<aside className="w-52 shrink-0 sticky top-4 border-r border-border pr-3">
+			<aside className="w-full shrink-0 border-b border-border pb-3 md:sticky md:top-[calc(var(--rw-shell-sticky-top,0px)+1rem)] md:w-52 md:border-r md:border-b-0 md:pr-3 md:pb-0">
 				{renderTopTablist('vertical')}
 			</aside>
 			<div className="min-w-0 flex-1 space-y-5">
@@ -720,6 +751,7 @@ export const SchemaForm: React.FC<SchemaFormProps> = (props) => {
 								}
 							}
 						}
+						focusFirstInvalidField();
 						e.preventDefault();
 						e.stopPropagation();
 						return;

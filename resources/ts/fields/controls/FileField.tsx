@@ -18,6 +18,7 @@ import {
 	useMediaCollectionController,
 } from '../media';
 import { formatMediaBytes, MediaItemFilename } from '../shared';
+import { MediaLibraryPickerModal } from '../media-studio/MediaLibraryPickerModal';
 import type { ReactInputfieldProps } from '../types';
 
 export function FileField(rawProps: ReactInputfieldProps): React.ReactElement {
@@ -26,6 +27,7 @@ export function FileField(rawProps: ReactInputfieldProps): React.ReactElement {
 		normalizeMediaControlProps(rawProps, false).gridMode === 'grid' ? 'grid' : 'table'
 	);
 	const [inspectorItemId, setInspectorItemId] = useState<string | null>(null);
+	const [libraryModalOpen, setLibraryModalOpen] = useState<boolean>(false);
 
 	const {
 		props,
@@ -676,6 +678,30 @@ export function FileField(rawProps: ReactInputfieldProps): React.ReactElement {
 				onToggleDelete={toggleDelete}
 				onItemMutatedFromServer={(updated) => mergeServerItem(updated, inspectedItem?.id)}
 			/>
+			{props.allowLibrary && !isLocked && hasLiveGateway && canAddMore ? (
+				<div className="flex justify-end pt-1">
+					<Button
+						type="button"
+						variant="outline"
+						size="xs"
+						onClick={() => setLibraryModalOpen(true)}
+						data-rw-media-browse-library=""
+					>
+						<DynamicIcon name="folder-open" className="size-3.5" aria-hidden="true" />
+						<span>{t('media.library', 'Library')}</span>
+					</Button>
+				</div>
+			) : null}
+			{props.allowLibrary && hasLiveGateway ? (
+				<MediaLibraryPickerModal
+					open={libraryModalOpen}
+					onOpenChange={setLibraryModalOpen}
+					isImage={false}
+					mediaEndpoint={props.mediaEndpoint || ''}
+					mediaToken={props.mediaToken || ''}
+					onAttached={(attached) => mergeServerItem(attached)}
+				/>
+			) : null}
 		</div>
 	);
 }

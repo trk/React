@@ -316,7 +316,7 @@ function ColSpanRangeSlider({
 				min={minCols}
 				max={maxCols}
 				disabled={isDisabled}
-				ariaLabel={props.label || 'Column span (out of 12 columns)'}
+				ariaLabel={props.label || t('range.colSpanAria', 'Column span (out of 12 columns)')}
 				showPresets
 				showTrackPreview
 				onChange={handleSpanChange}

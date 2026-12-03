@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { t } from '../../lib/i18n';
 import { resolveScopedFieldValue } from '../shared';
 import type { ReactInputfieldProps } from '../types';
 
@@ -134,7 +135,7 @@ export function CalculationField(props: ReactInputfieldProps): React.ReactElemen
 			<input type="hidden" id={props.id} name={props.name} value={computed} />
 			<div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3.5 py-2">
 				<span className="text-xs text-muted-foreground font-mono">
-					{props.formula || 'Computed value'}
+					{props.formula || t('form.computedValue', 'Computed value')}
 				</span>
 				<span className="font-mono text-sm font-semibold text-foreground">
 					{props.affixPrefix ? `${props.affixPrefix} ` : ''}

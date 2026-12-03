@@ -69,7 +69,7 @@ export function ToggleField(props: ReactInputfieldProps): React.ReactElement {
 								}
 							}}
 							className={cn(
-								'inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer select-none',
+								'inline-flex items-center justify-center rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer select-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-1',
 								isSelected
 									? isNegativeBoolean
 										? 'bg-background text-foreground ring-1 ring-border shadow-2xs'

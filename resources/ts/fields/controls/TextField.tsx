@@ -769,13 +769,15 @@ export function TextField(props: ReactInputfieldProps): React.ReactElement {
 								onClick={handleToggleSlugLock}
 								title={
 									isActiveSlugLocked
-										? 'Slug is locked. Click to auto-sync from source field.'
-										: 'Slug auto-syncs from source field. Click to lock.'
+										? t('form.slugLockedHint', 'Slug is locked. Click to auto-sync from source field.')
+										: t('form.slugAutoHint', 'Slug auto-syncs from source field. Click to lock.')
 								}
 								className="h-9 px-2.5"
 							>
 								<DynamicIcon name={isActiveSlugLocked ? 'lock' : 'unlock'} className="size-3.5" />
-								<span className="text-xs">{isActiveSlugLocked ? 'Locked' : 'Auto'}</span>
+								<span className="text-xs">
+									{isActiveSlugLocked ? t('viewport.locked', 'Locked') : t('form.slugAuto', 'Auto')}
+								</span>
 							</Button>
 						) : null}
 
@@ -786,8 +788,8 @@ export function TextField(props: ReactInputfieldProps): React.ReactElement {
 									variant="outline"
 									size="sm"
 									onClick={() => setSecretMasked((prev) => !prev)}
-									aria-label={secretMasked ? 'Reveal secret' : 'Mask secret'}
-									title={secretMasked ? 'Reveal secret' : 'Mask secret'}
+									aria-label={secretMasked ? t('form.revealSecret', 'Reveal secret') : t('form.maskSecret', 'Mask secret')}
+									title={secretMasked ? t('form.revealSecret', 'Reveal secret') : t('form.maskSecret', 'Mask secret')}
 									className="h-9 px-2.5"
 								>
 									<DynamicIcon name={secretMasked ? 'eye' : 'eye-slash'} className="size-3.5" />

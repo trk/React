@@ -108,6 +108,7 @@ export function normalizeMediaControlProps(
 		tagsList: Array.isArray(unwrapped.tagsList) ? unwrapped.tagsList : [],
 		tagsPredefinedOnly: Boolean(unwrapped.tagsPredefinedOnly),
 		noUpload: Boolean(unwrapped.noUpload),
+		allowLibrary: Boolean(unwrapped.allowLibrary),
 		maxReject: Boolean(unwrapped.maxReject),
 		dimensionsByAspectRatio: Boolean(unwrapped.dimensionsByAspectRatio),
 		mediaEndpoint: typeof unwrapped.mediaEndpoint === 'string' ? unwrapped.mediaEndpoint : '',

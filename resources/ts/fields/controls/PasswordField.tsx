@@ -188,6 +188,16 @@ export function PasswordField(props: ReactInputfieldProps): React.ReactElement {
 
 	const hasMismatch = Boolean(props.confirmPassword && confirmVal.length > 0 && confirmVal !== val);
 	const isMatched = Boolean(props.confirmPassword && val.length > 0 && confirmVal === val);
+	const strengthLabel =
+		report.score === 0
+			? t('password.strengthEmpty', 'Empty')
+			: report.score === 1
+				? t('password.strengthWeak', 'Weak')
+				: report.score === 2
+					? t('password.strengthFair', 'Fair')
+					: report.score === 3
+						? t('password.strengthGood', 'Good')
+						: t('password.strengthStrong', 'Strong');
 
 	const handleCopy = () => {
 		if (val === '' || typeof navigator === 'undefined' || !navigator.clipboard) {
@@ -292,7 +302,7 @@ export function PasswordField(props: ReactInputfieldProps): React.ReactElement {
 					<div className="flex items-center justify-between gap-2 text-[11px]">
 						<span className="text-muted-foreground">{t('password.strength', 'Strength')}</span>
 						<span data-rw-password-strength-label="" className={cn('font-semibold', STRENGTH_TEXT_CLASSES[report.score])}>
-							{report.label}
+							{strengthLabel}
 						</span>
 					</div>
 					<div className="grid grid-cols-4 gap-1" aria-hidden="true">

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { t } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 import { Badge, Button, Textarea } from '../../ui';
 import {
@@ -147,12 +148,12 @@ export function TextareaField(props: ReactInputfieldProps): React.ReactElement {
 			) : null}
 			{isJsonEditor && jsonValid !== null ? (
 				<Badge variant={jsonValid ? 'success' : 'destructive'} mono>
-					{jsonValid ? 'Valid JSON' : 'Invalid JSON'}
+					{jsonValid ? t('form.validJson', 'Valid JSON') : t('form.invalidJson', 'Invalid JSON')}
 				</Badge>
 			) : null}
 			{isJsonEditor && jsonValid && !props.readOnly && !props.disabled ? (
 				<Button type="button" variant="outline" size="xs" onClick={handleFormatJson}>
-					Format
+					{t('form.formatJson', 'Format')}
 				</Button>
 			) : null}
 			{props.showCount ? (

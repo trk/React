@@ -23,6 +23,7 @@ import {
 	useMediaCollectionController,
 } from '../media';
 import { formatMediaBytes, MediaItemFilename } from '../shared';
+import { MediaLibraryPickerModal } from '../media-studio/MediaLibraryPickerModal';
 import type { ReactInputfieldProps } from '../types';
 
 export type { ImageInspectorTab };
@@ -37,6 +38,7 @@ export function ImageField(rawProps: ReactInputfieldProps): React.ReactElement {
 		itemId: string;
 		tab: ImageInspectorTab;
 	} | null>(null);
+	const [libraryModalOpen, setLibraryModalOpen] = useState<boolean>(false);
 
 	const openInspector = useCallback((itemId: string, tab: ImageInspectorTab) => {
 		setInspectorState({ itemId, tab });
@@ -269,8 +271,10 @@ export function ImageField(rawProps: ReactInputfieldProps): React.ReactElement {
 														</span>
 													) : null}
 													{descriptionRows > 0 && !langSummary.hasDefault ? (
-														<span className="shrink-0 font-medium text-warning">
-															<span className="@sm/rw-media:hidden">· !Alt</span>
+														<span className="shrink-0 font-medium text-warning" title={t('media.missingAlt', 'Missing alt')}>
+															<span className="@sm/rw-media:hidden">
+																· {t('media.missingAltShort', '!Alt')}
+															</span>
 															<span className="hidden @sm/rw-media:inline">
 																· {t('media.missingAlt', 'Missing alt')}
 															</span>
@@ -816,6 +820,30 @@ export function ImageField(rawProps: ReactInputfieldProps): React.ReactElement {
 				onToggleDelete={toggleDelete}
 				onItemMutatedFromServer={(updated) => mergeServerItem(updated, inspectedItem?.id)}
 			/>
+			{props.allowLibrary && !isLocked && hasLiveGateway && canAddMore ? (
+				<div className="flex justify-end pt-1">
+					<Button
+						type="button"
+						variant="outline"
+						size="xs"
+						onClick={() => setLibraryModalOpen(true)}
+						data-rw-media-browse-library=""
+					>
+						<DynamicIcon name="photo" className="size-3.5" aria-hidden="true" />
+						<span>{t('media.library', 'Library')}</span>
+					</Button>
+				</div>
+			) : null}
+			{props.allowLibrary && hasLiveGateway ? (
+				<MediaLibraryPickerModal
+					open={libraryModalOpen}
+					onOpenChange={setLibraryModalOpen}
+					isImage={true}
+					mediaEndpoint={props.mediaEndpoint || ''}
+					mediaToken={props.mediaToken || ''}
+					onAttached={(attached) => mergeServerItem(attached)}
+				/>
+			) : null}
 		</div>
 	);
 }

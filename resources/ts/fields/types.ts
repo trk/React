@@ -523,6 +523,7 @@ export interface ReactInputfieldProps {
 	tagsList?: string[];
 	tagsPredefinedOnly?: boolean;
 	noUpload?: boolean;
+	allowLibrary?: boolean;
 	overwrite?: boolean;
 	uploadUrl?: string;
 	uploadFieldName?: string;
@@ -795,6 +796,7 @@ export interface SchemaFieldDefinition {
 	tagsList?: string[];
 	tagsPredefinedOnly?: boolean;
 	noUpload?: boolean;
+	allowLibrary?: boolean;
 	mediaEndpoint?: string;
 	mediaToken?: string;
 	focusMode?: 'off' | 'on' | 'zoom' | string;

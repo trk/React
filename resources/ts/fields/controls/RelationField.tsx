@@ -286,7 +286,7 @@ export const RelationFieldControl: React.FC<RelationFieldProps> = (rawProps) => 
 			});
 			const json = res.data ?? {
 				ok: false,
-				error: res.error || 'Invalid server response.',
+				error: res.error || t('relation.invalidServerResponse', 'Invalid server response.'),
 			};
 			if (Array.isArray(json.items)) {
 				mergeItemsIntoCache(json.items);
@@ -298,7 +298,7 @@ export const RelationFieldControl: React.FC<RelationFieldProps> = (rawProps) => 
 				return {
 					...json,
 					ok: false,
-					error: res.error || json.error || 'Request failed.',
+					error: res.error || json.error || t('relation.requestFailed', 'Request failed.'),
 				};
 			}
 			return json;
@@ -471,7 +471,7 @@ export const RelationFieldControl: React.FC<RelationFieldProps> = (rawProps) => 
 				true
 			);
 			if (!res?.ok || !res.item) {
-				setQuickCreateError(String(res?.error || 'Could not create record.'));
+				setQuickCreateError(String(res?.error || t('relation.quickCreateFailed', 'Quick create failed.')));
 				setQuickCreateBusy(false);
 				return;
 			}
@@ -826,7 +826,7 @@ export const RelationFieldControl: React.FC<RelationFieldProps> = (rawProps) => 
 							id={`${quickCreateBaseId}-slug`}
 							value={quickCreateSlug}
 							onChange={(e) => setQuickCreateSlug(e.target.value)}
-							placeholder="auto-generated-from-title"
+							placeholder={t('relation.slugPlaceholder', 'auto-generated-from-title')}
 							className="font-mono text-xs"
 						/>
 					</div>

@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { t } from '../../../lib/i18n';
 import { cn, DynamicIcon } from '../../../lib/utils';
-import { Badge, Button, Input, type useSortableList } from '../../../ui';
+import { Badge, Button, Input, PortalRoot, type useSortableList } from '../../../ui';
 import type { RelationItemData, RelationResourceDescriptor } from '../../types';
 import { SelectedItemsStack } from './SelectedItemsStack';
 import {
@@ -11,6 +11,7 @@ import {
 	QuickEditButton,
 	RelationItemVisual,
 	resolveRelationItemKey,
+	useAnchoredFixedDropdown,
 	type RelationCallEndpointFn,
 } from './typesAndHelpers';
 
@@ -70,13 +71,20 @@ export function AutocompleteAndMorphWidget({
 	const [activeIdx, setActiveIdx] = useState(0);
 	const [morphTab, setMorphTab] = useState<string>('_all');
 	const wrapRef = useRef<HTMLDivElement | null>(null);
+	const popupRef = useRef<HTMLDivElement | null>(null);
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const listboxId = useId();
+	const dropdownCoords = useAnchoredFixedDropdown(open && !(disabled || (multiple && maxItems > 0 && multiValues.length >= maxItems)), wrapRef);
 
 	useEffect(() => {
 		if (!open) return;
 		const onDocClick = (e: MouseEvent) => {
-			if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+			const targetNode = e.target as Node | null;
+			if (
+				wrapRef.current &&
+				!wrapRef.current.contains(targetNode) &&
+				(!popupRef.current || !popupRef.current.contains(targetNode))
+			) {
 				setOpen(false);
 			}
 		};
@@ -85,16 +93,19 @@ export function AutocompleteAndMorphWidget({
 				return;
 			}
 			const target = e.target instanceof Element ? e.target : null;
-			const dialog = target?.closest('dialog[open], [role="dialog"], [role="alertdialog"]') ?? null;
-			if (dialog && (!wrapRef.current || !dialog.contains(wrapRef.current))) {
-				return;
-			}
-			const overlay = target?.closest('[data-rw-portal-overlay]') ?? null;
-			if (overlay && (!wrapRef.current || (!overlay.contains(wrapRef.current) && !wrapRef.current.contains(overlay)))) {
-				return;
-			}
-			if (wrapRef.current?.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [data-rw-portal-overlay]')) {
-				return;
+			const inPopup = Boolean(target && popupRef.current?.contains(target));
+			if (!inPopup) {
+				const dialog = target?.closest('dialog[open], [role="dialog"], [role="alertdialog"]') ?? null;
+				if (dialog && (!wrapRef.current || !dialog.contains(wrapRef.current))) {
+					return;
+				}
+				const overlay = target?.closest('[data-rw-portal-overlay]') ?? null;
+				if (overlay && (!wrapRef.current || (!overlay.contains(wrapRef.current) && !wrapRef.current.contains(overlay)))) {
+					return;
+				}
+				if (wrapRef.current?.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [data-rw-portal-overlay]')) {
+					return;
+				}
 			}
 			e.preventDefault();
 			e.stopPropagation();
@@ -212,6 +223,7 @@ export function AutocompleteAndMorphWidget({
 	const selectedSingle = !multiple && scalarValue ? resolveItem(scalarValue) : undefined;
 
 	const selectResult = (item: RelationItemData) => {
+		if (isRelationItemDisabled(item)) return;
 		const tok = itemStoredToken(item, cardinality);
 		if (multiple) {
 			if (!selectedSet.has(tok) && !atLimit) {
@@ -410,6 +422,7 @@ export function AutocompleteAndMorphWidget({
 									} else if (e.key === 'Enter') {
 										e.preventDefault();
 										if (open && visibleResults[activeIdx]) {
+											if (isRelationItemDisabled(visibleResults[activeIdx])) return;
 											selectResult(visibleResults[activeIdx]);
 										} else if (allowCustom && query.trim()) {
 											commitCustom();
@@ -469,8 +482,21 @@ export function AutocompleteAndMorphWidget({
 					</div>
 				) : null}
 
-				{open && !inputLocked ? (
-					<div className="absolute left-0 right-0 z-40 mt-1 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg">
+				{open && !inputLocked && dropdownCoords ? (
+					<PortalRoot anchor={wrapRef.current} ssrFallback={false}>
+						<div
+							ref={popupRef}
+							data-rw-portal-overlay=""
+							style={{
+								position: 'fixed',
+								left: `${dropdownCoords.left}px`,
+								top: `${dropdownCoords.top}px`,
+								width: `${dropdownCoords.width}px`,
+								zIndex: 50,
+								...(dropdownCoords.placement === 'top' ? { transform: 'translateY(-100%)' } : {}),
+							}}
+							className="rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+						>
 						{visibleResults.length > 0 || (allowCustom && query.trim() !== '') ? (
 							<div
 								id={listboxId}
@@ -575,7 +601,8 @@ export function AutocompleteAndMorphWidget({
 								{t('relation.loadMoreResults', 'Load more results...')}
 							</button>
 						) : null}
-					</div>
+						</div>
+					</PortalRoot>
 				) : null}
 			</div>
 

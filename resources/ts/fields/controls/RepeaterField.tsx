@@ -100,7 +100,7 @@ export function RepeaterField(props: ReactInputfieldProps): React.ReactElement {
 	const sortable = useSortableList<RepeaterRowItem>({
 		items: rows,
 		getId: (r) => r._rowId,
-		getLabel: (_, idx) => `Row ${idx + 1}`,
+		getLabel: (_, idx) => t('viewport.rowNumber', { number: idx + 1 }, 'Row {number}'),
 		axis: 'vertical',
 		disabled: isLocked,
 		onReorder: (next) => {

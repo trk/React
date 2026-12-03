@@ -49,6 +49,7 @@ export function DateRangeField(props: ReactInputfieldProps): React.ReactElement 
 	const incomingSig = `${incoming.from}\u0000${incoming.to}`;
 	const [prevSig, setPrevSig] = useState<string>(incomingSig);
 	const [range, setRange] = useState<DateRangeFieldValue>(incoming);
+	const [, setCalendarTick] = useState(0);
 
 	if (incomingSig !== prevSig) {
 		setPrevSig(incomingSig);
@@ -58,9 +59,17 @@ export function DateRangeField(props: ReactInputfieldProps): React.ReactElement 
 	}
 
 	useEffect(() => {
+		let cancelled = false;
 		if (typeof window !== 'undefined' && !window.ReactWorkspaceRuntime?.Calendar?.isLoaded()) {
-			void window.ReactWorkspaceRuntime?.ensureCalendarLoaded?.();
+			void window.ReactWorkspaceRuntime?.ensureCalendarLoaded?.().then(() => {
+				if (!cancelled) {
+					setCalendarTick((n) => n + 1);
+				}
+			});
 		}
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	const minDate =

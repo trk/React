@@ -321,7 +321,7 @@ export function ColorField(props: ReactInputfieldProps): React.ReactElement {
 						setColorValue(next);
 						props.onValueChange?.(props.name, next);
 					}}
-					placeholder={props.placeholder || (allowAlpha ? '#eb1d61 / Inherit' : '#eb1d61')}
+					placeholder={props.placeholder || (allowAlpha ? `#eb1d61 / ${t('color.inherit', 'Inherit')}` : '#eb1d61')}
 					readOnly={props.readOnly}
 					disabled={props.disabled}
 					required={props.required}

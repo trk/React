@@ -359,7 +359,7 @@ export function useSchemaFormController(props: SchemaFormProps) {
 			} else {
 				map.set(idx, {
 					index: idx,
-					title: f.stepTitle || `Step ${idx}`,
+					title: f.stepTitle || t('form.stepNumber', { number: idx }, 'Step {number}'),
 					fields: [f],
 				});
 			}

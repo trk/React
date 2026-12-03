@@ -120,6 +120,7 @@ export function AssetInspectorSheet({
 
 	const dialogRef = useRef<HTMLDialogElement | null>(null);
 	const backdropPressOutsideRef = useRef<boolean>(false);
+	const copiedTimerRef = useRef<number | null>(null);
 	const focusPadRef = useRef<HTMLDivElement | null>(null);
 	const focusBoundsRef = useRef<DOMRect | null>(null);
 
@@ -352,6 +353,24 @@ export function AssetInspectorSheet({
 	}, [closeActionsMenu, isActionsMenuOpen]);
 
 	useEffect(() => {
+		return () => {
+			if (copiedTimerRef.current !== null) {
+				window.clearTimeout(copiedTimerRef.current);
+				copiedTimerRef.current = null;
+			}
+		};
+	}, []);
+
+	const requestClose = useCallback(() => {
+		const dialog = dialogRef.current;
+		if (dialog?.open) {
+			dialog.close();
+		} else {
+			onOpenChange(false);
+		}
+	}, [onOpenChange]);
+
+	useEffect(() => {
 		const dialog = dialogRef.current;
 		if (!dialog) {
 			return;
@@ -389,11 +408,22 @@ export function AssetInspectorSheet({
 		])
 	);
 
-	const copyToClipboard = (text: string, notice: string) => {
-		if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-			void navigator.clipboard.writeText(text);
+	const copyToClipboard = async (text: string, notice: string) => {
+		if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(text);
 			setCopiedFeedback(notice);
-			window.setTimeout(() => setCopiedFeedback(''), 1800);
+			if (copiedTimerRef.current !== null) {
+				window.clearTimeout(copiedTimerRef.current);
+			}
+			copiedTimerRef.current = window.setTimeout(() => {
+				setCopiedFeedback('');
+				copiedTimerRef.current = null;
+			}, 1800);
+		} catch {
+			// Ignore clipboard permission denial
 		}
 	};
 
@@ -471,6 +501,7 @@ export function AssetInspectorSheet({
 			return;
 		}
 		setIsAnalyzingColors(true);
+		setStudioError('');
 		const res = await postMediaJsonAction(mediaEndpoint, {
 			action: 'inspect',
 			mediaToken,
@@ -482,6 +513,8 @@ export function AssetInspectorSheet({
 		setIsAnalyzingColors(false);
 		if (res.ok && res.item) {
 			onItemMutatedFromServer(res.item);
+		} else {
+			setStudioError(res.error || t('media.extractColorsFailed', 'Failed to extract colors.'));
 		}
 	};
 
@@ -513,7 +546,7 @@ export function AssetInspectorSheet({
 				onClose={() => onOpenChange(false)}
 				onPointerDown={(e) => {
 					const dialog = dialogRef.current;
-					if (!dialog || e.button !== 0) {
+					if (!dialog || e.button !== 0 || e.target !== dialog) {
 						backdropPressOutsideRef.current = false;
 						return;
 					}
@@ -538,7 +571,7 @@ export function AssetInspectorSheet({
 						e.clientY < rect.top ||
 						e.clientY > rect.bottom;
 					if (releasedOutside) {
-						onOpenChange(false);
+						requestClose();
 					}
 				}}
 			>
@@ -610,7 +643,7 @@ export function AssetInspectorSheet({
 								size="icon"
 								className="size-8"
 								aria-label={t('common.close', 'Close')}
-								onClick={() => onOpenChange(false)}
+								onClick={requestClose}
 							>
 								<DynamicIcon name="x" className="size-4" />
 							</Button>
@@ -656,7 +689,7 @@ export function AssetInspectorSheet({
 
 						<div className="flex shrink-0 items-center gap-1.5">
 							{copiedFeedback ? (
-								<Badge variant="secondary" className="text-[10px]">
+								<Badge variant="secondary" role="status" aria-live="polite" className="text-[10px]">
 									{copiedFeedback}
 								</Badge>
 							) : null}
@@ -755,7 +788,7 @@ export function AssetInspectorSheet({
 													onPointerMove={handleMenuItemPointerMove}
 													onClick={(e) => {
 														const fromPointer = e.detail !== 0;
-														copyToClipboard(
+														void copyToClipboard(
 															cleanCopyUrl,
 															t('media.copiedUrl', 'URL copied')
 														);
@@ -955,6 +988,12 @@ export function AssetInspectorSheet({
 												) : null}
 											</div>
 
+											{studioError ? (
+												<p role="alert" className="text-xs font-medium text-destructive">
+													{studioError}
+												</p>
+											) : null}
+
 											{paletteColors.length > 0 ? (
 												<div className="flex flex-wrap items-center gap-1.5">
 													{paletteColors.map((hex) => (
@@ -962,7 +1001,7 @@ export function AssetInspectorSheet({
 															key={hex}
 															type="button"
 															onClick={() =>
-																copyToClipboard(
+																void copyToClipboard(
 																	hex,
 																	t('media.copiedColor', { hex }, `Copied ${hex}`)
 																)
@@ -1231,7 +1270,7 @@ export function AssetInspectorSheet({
 								onClick={() => {
 									onToggleDelete(item.id);
 									if (!item.markedForDelete) {
-										onOpenChange(false);
+										requestClose();
 									}
 								}}
 							>
@@ -1246,7 +1285,7 @@ export function AssetInspectorSheet({
 							<div />
 						)}
 
-						<Button type="button" size="sm" onClick={() => onOpenChange(false)}>
+						<Button type="button" size="sm" onClick={requestClose}>
 							{t('common.done', 'Done')}
 						</Button>
 					</div>

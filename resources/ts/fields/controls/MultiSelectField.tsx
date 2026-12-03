@@ -47,6 +47,8 @@ export function MultiSelectField(props: ReactInputfieldProps): React.ReactElemen
 				disabled={props.disabled}
 				value={selectedValues}
 				onChange={() => {}}
+				tabIndex={-1}
+				aria-hidden="true"
 				className="sr-only"
 			>
 				{options.map((opt) => (
