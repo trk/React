@@ -2551,10 +2551,14 @@ class FormSchemaSerializer extends Wire
 
 		$fileNames = array_values(array_map(static fn(array $f): string => (string) $f['name'], $files));
 
+		$allowLibrarySetting = (bool) ($inputfield->getSetting('allowLibrary') ?? $inputfield->hasField?->get('allowLibrary') ?? false);
+		$allowLibrary = $allowLibrarySetting && React::instance($this)->mediaLibrary() !== null;
+
 		return array_merge($base, [
 			'type' => $isImage ? 'image' : 'file',
 			'isFile' => true,
 			'isImage' => $isImage,
+			'allowLibrary' => $allowLibrary,
 			'accept' => $accept,
 			'extensions' => $extensions,
 			'minFiles' => $minFiles,

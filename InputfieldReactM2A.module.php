@@ -289,6 +289,7 @@ class InputfieldReactM2A extends AbstractInputfieldReactRelation implements
 		if ($multiField !== null) {
 			$multiField->attr('name', 'multiple');
 			$multiField->label = $this->_('Allow Multiple References');
+			$multiField->set('uncheckedValue', 0);
 			$multiField->attr('checked', (bool) ($this->getSetting('multiple') ?? true) ? 'checked' : '');
 			$multiField->columnWidth = 34;
 			$inputfields->add($multiField);
@@ -299,6 +300,7 @@ class InputfieldReactM2A extends AbstractInputfieldReactRelation implements
 		if ($sortableField !== null) {
 			$sortableField->attr('name', 'sortable');
 			$sortableField->label = $this->_('Allow Reordering');
+			$sortableField->set('uncheckedValue', 0);
 			$sortableField->attr('checked', (bool) ($this->getSetting('sortable') ?? true) ? 'checked' : '');
 			$sortableField->columnWidth = 33;
 			$inputfields->add($sortableField);

@@ -250,6 +250,7 @@ class InputfieldReactM2M extends AbstractInputfieldReactRelation implements
 		if ($sortableField !== null) {
 			$sortableField->attr('name', 'sortable');
 			$sortableField->label = $this->_('Allow Drag / Reorder');
+			$sortableField->set('uncheckedValue', 0);
 			$sortableField->attr('checked', (bool) ($this->getSetting('sortable') ?? true) ? 'checked' : '');
 			$sortableField->columnWidth = 25;
 			$inputfields->add($sortableField);

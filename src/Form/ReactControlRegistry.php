@@ -375,6 +375,7 @@ final class ReactControlRegistry extends Wire
 		foreach ($this->react->resolveInertiaScriptAssets($extraScripts) as $scriptUrl) {
 			$config->scripts->add($scriptUrl);
 		}
+		$this->react->publishClassicIslandI18n();
 	}
 
 	/**
@@ -632,6 +633,7 @@ final class ReactControlRegistry extends Wire
 
 			$stored = $field->get($name);
 			if ($f instanceof InputfieldCheckbox) {
+				$f->set('uncheckedValue', 0);
 				$checkedVal = !empty($extra['default']) && $stored === null ? (bool) $extra['default'] : !empty($stored);
 				$f->attr('checked', $checkedVal ? 'checked' : '');
 				$f->attr('value', 1);

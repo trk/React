@@ -50,6 +50,8 @@ final class MediaGateway extends Wire
 	 */
 	private array $hostAdapters = [];
 
+	private ?MediaLibraryProviderInterface $libraryProvider = null;
+
 	private ?UploadedFileValidator $fileValidator = null;
 	private ?MediaItemSerializer $itemSerializer = null;
 	private ?MediaRollbackManager $rollbackManager = null;
@@ -103,6 +105,7 @@ final class MediaGateway extends Wire
 		'overwrite',
 		'noLang',
 		'readOnly',
+		'allowLibrary',
 	];
 
 	/**
@@ -128,6 +131,7 @@ final class MediaGateway extends Wire
 		'transform',
 		'inspect',
 		'clone',
+		'library_attach',
 	];
 
 	/**
@@ -326,6 +330,33 @@ final class MediaGateway extends Wire
 	public function getHostAdapter(string $kind): ?MediaHostAdapterInterface
 	{
 		return $this->hostAdapters[strtolower(trim($kind))] ?? null;
+	}
+
+	/**
+	 * Register or clear the optional domain-agnostic `MediaLibraryProviderInterface`.
+	 */
+	public function registerLibraryProvider(?MediaLibraryProviderInterface $provider): void
+	{
+		if ($provider instanceof Wire) {
+			$this->wire($provider);
+		}
+		$this->libraryProvider = $provider;
+	}
+
+	/**
+	 * Check whether a `MediaLibraryProviderInterface` is currently registered.
+	 */
+	public function hasLibraryProvider(): bool
+	{
+		return $this->libraryProvider !== null;
+	}
+
+	/**
+	 * Return the registered `MediaLibraryProviderInterface`, or `null` when none is registered.
+	 */
+	public function getLibraryProvider(): ?MediaLibraryProviderInterface
+	{
+		return $this->libraryProvider;
 	}
 
 	/**
@@ -648,6 +679,7 @@ final class MediaGateway extends Wire
 			'overwrite' => (bool) $inputfield->getSetting('overwrite'),
 			'noLang' => (bool) $inputfield->getSetting('noLang'),
 			'readOnly' => $effectiveReadOnly,
+			'allowLibrary' => (bool) ($inputfield->getSetting('allowLibrary') ?? $inputfield->hasField?->get('allowLibrary') ?? false),
 		];
 
 		// Case 1: Custom entity / virtual file host registered via `MediaHostAdapterInterface`
@@ -895,6 +927,9 @@ final class MediaGateway extends Wire
 				'transform' => $this->executeTransform($resolved, $envelope, $requestPayload, $pagefiles, $inputfield, $inputName, $noLang, $resolvedUser),
 				'inspect' => $this->executeInspect($requestPayload, $pagefiles, $inputfield, $inputName, $noLang),
 				'clone' => $this->executeClone($resolved, $envelope, $requestPayload, $pagefiles, $inputfield, $inputName, $noLang, $resolvedUser),
+				'library_browse' => $this->executeLibraryBrowse($envelope, $requestPayload, $resolvedUser),
+				'library_resolve' => $this->executeLibraryResolve($envelope, $requestPayload, $resolvedUser),
+				'library_attach' => $this->executeLibraryAttach($resolved, $envelope, $requestPayload, $pagefiles, $inputfield, $inputName, $noLang, $resolvedUser),
 				default => [
 					'ok' => false,
 					'status' => 400,
@@ -2531,6 +2566,268 @@ final class MediaGateway extends Wire
 		}
 
 		return '';
+	}
+
+	/**
+	 * Browse items from the registered `MediaLibraryProviderInterface` when `allowLibrary` is enabled on the field.
+	 *
+	 * @param array<string, mixed> $envelope
+	 * @param array<string, mixed> $requestPayload
+	 * @return array<string, mixed>
+	 */
+	private function executeLibraryBrowse(array $envelope, array $requestPayload, User $user): array
+	{
+		if (empty($envelope['allowLibrary'])) {
+			return [
+				'ok' => false,
+				'status' => 403,
+				'error' => $this->_('Library selection is not enabled for this field.'),
+			];
+		}
+
+		$provider = React::instance($this)->mediaLibrary();
+		if ($provider === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library provider is not available.'),
+			];
+		}
+
+		$isImage = !empty($envelope['isImage']);
+		$params = [
+			'q' => is_scalar($requestPayload['q'] ?? null) ? trim((string) $requestPayload['q']) : '',
+			'kind' => is_scalar($requestPayload['kind'] ?? null) && trim((string) $requestPayload['kind']) !== ''
+				? strtolower(trim((string) $requestPayload['kind']))
+				: ($isImage ? 'image' : ''),
+			'folder' => is_scalar($requestPayload['folder'] ?? null) ? trim((string) $requestPayload['folder']) : '',
+			'page' => max(1, (int) ($requestPayload['page'] ?? 1)),
+			'limit' => max(1, min(100, (int) ($requestPayload['limit'] ?? 24))),
+			'extensions' => is_array($envelope['extensions'] ?? null) ? $envelope['extensions'] : [],
+		];
+
+		$result = $provider->browse($params, $user);
+
+		return [
+			'ok' => true,
+			'items' => is_array($result['items'] ?? null) ? $result['items'] : [],
+			'folders' => is_array($result['folders'] ?? null) ? $result['folders'] : [],
+			'total' => (int) ($result['total'] ?? 0),
+			'hasMore' => !empty($result['hasMore']),
+			'supportsEmbeds' => $provider->supportsEmbeds(),
+		];
+	}
+
+	/**
+	 * Resolve a single library item descriptor when `allowLibrary` is enabled on the field.
+	 *
+	 * @param array<string, mixed> $envelope
+	 * @param array<string, mixed> $requestPayload
+	 * @return array<string, mixed>
+	 */
+	private function executeLibraryResolve(array $envelope, array $requestPayload, User $user): array
+	{
+		if (empty($envelope['allowLibrary'])) {
+			return [
+				'ok' => false,
+				'status' => 403,
+				'error' => $this->_('Library selection is not enabled for this field.'),
+			];
+		}
+
+		$provider = React::instance($this)->mediaLibrary();
+		if ($provider === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library provider is not available.'),
+			];
+		}
+
+		$id = is_scalar($requestPayload['id'] ?? null) ? trim((string) $requestPayload['id']) : '';
+		if ($id === '') {
+			return [
+				'ok' => false,
+				'status' => 400,
+				'error' => $this->_('Missing media library item identifier.'),
+			];
+		}
+
+		$item = $provider->resolve($id, $user);
+		if ($item === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library item not found.'),
+			];
+		}
+
+		return [
+			'ok' => true,
+			'item' => $item,
+		];
+	}
+
+	/**
+	 * Attach a resolved library item into the target `Pagefiles` field by validating and copying its file.
+	 *
+	 * @param array<string, mixed> $resolved
+	 * @param array<string, mixed> $envelope
+	 * @param array<string, mixed> $requestPayload
+	 * @return array<string, mixed>
+	 */
+	private function executeLibraryAttach(
+		array $resolved,
+		array $envelope,
+		array $requestPayload,
+		Pagefiles $pagefiles,
+		InputfieldFile $inputfield,
+		string $inputName,
+		bool $noLang,
+		User $user,
+	): array {
+		if (empty($envelope['allowLibrary'])) {
+			return [
+				'ok' => false,
+				'status' => 403,
+				'error' => $this->_('Library selection is not enabled for this field.'),
+			];
+		}
+
+		$provider = React::instance($this)->mediaLibrary();
+		if ($provider === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library provider is not available.'),
+			];
+		}
+
+		$id = is_scalar($requestPayload['id'] ?? null) ? trim((string) $requestPayload['id']) : '';
+		if ($id === '') {
+			return [
+				'ok' => false,
+				'status' => 400,
+				'error' => $this->_('Missing media library item identifier.'),
+			];
+		}
+
+		$item = $provider->resolve($id, $user);
+		if ($item === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library item not found.'),
+			];
+		}
+
+		$localPath = is_string($item['localPath'] ?? null) ? trim($item['localPath']) : '';
+		if ($localPath === '' || is_link($localPath) || !is_file($localPath)) {
+			return [
+				'ok' => false,
+				'status' => 422,
+				'error' => $this->_('Library item does not have a local file available for attachment.'),
+			];
+		}
+
+		$isImage = !empty($envelope['isImage']) || $pagefiles instanceof Pageimages;
+		$allowedExts = $this->resolveAllowedExtensions($inputfield, $envelope, $isImage);
+		$allowSvg = in_array('svg', $allowedExts, true);
+		$maxFiles = max(0, (int) ($envelope['maxFiles'] ?? $this->resolveInputfieldMaxFiles($inputfield)));
+		$overwrite = !empty($envelope['overwrite']);
+
+		$filename = basename(is_string($item['filename'] ?? null) && trim($item['filename']) !== '' ? $item['filename'] : $localPath);
+		$ext = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
+		if ($allowedExts !== [] && !in_array($ext, $allowedExts, true)) {
+			return [
+				'ok' => false,
+				'status' => 422,
+				'error' => $this->_('File upload failed validation.'),
+			];
+		}
+
+		if ($maxFiles > 1 && !$overwrite && $pagefiles->count() >= $maxFiles) {
+			return [
+				'ok' => false,
+				'status' => 422,
+				'error' => sprintf($this->_('Maximum file limit (%d) reached.'), $maxFiles),
+			];
+		}
+
+		$tempDir = $this->wire()->files->tempDir('rw-lib-attach-' . (int) $user->id . '-' . bin2hex(random_bytes(4)));
+		$tempPath = rtrim((string) $tempDir->get(), '/\\') . '/';
+		try {
+			$stagedPath = $tempPath . $filename;
+			$this->wire()->files->copy($localPath, $stagedPath);
+			if (!is_file($stagedPath) || is_link($stagedPath)) {
+				return [
+					'ok' => false,
+					'status' => 422,
+					'error' => $this->_('File upload failed validation.'),
+				];
+			}
+
+			$valErr = $this->fileValidator()->validate($stagedPath, $ext, $isImage, $allowSvg);
+			if ($valErr !== null) {
+				return [
+					'ok' => false,
+					'status' => 422,
+					'error' => $valErr,
+				];
+			}
+
+			if ($this->wire()->sanitizer->validateFile($stagedPath, ['pagefile' => null]) === false) {
+				return [
+					'ok' => false,
+					'status' => 422,
+					'error' => $this->_('File upload validation failed.'),
+				];
+			}
+
+			if ($maxFiles === 1 && $pagefiles->count() > 0) {
+				$pagefiles->removeAll();
+				$pagefiles->hookPageSave();
+			}
+
+			$pagefiles->add($stagedPath);
+			$added = $pagefiles->last();
+			if (!$added instanceof Pagefile) {
+				return [
+					'ok' => false,
+					'status' => 422,
+					'error' => $this->_('File upload failed validation.'),
+				];
+			}
+
+			if ($added instanceof Pageimage) {
+				$this->validateAndConstrainUploadedImage($added, $envelope, $inputfield);
+				$added->removeVariations();
+			}
+
+			$altText = is_string($item['alt'] ?? null) ? trim($item['alt']) : '';
+			if ($altText !== '') {
+				$added->description = $altText;
+			}
+
+			$this->persistPagefiles($resolved, $pagefiles, $maxFiles);
+
+			$sortIndex = max(0, $pagefiles->count() - 1);
+			$serialized = $this->serializeMediaItem($added, $inputfield, $inputName, $sortIndex, $noLang, false);
+
+			return [
+				'ok' => true,
+				'item' => $serialized,
+				'uploaded' => [$serialized],
+			];
+		} catch (\Throwable $e) {
+			return [
+				'ok' => false,
+				'status' => 422,
+				'error' => $e instanceof WireException ? $e->getMessage() : $this->_('File upload failed validation.'),
+			];
+		} finally {
+			$tempDir->remove();
+		}
 	}
 
 	/**

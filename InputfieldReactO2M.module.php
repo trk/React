@@ -106,6 +106,7 @@ class InputfieldReactO2M extends AbstractInputfieldReactRelation
 		if ($linkField !== null) {
 			$linkField->attr('name', 'allowLink');
 			$linkField->label = $this->_('Allow Linking Existing Records');
+			$linkField->set('uncheckedValue', 0);
 			$linkField->attr('checked', (bool) ($this->getSetting('allowLink') ?? true) ? 'checked' : '');
 			$linkField->columnWidth = 50;
 			$inputfields->add($linkField);
@@ -116,6 +117,7 @@ class InputfieldReactO2M extends AbstractInputfieldReactRelation
 		if ($unlinkField !== null) {
 			$unlinkField->attr('name', 'allowUnlink');
 			$unlinkField->label = $this->_('Allow Unlinking Records');
+			$unlinkField->set('uncheckedValue', 0);
 			$unlinkField->attr('checked', (bool) ($this->getSetting('allowUnlink') ?? true) ? 'checked' : '');
 			$unlinkField->columnWidth = 50;
 			$inputfields->add($unlinkField);

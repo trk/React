@@ -290,7 +290,11 @@ final class TiptapConfigFormBuilder
 			TiptapPresetCatalog::allDefinitions(),
 			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
 		);
-		$fSyncScript->attr('value', self::buildPresetSyncScript($presetsJson));
+		$rawNonce = $inputfield->wire()->config->get('cspNonce');
+		$nonceAttr = is_string($rawNonce) && trim($rawNonce) !== ''
+			? ' nonce="' . $inputfield->wire()->sanitizer->entities(trim($rawNonce)) . '"'
+			: '';
+		$fSyncScript->attr('value', self::buildPresetSyncScript($presetsJson, $nonceAttr));
 		$container->add($fSyncScript);
 	}
 
@@ -302,10 +306,10 @@ final class TiptapConfigFormBuilder
 		return is_string($value) ? $value : '';
 	}
 
-	private static function buildPresetSyncScript(string $presetsJson): string
+	private static function buildPresetSyncScript(string $presetsJson, string $nonceAttr = ''): string
 	{
 		return <<<HTML
-<script data-rw-tiptap-preset-sync="1">
+<script{$nonceAttr} data-rw-tiptap-preset-sync="1">
 (function () {
 	var presets = {$presetsJson};
 	document.addEventListener('change', function (evt) {

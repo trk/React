@@ -12,6 +12,7 @@ use Totoglu\React\Http\ReactGatewayRouter;
 use Totoglu\React\I18n\TranslationCatalogService;
 use Totoglu\React\Icon\IconManager;
 use Totoglu\React\Media\MediaGateway;
+use Totoglu\React\Media\MediaLibraryProviderInterface;
 use Totoglu\React\Media\PageLinkMediaHostAdapter;
 use Totoglu\React\Provider\ProviderRegistry;
 use Totoglu\React\Relation\RelationResourceRegistry;
@@ -27,8 +28,6 @@ use Totoglu\React\Tiptap\TiptapMediaLinkGateway;
 use Totoglu\React\Viewport\MarkupReactViewport;
 use Totoglu\React\Workspace\CommandSearchRegistry;
 use Totoglu\React\Workspace\EditPresenceStore;
-use Totoglu\React\Workspace\ShellLayout;
-use Totoglu\React\Workspace\ShellLayoutRegistry;
 use Totoglu\React\Workspace\WorkspaceCapabilityLoader;
 use Totoglu\React\Workspace\WorkspaceDefinition;
 use Totoglu\React\Workspace\WorkspaceLauncherProcess;
@@ -51,8 +50,8 @@ use Totoglu\React\Workspace\WorkspaceWidgetRegistry;
  * @method void registerProviders(ProviderRegistry $registry)
  * @method void registerRelationResources(RelationResourceRegistry $registry)
  * @method void registerMediaHosts(MediaGateway $mediaGateway)
+ * @method void registerMediaLibrary(MediaGateway $mediaGateway)
  * @method void registerLinkResolvers()
- * @method void registerShellLayouts(ShellLayoutRegistry $registry)
  * @method void registerCommandSearch(CommandSearchRegistry $registry)
  * @method void registerViewportModes()
  * @method array<string, mixed> translations()
@@ -90,7 +89,6 @@ class React extends WireData implements Module, ConfigurableModule
 
 	private ?WorkspaceRegistry $workspaceRegistry = null;
 	private ?WorkspaceWidgetRegistry $widgetRegistry = null;
-	private ?ShellLayoutRegistry $shellLayoutRegistry = null;
 	private ?CommandSearchRegistry $commandSearchRegistry = null;
 	private ?WorkspacePreferenceStore $preferenceStore = null;
 	private ?EditPresenceStore $presenceStore = null;
@@ -119,11 +117,11 @@ class React extends WireData implements Module, ConfigurableModule
 	private bool $hooksRegistered = false;
 	private bool $workspacesResolved = false;
 	private bool $widgetsResolved = false;
-	private bool $shellLayoutsResolved = false;
 	private bool $commandSearchResolved = false;
 	private bool $providersResolved = false;
 	private bool $relationsResolved = false;
 	private bool $mediaHostsResolved = false;
+	private bool $mediaLibraryResolved = false;
 	private bool $viewportModesResolved = false;
 	private bool $linkResolversResolved = false;
 
@@ -177,7 +175,6 @@ class React extends WireData implements Module, ConfigurableModule
 			'defaultTheme' => 'system',
 			'themePreset' => 'native',
 			'themeCustomTokens' => '',
-			'defaultShellLayout' => ShellLayout::Topbar->value,
 			'enableKeyboardShortcuts' => true,
 			'adminReturnLabel' => 'Panel',
 			'useReactMediaFields' => false,
@@ -547,6 +544,60 @@ class React extends WireData implements Module, ConfigurableModule
 	public function ___registerMediaHosts(MediaGateway $gateway): void
 	{
 		$gateway->registerHostAdapter(new PageLinkMediaHostAdapter());
+	}
+
+	/**
+	 * Determine whether `MediaGateway` has already run `registerMediaLibrary` discovery hooks on this instance.
+	 */
+	public function isMediaLibraryResolved(): bool
+	{
+		return $this->mediaLibraryResolved;
+	}
+
+	/**
+	 * Defer a module's `MediaLibraryProviderInterface` registration until `mediaLibrary()` is requested.
+	 *
+	 * @param callable(MediaGateway, self): void $registrar
+	 */
+	public static function deferMediaLibraryRegistration(Wire $module, callable $registrar): void
+	{
+		self::recordDeferredHook($module, (string) $module->addHookAfter(
+			'React::registerMediaLibrary',
+			static function (HookEvent $event) use ($registrar): void {
+				$react = $event->object;
+				$gateway = $event->arguments(0);
+				if ($react instanceof self && $gateway instanceof MediaGateway) {
+					$registrar($gateway, $react);
+				}
+			},
+		));
+
+		$existing = $module->wire()->fuel->get('react');
+		if ($existing instanceof self && $existing->isMediaLibraryResolved()) {
+			$registrar($existing->media(), $existing);
+		}
+	}
+
+	/**
+	 * Hookable lifecycle method for an optional asset library module to register its `MediaLibraryProviderInterface`.
+	 */
+	public function ___registerMediaLibrary(MediaGateway $gateway): void {}
+
+	/**
+	 * Resolve the optional registered `MediaLibraryProviderInterface`, pulling `'media'` capabilities lazily once.
+	 */
+	public function mediaLibrary(): ?MediaLibraryProviderInterface
+	{
+		$gateway = $this->media();
+		if (!$this->mediaLibraryResolved) {
+			$this->pullCapabilities('media');
+			if (!$this->isMediaLibraryResolved()) {
+				$this->mediaLibraryResolved = true;
+				$this->registerMediaLibrary($gateway);
+			}
+		}
+
+		return $gateway->getLibraryProvider();
 	}
 
 	/**
@@ -1286,70 +1337,6 @@ class React extends WireData implements Module, ConfigurableModule
 	public function ___registerWidgets(WorkspaceWidgetRegistry $registry): void {}
 
 	/**
-	 * Determine whether the `ShellLayoutRegistry` has already run `React::registerShellLayouts` hooks on this instance.
-	 */
-	public function isShellLayoutsResolved(): bool
-	{
-		return $this->shellLayoutsResolved;
-	}
-
-	/**
-	 * Defer a module's custom shell layout registration until `shellLayouts()` is requested.
-	 *
-	 * @param callable(ShellLayoutRegistry, self): void $registrar
-	 */
-	public static function deferShellLayoutRegistration(Wire $module, callable $registrar): void
-	{
-		self::recordDeferredHook($module, (string) $module->addHookAfter(
-			'React::registerShellLayouts',
-			static function (HookEvent $event) use ($registrar): void {
-				$react = $event->object;
-				$registry = $event->arguments(0);
-				if ($react instanceof self && $registry instanceof ShellLayoutRegistry) {
-					$registrar($registry, $react);
-				}
-			},
-		));
-
-		$existing = $module->wire()->fuel->get('react');
-		if ($existing instanceof self && $existing->isShellLayoutsResolved()) {
-			$registrar($existing->shellLayouts(), $existing);
-		}
-	}
-
-	/**
-	 * Hookable lifecycle method for modules to register custom workspace shell layouts.
-	 */
-	public function ___registerShellLayouts(ShellLayoutRegistry $registry): void {}
-
-	/**
-	 * Return the `ShellLayoutRegistry` singleton and trigger `React::registerShellLayouts` once.
-	 */
-	public function shellLayouts(): ShellLayoutRegistry
-	{
-		if ($this->shellLayoutRegistry === null) {
-			$registry = new ShellLayoutRegistry();
-			$this->wire($registry);
-			$this->shellLayoutRegistry = $registry;
-		} else {
-			$registry = $this->shellLayoutRegistry;
-		}
-
-		if (!$this->shellLayoutsResolved) {
-			$hubActive = $this->isWorkspaceHubInstalled() || ($this->wire()->process instanceof WorkspaceLauncherProcess);
-			if ($hubActive) {
-				$this->pullCapabilities('workspace');
-			}
-			if (!$this->isShellLayoutsResolved()) {
-				$this->shellLayoutsResolved = true;
-				$this->registerShellLayouts($registry);
-			}
-		}
-
-		return $registry;
-	}
-
-	/**
 	 * Determine whether the `CommandSearchRegistry` has already run `React::registerCommandSearch` hooks on this instance.
 	 */
 	public function isCommandSearchResolved(): bool
@@ -1411,56 +1398,7 @@ class React extends WireData implements Module, ConfigurableModule
 	}
 
 	/**
-	 * Resolve the site-wide default shell layout ID configured on the `React` module.
-	 */
-	public function siteDefaultShellLayout(): string
-	{
-		$raw = $this->get('defaultShellLayout');
-		$candidate = is_string($raw) ? strtolower(trim($raw)) : '';
-		$registry = $this->shellLayouts();
-		if ($candidate !== '' && $registry->has($candidate)) {
-			return $candidate;
-		}
-
-		return $registry->defaultId();
-	}
-
-	/**
-	 * Resolve the user's personal shell layout override from `{user-id}.json`
-	 * (empty string when inheriting the site-wide default).
-	 */
-	public function userShellLayoutOverride(?User $user = null): string
-	{
-		$resolvedUser = $user ?? $this->wire()->user;
-		if (!AccessGuard::isAuthenticatedOrSuperuser($resolvedUser)) {
-			return '';
-		}
-
-		$prefs = $this->workspacePreferences()->load($resolvedUser);
-		$rawLayout = strtolower(trim((string) ($prefs['shellLayout'] ?? '')));
-		if ($rawLayout === '' || $rawLayout === 'default') {
-			return '';
-		}
-
-		return $this->shellLayouts()->has($rawLayout) ? $rawLayout : '';
-	}
-
-	/**
-	 * Resolve the effective shell layout ID for `$user`, preferring their personal override
-	 * and falling back to `siteDefaultShellLayout()`.
-	 */
-	public function resolveEffectiveShellLayout(?User $user = null): string
-	{
-		$override = $this->userShellLayoutOverride($user);
-		if ($override !== '') {
-			return $override;
-		}
-
-		return $this->siteDefaultShellLayout();
-	}
-
-	/**
-	 * Resolve whether `$user` prefers the sidebar shell layout collapsed into icon-rail mode.
+	 * Resolve whether `$user` prefers the sidebar collapsed into icon-rail mode.
 	 */
 	public function resolveSidebarCollapsed(?User $user = null): bool
 	{
@@ -1504,11 +1442,7 @@ class React extends WireData implements Module, ConfigurableModule
 	 *     userThemePreset?: string,
 	 *     siteDefaultThemePreset?: string,
 	 *     themeCss?: string,
-	 *     shellLayout?: string,
-	 *     userShellLayout?: string,
-	 *     siteDefaultShellLayout?: string,
 	 *     sidebarCollapsed?: bool,
-	 *     availableShellLayouts?: list<array<string, mixed>>,
 	 *     preset?: array<string, mixed>
 	 * }
 	 */
@@ -1972,6 +1906,7 @@ class React extends WireData implements Module, ConfigurableModule
 		foreach ($this->resolveInertiaScriptAssets($extraScripts) as $scriptUrl) {
 			$config->scripts->add($scriptUrl);
 		}
+		$this->publishClassicIslandI18n();
 
 		return IslandMarkup::render($component, $props);
 	}
@@ -1998,6 +1933,17 @@ class React extends WireData implements Module, ConfigurableModule
 			} catch (\Throwable $e) {
 				$this->wire()->log->error("React upgrade could not install companion {$companion}: " . $e->getMessage());
 			}
+		}
+
+		// Prune removed defaultShellLayout config key from pre-Sidebar-only installations
+		try {
+			$config = $modules->getConfig($this);
+			if (is_array($config) && array_key_exists('defaultShellLayout', $config)) {
+				unset($config['defaultShellLayout']);
+				$modules->saveConfig($this, $config);
+			}
+		} catch (\Throwable) {
+			// Ignore config pruning errors on isolated/stub module loaders
 		}
 	}
 
@@ -2086,6 +2032,7 @@ class React extends WireData implements Module, ConfigurableModule
 		$this->mediaGateway = null;
 		$this->tiptapGateway = null;
 		$this->mediaHostsResolved = false;
+		$this->mediaLibraryResolved = false;
 		$this->formSerializer = null;
 		$this->controlRegistry = null;
 		$this->iconManager = null;
@@ -2104,8 +2051,6 @@ class React extends WireData implements Module, ConfigurableModule
 		$this->providersResolved = false;
 		$this->relationRegistry = null;
 		$this->relationsResolved = false;
-		$this->shellLayoutRegistry = null;
-		$this->shellLayoutsResolved = false;
 		$this->commandSearchRegistry = null;
 		$this->commandSearchResolved = false;
 		$this->viewportModesResolved = false;
@@ -2220,20 +2165,12 @@ class React extends WireData implements Module, ConfigurableModule
 			$resolvedActiveWorkspace = $activeWorkspace->toArray($resolvedActiveUrl);
 		}
 
-		$userShellLayout = $this->userShellLayoutOverride($user);
-		$siteDefaultShellLayout = $this->siteDefaultShellLayout();
-		$effectiveShellLayout = $userShellLayout !== '' ? $userShellLayout : $siteDefaultShellLayout;
-
 		return [
 			'appName' => (string) ($config->httpHost ?: 'ProcessWire'),
 			'adminUrl' => $adminUrl,
 			'adminReturnLabel' => $this->resolveAdminReturnLabel($user),
 			'shellMode' => $shellMode,
-			'shellLayout' => $effectiveShellLayout,
-			'userShellLayout' => $userShellLayout,
-			'siteDefaultShellLayout' => $siteDefaultShellLayout,
 			'sidebarCollapsed' => $this->resolveSidebarCollapsed($user),
-			'availableShellLayouts' => $this->shellLayouts()->toArray(),
 			'launcherComponent' => $hubActive ? 'ReactWorkspace/WorkspaceLauncher' : '',
 			'launcherUrl' => $launcherUrl,
 			'launcherScripts' => $launcherScripts,
@@ -2410,6 +2347,35 @@ class React extends WireData implements Module, ConfigurableModule
 	}
 
 	/**
+	 * Publish core React i18n translations and ensure the XSRF cookie for classic admin islands
+	 * (`rwControl`-bridged fields and standalone `renderIsland()` calls) that do not extend
+	 * `InputfieldInertia` or `MarkupInertia`.
+	 */
+	public function publishClassicIslandI18n(?object $host = null): void
+	{
+		$inertia = $this->inertia();
+		$inertia->ensureXsrfCookie();
+
+		$shared = Inertia::withoutEntityEncoding(fn(): array => $this->buildInertiaI18nSharedProps($host));
+		if ($shared === []) {
+			return;
+		}
+
+		$resolvedShared = Inertia::withoutEntityEncoding(
+			fn(): mixed => $inertia->resolver->resolveValue($shared)
+		);
+		$config = $this->wire()->config;
+		$existingShared = $config->js('InertiaShared');
+		$mergedShared = is_array($existingShared) && is_array($resolvedShared)
+			? array_replace($existingShared, $resolvedShared)
+			: $resolvedShared;
+		if (is_array($mergedShared)) {
+			unset($mergedShared['__proto__'], $mergedShared['constructor'], $mergedShared['prototype']);
+		}
+		$config->js('InertiaShared', $mergedShared);
+	}
+
+	/**
 	 * Build the Root View data array consumed by `site/modules/React/views/admin.php`.
 	 *
 	 * @param list<string> $extraScripts
@@ -2429,7 +2395,6 @@ class React extends WireData implements Module, ConfigurableModule
 			'locale' => $locale,
 			'title' => $title,
 			'themeMode' => $themeMode,
-			'shellLayout' => $this->resolveEffectiveShellLayout($user),
 			'sidebarCollapsed' => $this->resolveSidebarCollapsed($user),
 			'useInputFocus' => $this->theme()->resolveAdminUseInputFocus(),
 			'colorSchemeCss' => $this->theme()->resolveAdminColorSchemeCss(),
@@ -2498,26 +2463,12 @@ class React extends WireData implements Module, ConfigurableModule
 		}
 		$inputfields->add($customTokens);
 
-		/** @var InputfieldSelect $defaultShellLayout */
-		$defaultShellLayout = $modules->get('InputfieldSelect');
-		$defaultShellLayout->attr('name', 'defaultShellLayout');
-		$defaultShellLayout->label = $this->_('Default Shell Layout');
-		$defaultShellLayout->description = $this->_('Default workspace navigation shell layout applied across React workspaces when a user has not selected a personal layout override in their account menu.');
-		$defaultShellLayout->required = true;
-		foreach ($this->shellLayouts()->all() as $layoutMeta) {
-			$defaultShellLayout->addOption($layoutMeta['id'], $layoutMeta['label']);
-		}
-		$defaultShellLayout->val($this->siteDefaultShellLayout());
-		$defaultShellLayout->columnWidth = 50;
-		$inputfields->add($defaultShellLayout);
-
 		/** @var InputfieldCheckbox $shortcuts */
 		$shortcuts = $modules->get('InputfieldCheckbox');
 		$shortcuts->attr('name', 'enableKeyboardShortcuts');
 		$shortcuts->label = $this->_('Enable Keyboard Shortcuts');
 		$shortcuts->description = $this->_('Enable Cmd/Ctrl+K command palette, shortcut help dialog (?), form save shortcuts, viewport shortcuts, and keyboard navigation inside React workspaces.');
 		$shortcuts->attr('checked', (bool) $this->get('enableKeyboardShortcuts') ? 'checked' : '');
-		$shortcuts->columnWidth = 50;
 		$inputfields->add($shortcuts);
 
 		/** @var InputfieldText $returnLabel */

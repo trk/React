@@ -337,6 +337,7 @@ class InputfieldReactIcon extends InputfieldReact
 			if ($cb) {
 				$cb->attr('name', $toggleName);
 				$cb->label = $toggleLabel;
+				$cb->set('uncheckedValue', 0);
 				$checked = $this->getSetting($toggleName) !== null ? (bool) $this->getSetting($toggleName) : true;
 				$cb->attr('checked', $checked ? 'checked' : '');
 				$cb->showIf = 'allowCustomization=1';

@@ -822,6 +822,7 @@ class InputfieldReactKeyValue extends InputfieldReact implements InputfieldHasAr
 			$allowEmptyField->attr('name', 'allowEmptyValues');
 			$allowEmptyField->label = $this->_('Allow Empty Values');
 			$allowEmptyField->description = $this->_('Keep keys whose value is left blank instead of omitting them.');
+			$allowEmptyField->set('uncheckedValue', 0);
 			$allowEmptyField->attr('checked', (bool) ($this->getSetting('allowEmptyValues') ?? true) ? 'checked' : '');
 			$inputfields->add($allowEmptyField);
 		}

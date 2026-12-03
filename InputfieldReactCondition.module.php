@@ -459,6 +459,7 @@ class InputfieldReactCondition extends InputfieldReact implements InputfieldHasA
 			if ($cb) {
 				$cb->attr('name', $cbName);
 				$cb->label = $cbLabel;
+				$cb->set('uncheckedValue', 0);
 				$checked = $this->getSetting($cbName) !== null ? (bool) $this->getSetting($cbName) : true;
 				$cb->attr('checked', $checked ? 'checked' : '');
 				$cb->columnWidth = 33;

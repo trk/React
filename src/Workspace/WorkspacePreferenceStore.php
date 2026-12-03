@@ -13,7 +13,7 @@ use Totoglu\React\Theme\ThemePreset;
  * File-backed per-user Workspace & Dashboard preference store (`site/assets/cache/React/workspaces/{user-id}.json`).
  *
  * Persists user-specific workspace favorites, widget ordering, hidden widgets, widget column sizes,
- * theme mode (`light`/`dark`/`system`), theme color preset override, shell layout override,
+ * theme mode (`light`/`dark`/`system`), theme color preset override,
  * and sidebar collapse state, and self-heals when modules or widgets are uninstalled or permissions change.
  */
 final class WorkspacePreferenceStore extends Wire
@@ -21,7 +21,6 @@ final class WorkspacePreferenceStore extends Wire
 	private const CACHE_FOLDER = 'React/workspaces';
 	private const int MAX_ID_LENGTH = 128;
 	private const int MAX_PREF_ITEMS = 500;
-	private const string SHELL_LAYOUT_PATTERN = '/^[a-z0-9_-]{1,40}$/';
 
 	/**
 	 * Per-request preference cache keyed by user ID (invalidated on write/reset/purgeAll).
@@ -34,7 +33,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *     widgetSizes: array<string, string>,
 	 *     themeMode: string,
 	 *     themePreset: string,
-	 *     shellLayout: string,
 	 *     sidebarCollapsed: bool,
 	 *     updatedAt: string
 	 * }>
@@ -52,7 +50,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *     widgetSizes: array<string, string>,
 	 *     themeMode: string,
 	 *     themePreset: string,
-	 *     shellLayout: string,
 	 *     sidebarCollapsed: bool,
 	 *     updatedAt: string
 	 * }
@@ -65,7 +62,6 @@ final class WorkspacePreferenceStore extends Wire
 		'widgetSizes' => [],
 		'themeMode' => '',
 		'themePreset' => '',
-		'shellLayout' => '',
 		'sidebarCollapsed' => false,
 		'updatedAt' => '',
 	];
@@ -104,7 +100,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *     widgetSizes: array<string, string>,
 	 *     themeMode: string,
 	 *     themePreset: string,
-	 *     shellLayout: string,
 	 *     sidebarCollapsed: bool,
 	 *     updatedAt: string
 	 * }
@@ -162,7 +157,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *     widgetSizes: array<string, string>,
 	 *     themeMode: string,
 	 *     themePreset: string,
-	 *     shellLayout: string,
 	 *     sidebarCollapsed: bool,
 	 *     updatedAt: string
 	 * }
@@ -254,7 +248,6 @@ final class WorkspacePreferenceStore extends Wire
 				'widgetSizes' => $prefs['widgetSizes'],
 				'themeMode' => $prefs['themeMode'],
 				'themePreset' => $prefs['themePreset'],
-				'shellLayout' => $prefs['shellLayout'],
 				'sidebarCollapsed' => $prefs['sidebarCollapsed'],
 				'updatedAt' => $prefs['updatedAt'],
 			];
@@ -291,7 +284,6 @@ final class WorkspacePreferenceStore extends Wire
 			'widgetSizes' => $widgetSizes,
 			'themeMode' => $prefs['themeMode'],
 			'themePreset' => $prefs['themePreset'],
-			'shellLayout' => $prefs['shellLayout'],
 			'sidebarCollapsed' => $prefs['sidebarCollapsed'],
 			'updatedAt' => $prefs['updatedAt'],
 		];
@@ -413,20 +405,6 @@ final class WorkspacePreferenceStore extends Wire
 	}
 
 	/**
-	 * Save the per-user shell layout override (or `''` to revert to site default) in `{user-id}.json`.
-	 *
-	 * @return array<string, mixed>
-	 */
-	public function setShellLayout(string $layout, ?User $user = null): array
-	{
-		$normalizedLayout = $this->normalizeShellLayoutValue($layout);
-
-		return $this->mutate($user, static fn(array $prefs): array => array_merge($prefs, [
-			'shellLayout' => $normalizedLayout,
-		]));
-	}
-
-	/**
 	 * Save the per-user sidebar collapsed state in `{user-id}.json`.
 	 *
 	 * @return array<string, mixed>
@@ -439,7 +417,7 @@ final class WorkspacePreferenceStore extends Wire
 	}
 
 	/**
-	 * Bulk-update multiple preference keys at once (`favorites`, `widgetOrder`, `hiddenWidgets`, `widgetSizes`, `themeMode`, `themePreset`, `shellLayout`, `sidebarCollapsed`).
+	 * Bulk-update multiple preference keys at once (`favorites`, `widgetOrder`, `hiddenWidgets`, `widgetSizes`, `themeMode`, `themePreset`, `sidebarCollapsed`).
 	 *
 	 * @param array<string, mixed> $updates
 	 * @return array<string, mixed>
@@ -464,9 +442,6 @@ final class WorkspacePreferenceStore extends Wire
 			}
 			if (array_key_exists('themePreset', $updates)) {
 				$prefs['themePreset'] = $this->normalizeThemePresetValue($updates['themePreset']);
-			}
-			if (array_key_exists('shellLayout', $updates)) {
-				$prefs['shellLayout'] = $this->normalizeShellLayoutValue($updates['shellLayout']);
 			}
 			if (array_key_exists('sidebarCollapsed', $updates)) {
 				$prefs['sidebarCollapsed'] = $this->normalizeSidebarCollapsedValue($updates['sidebarCollapsed']);
@@ -493,7 +468,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *         widgetSizes: array<string, string>,
 	 *         themeMode: string,
 	 *         themePreset: string,
-	 *         shellLayout: string,
 	 *         sidebarCollapsed: bool
 	 *     }
 	 * }
@@ -512,7 +486,6 @@ final class WorkspacePreferenceStore extends Wire
 				'widgetSizes' => $reconciled['widgetSizes'],
 				'themeMode' => $reconciled['themeMode'],
 				'themePreset' => $reconciled['themePreset'],
-				'shellLayout' => $reconciled['shellLayout'],
 				'sidebarCollapsed' => $reconciled['sidebarCollapsed'],
 			],
 		];
@@ -544,7 +517,6 @@ final class WorkspacePreferenceStore extends Wire
 			&& (
 				(array_key_exists('themeMode', $layout) && (is_string($layout['themeMode']) || is_int($layout['themeMode'])))
 				|| (array_key_exists('themePreset', $layout) && is_string($layout['themePreset']))
-				|| (array_key_exists('shellLayout', $layout) && is_string($layout['shellLayout']))
 				|| (array_key_exists('sidebarCollapsed', $layout) && is_bool($layout['sidebarCollapsed']))
 			)
 		) {
@@ -566,9 +538,6 @@ final class WorkspacePreferenceStore extends Wire
 		}
 		if (array_key_exists('themePreset', $layout)) {
 			$updates['themePreset'] = $this->normalizeThemePresetValue($layout['themePreset']);
-		}
-		if (array_key_exists('shellLayout', $layout)) {
-			$updates['shellLayout'] = $this->normalizeShellLayoutValue($layout['shellLayout']);
 		}
 		if (array_key_exists('sidebarCollapsed', $layout)) {
 			$updates['sidebarCollapsed'] = $this->normalizeSidebarCollapsedValue($layout['sidebarCollapsed']);
@@ -674,7 +643,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *     widgetSizes: array<string, string>,
 	 *     themeMode: string,
 	 *     themePreset: string,
-	 *     shellLayout: string,
 	 *     sidebarCollapsed: bool,
 	 *     updatedAt: string
 	 * }): ?array<string, mixed> $mutator
@@ -686,7 +654,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *     widgetSizes: array<string, string>,
 	 *     themeMode: string,
 	 *     themePreset: string,
-	 *     shellLayout: string,
 	 *     sidebarCollapsed: bool,
 	 *     updatedAt: string
 	 * }
@@ -785,7 +752,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *     widgetSizes: array<string, string>,
 	 *     themeMode: string,
 	 *     themePreset: string,
-	 *     shellLayout: string,
 	 *     sidebarCollapsed: bool,
 	 *     updatedAt: string
 	 * }
@@ -817,7 +783,6 @@ final class WorkspacePreferenceStore extends Wire
 	 *     widgetSizes: array<string, string>,
 	 *     themeMode: string,
 	 *     themePreset: string,
-	 *     shellLayout: string,
 	 *     sidebarCollapsed: bool,
 	 *     updatedAt: string
 	 * }
@@ -832,7 +797,6 @@ final class WorkspacePreferenceStore extends Wire
 			'widgetSizes' => $this->normalizeSizeMap($data['widgetSizes'] ?? []),
 			'themeMode' => $this->normalizeThemeModeValue($data['themeMode'] ?? ''),
 			'themePreset' => $this->normalizeThemePresetValue($data['themePreset'] ?? ''),
-			'shellLayout' => $this->normalizeShellLayoutValue($data['shellLayout'] ?? ''),
 			'sidebarCollapsed' => $this->normalizeSidebarCollapsedValue($data['sidebarCollapsed'] ?? false),
 			'updatedAt' => $touchUpdatedAt ? gmdate('c') : (is_string($data['updatedAt'] ?? null) ? $data['updatedAt'] : ''),
 		];
@@ -961,19 +925,6 @@ final class WorkspacePreferenceStore extends Wire
 		$preset = ThemePreset::tryFrom($norm);
 
 		return $preset !== null ? $preset->value : '';
-	}
-
-	private function normalizeShellLayoutValue(mixed $raw): string
-	{
-		if (!is_string($raw)) {
-			return '';
-		}
-		$norm = strtolower(trim($raw));
-		if ($norm === '' || $norm === 'default') {
-			return '';
-		}
-
-		return preg_match(self::SHELL_LAYOUT_PATTERN, $norm) === 1 ? $norm : '';
 	}
 
 	private function normalizeSidebarCollapsedValue(mixed $raw): bool

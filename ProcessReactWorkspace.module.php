@@ -15,7 +15,7 @@ use Totoglu\React\Workspace\WorkspaceLauncherProcess;
  * Shipped inside `site/modules/React/` as an opt-in `Process` module (not auto-installed by `React`).
  * Downstream `ProcessReact` modules require only `'React'` and operate standalone at their own
  * `Setup > <Module>` admin URLs when `ProcessReactWorkspace` is uninstalled, or join the unified
- * workspace hub and top-bar switcher automatically when `ProcessReactWorkspace` is installed.
+ * workspace hub and sidebar switcher automatically when `ProcessReactWorkspace` is installed.
  */
 class ProcessReactWorkspace extends WorkspaceLauncherProcess implements Module
 {

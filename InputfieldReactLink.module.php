@@ -1543,6 +1543,7 @@ class InputfieldReactLink extends InputfieldReact
 			if ($flagField) {
 				$flagField->attr('name', $flagName);
 				$flagField->label = $flagLabel;
+				$flagField->set('uncheckedValue', 0);
 				$flagField->attr('checked', (bool) ($this->getSetting($flagName) ?? true) ? 'checked' : '');
 				$flagField->columnWidth = $flagWidth;
 				$inputfields->add($flagField);

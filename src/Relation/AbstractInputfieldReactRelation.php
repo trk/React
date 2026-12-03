@@ -591,6 +591,7 @@ abstract class AbstractInputfieldReactRelation extends InputfieldReact
 		if ($creatableField !== null) {
 			$creatableField->attr('name', 'creatable');
 			$creatableField->label = $this->_('Allow Inline Quick Create');
+			$creatableField->set('uncheckedValue', 0);
 			$creatableField->attr('checked', (bool) $this->getSetting('creatable') ? 'checked' : '');
 			$creatableField->columnWidth = 34;
 			$inputfields->add($creatableField);
@@ -611,6 +612,7 @@ abstract class AbstractInputfieldReactRelation extends InputfieldReact
 		if ($editableLinkField !== null) {
 			$editableLinkField->attr('name', 'editableLink');
 			$editableLinkField->label = $this->_('Show Quick Edit Link');
+			$editableLinkField->set('uncheckedValue', 0);
 			$editableLinkField->attr('checked', (bool) ($this->getSetting('editableLink') ?? true) ? 'checked' : '');
 			$editableLinkField->columnWidth = 33;
 			$inputfields->add($editableLinkField);

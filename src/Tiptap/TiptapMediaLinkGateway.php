@@ -58,6 +58,7 @@ final class TiptapMediaLinkGateway extends Wire
 	public const array MUTATING_ACTIONS = [
 		'resize',
 		'upload',
+		'library_upload',
 	];
 
 	/**
@@ -434,6 +435,9 @@ final class TiptapMediaLinkGateway extends Wire
 				'inspectimage', 'inspect_image', 'inspect' => $this->executeInspectImage($envelope, $requestPayload, $resolvedUser),
 				'resize' => $this->executeResize($envelope, $requestPayload, $resolvedUser),
 				'upload' => $this->executeUpload($envelope, $requestPayload, $resolvedUser, $uploadedFiles),
+				'library_browse' => $this->executeLibraryBrowse($requestPayload, $resolvedUser),
+				'library_resolve' => $this->executeLibraryResolve($requestPayload, $resolvedUser),
+				'library_upload' => $this->executeLibraryUpload($requestPayload, $resolvedUser, $uploadedFiles),
 				default => [
 					'ok' => false,
 					'status' => 400,
@@ -566,6 +570,8 @@ final class TiptapMediaLinkGateway extends Wire
 			], (int) $user->id);
 		}
 
+		$libraryProvider = React::instance($this)->mediaLibrary();
+
 		return [
 			'endpoint' => $endpoint,
 			'tiptapToken' => $tiptapToken,
@@ -575,6 +581,8 @@ final class TiptapMediaLinkGateway extends Wire
 			'pagePath' => $pagePath,
 			'uploadFieldName' => $uploadFieldName,
 			'canUploadImages' => $canUploadImages,
+			'hasLibraryProvider' => $libraryProvider !== null,
+			'librarySupportsEmbeds' => $libraryProvider !== null && $libraryProvider->supportsEmbeds(),
 			'linkConfig' => $this->getLinkConfig(),
 			'imageConfig' => $this->getImageConfig(),
 		];
@@ -2092,6 +2100,253 @@ final class TiptapMediaLinkGateway extends Wire
 		string $fieldName = '',
 	): void {
 		TiptapAssetCatalog::rollbackAddedImages($collection, $addedImages, $backedUpExisting, $page, $fieldName);
+	}
+
+	/**
+	 * Browse items from the optional registered `MediaLibraryProviderInterface`.
+	 *
+	 * @param array<string, mixed> $payload
+	 * @return array<string, mixed>
+	 */
+	private function executeLibraryBrowse(array $payload, User $user): array
+	{
+		$provider = React::instance($this)->mediaLibrary();
+		if ($provider === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library provider is not available.'),
+			];
+		}
+
+		$params = [
+			'q' => is_scalar($payload['q'] ?? null) ? trim((string) $payload['q']) : '',
+			'kind' => is_scalar($payload['kind'] ?? null) ? strtolower(trim((string) $payload['kind'])) : '',
+			'folder' => is_scalar($payload['folder'] ?? null) ? trim((string) $payload['folder']) : '',
+			'page' => max(1, self::numericInt($payload['page'] ?? null, 1)),
+			'limit' => max(1, min(100, self::numericInt($payload['limit'] ?? null, 24))),
+		];
+
+		$result = $provider->browse($params, $user);
+
+		return [
+			'ok' => true,
+			'items' => is_array($result['items'] ?? null) ? $result['items'] : [],
+			'folders' => is_array($result['folders'] ?? null) ? $result['folders'] : [],
+			'total' => (int) ($result['total'] ?? 0),
+			'hasMore' => !empty($result['hasMore']),
+			'supportsEmbeds' => $provider->supportsEmbeds(),
+		];
+	}
+
+	/**
+	 * Resolve a single item from the optional registered `MediaLibraryProviderInterface`.
+	 *
+	 * @param array<string, mixed> $payload
+	 * @return array<string, mixed>
+	 */
+	private function executeLibraryResolve(array $payload, User $user): array
+	{
+		$provider = React::instance($this)->mediaLibrary();
+		if ($provider === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library provider is not available.'),
+			];
+		}
+
+		$id = is_scalar($payload['id'] ?? null) ? trim((string) $payload['id']) : '';
+		if ($id === '') {
+			return [
+				'ok' => false,
+				'status' => 400,
+				'error' => $this->_('Missing media library item identifier.'),
+			];
+		}
+
+		$item = $provider->resolve($id, $user);
+		if ($item === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library item not found.'),
+			];
+		}
+
+		return [
+			'ok' => true,
+			'item' => $item,
+		];
+	}
+
+	/**
+	 * Upload a validated image directly into the registered `MediaLibraryProviderInterface`.
+	 *
+	 * @param array<string, mixed> $payload
+	 * @param array<string, mixed>|null $uploadedFiles
+	 * @return array<string, mixed>
+	 */
+	private function executeLibraryUpload(array $payload, User $user, ?array $uploadedFiles = null): array
+	{
+		$provider = React::instance($this)->mediaLibrary();
+		if ($provider === null) {
+			return [
+				'ok' => false,
+				'status' => 404,
+				'error' => $this->_('Media library provider is not available.'),
+			];
+		}
+
+		$filesBag = $uploadedFiles ?? $_FILES;
+		$uploadKey = '';
+		$uploadEntry = null;
+		foreach (['files', 'file', 'image'] as $cand) {
+			if (isset($filesBag[$cand]) && is_array($filesBag[$cand])) {
+				$uploadKey = $cand;
+				$uploadEntry = $filesBag[$cand];
+				break;
+			}
+		}
+		if ($uploadKey === '' || $uploadEntry === null) {
+			return [
+				'ok' => false,
+				'status' => 400,
+				'error' => $this->_('No uploaded files received.'),
+			];
+		}
+
+		$tempDir = $this->wire()->files->tempDir('rw-tiptap-lib-ul-' . (int) $user->id . '-' . bin2hex(random_bytes(4)));
+		$tempPath = (string) $tempDir->get();
+		$sanitizer = $this->wire()->sanitizer;
+		$savedGlobalFiles = $_FILES;
+		$_FILES = [$uploadKey => $uploadEntry];
+
+		try {
+			$uploadedNames = [];
+			$uploadErrors = [];
+			if ($uploadedFiles !== null && PHP_SAPI === 'cli') {
+				$cliEntries = self::normalizeCliFileEntries($uploadEntry);
+				foreach ($cliEntries as $idx => $entry) {
+					$srcTmp = (string) ($entry['tmp_name'] ?? '');
+					if ($srcTmp === '' || !is_file($srcTmp)) {
+						continue;
+					}
+					$stagedCopy = rtrim($tempPath, '/') . '/_cli_lib_' . $idx . '_' . basename((string) ($entry['name'] ?? 'file'));
+					$this->wire()->files->copy($srcTmp, $stagedCopy);
+					$slotKey = '_rw_tiptap_lib_cli_' . $idx;
+					$_FILES[$slotKey] = array_merge($entry, [
+						'tmp_name' => $stagedCopy,
+						'ajax' => true,
+					]);
+					$ul = new WireUpload($slotKey);
+					$this->wire($ul);
+					$ul->setValidExtensions(self::UPLOAD_IMAGE_EXTENSIONS);
+					$ul->setDestinationPath($tempPath);
+					$ul->setOverwrite(false);
+					$ul->setLowercase(true);
+					foreach ($ul->execute() as $savedName) {
+						$uploadedNames[] = $savedName;
+					}
+					foreach ($ul->getErrors() as $err) {
+						$uploadErrors[] = (string) $err;
+					}
+					unset($_FILES[$slotKey]);
+					if (is_file($stagedCopy)) {
+						$this->wire()->files->unlink($stagedCopy);
+					}
+				}
+			} else {
+				$uploader = new WireUpload($uploadKey);
+				$this->wire($uploader);
+				$uploader->setValidExtensions(self::UPLOAD_IMAGE_EXTENSIONS);
+				$uploader->setDestinationPath($tempPath);
+				$uploader->setOverwrite(false);
+				$uploader->setLowercase(true);
+				$uploadedNames = $uploader->execute();
+				$uploadErrors = $uploader->getErrors();
+			}
+
+			if (!is_array($uploadedNames) || $uploadedNames === []) {
+				$errMsg = is_array($uploadErrors) && $uploadErrors !== []
+					? implode(' ', array_map('strval', $uploadErrors))
+					: $this->_('Image upload failed validation.');
+
+				return [
+					'ok' => false,
+					'status' => 422,
+					'error' => $errMsg,
+				];
+			}
+
+			$realTempDir = realpath($tempPath);
+			if (!is_string($realTempDir)) {
+				return [
+					'ok' => false,
+					'status' => 500,
+					'error' => $this->_('Temporary upload directory is unavailable.'),
+				];
+			}
+			$basePrefix = rtrim($realTempDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+			$fileValidator = React::instance($this)->media()->fileValidator();
+			$context = [
+				'folder' => is_scalar($payload['folder'] ?? null) ? trim((string) $payload['folder']) : '',
+				'source' => 'tiptap',
+			];
+			$uploadedItems = [];
+
+			foreach ($uploadedNames as $rawUploadedName) {
+				$safeBase = basename((string) $rawUploadedName);
+				$candidatePath = $tempPath . $safeBase;
+				if ($safeBase === '' || is_link($candidatePath) || !is_file($candidatePath)) {
+					continue;
+				}
+				$realCandidate = realpath($candidatePath);
+				if (!is_string($realCandidate) || !str_starts_with($realCandidate, $basePrefix)) {
+					continue;
+				}
+
+				$ext = strtolower((string) pathinfo($realCandidate, PATHINFO_EXTENSION));
+				$validatorErr = $fileValidator->validate($realCandidate, $ext, true, false);
+				if ($validatorErr !== null) {
+					return [
+						'ok' => false,
+						'status' => 422,
+						'error' => $validatorErr,
+					];
+				}
+				if ($sanitizer->validateFile($realCandidate, ['pagefile' => null]) === false) {
+					return [
+						'ok' => false,
+						'status' => 422,
+						'error' => $this->_('Uploaded image was rejected by security validation.'),
+					];
+				}
+
+				$finfo = new \finfo(FILEINFO_MIME_TYPE);
+				$detectedMime = (string) ($finfo->file($realCandidate) ?: 'application/octet-stream');
+				$uploadedItems[] = $provider->upload([
+					'path' => $realCandidate,
+					'name' => $safeBase,
+					'mimeType' => $detectedMime,
+					'size' => (int) (@filesize($realCandidate) ?: 0),
+				], $context, $user);
+			}
+
+			return [
+				'ok' => true,
+				'uploaded' => $uploadedItems,
+			];
+		} catch (\Throwable $e) {
+			return [
+				'ok' => false,
+				'status' => 422,
+				'error' => $e instanceof WireException ? $e->getMessage() : $this->_('Image upload failed validation.'),
+			];
+		} finally {
+			$_FILES = $savedGlobalFiles;
+			$tempDir->remove();
+		}
 	}
 
 	/**

@@ -605,11 +605,7 @@ final class ReactGatewayRouter extends Wire
 	 *     userThemePreset?: string,
 	 *     siteDefaultThemePreset?: string,
 	 *     themeCss?: string,
-	 *     shellLayout?: string,
-	 *     userShellLayout?: string,
-	 *     siteDefaultShellLayout?: string,
 	 *     sidebarCollapsed?: bool,
-	 *     availableShellLayouts?: list<array<string, mixed>>,
 	 *     preset?: array<string, mixed>
 	 * }
 	 */
@@ -657,7 +653,6 @@ final class ReactGatewayRouter extends Wire
 			'import_layout',
 			'set_theme_mode',
 			'set_theme_preset',
-			'set_shell_layout',
 			'set_sidebar_collapsed',
 		];
 		if (!in_array($action, $allowedPrefActions, true)) {
@@ -751,19 +746,6 @@ final class ReactGatewayRouter extends Wire
 				];
 			}
 			$store->setThemePreset($resolvedPreset, $resolvedUser);
-		} elseif ($action === 'set_shell_layout') {
-			$rawLayoutInput = array_key_exists('shellLayout', $requestPayload)
-				? $requestPayload['shellLayout']
-				: ($requestPayload['layout'] ?? '');
-			$resolvedLayout = $this->validateShellLayoutInput($rawLayoutInput);
-			if ($resolvedLayout === null) {
-				return [
-					'ok' => false,
-					'status' => 422,
-					'error' => $this->_('Invalid shellLayout value.'),
-				];
-			}
-			$store->setShellLayout($resolvedLayout, $resolvedUser);
 		} elseif ($action === 'set_sidebar_collapsed') {
 			$rawCollapsed = array_key_exists('collapsed', $requestPayload)
 				? $requestPayload['collapsed']
@@ -809,7 +791,6 @@ final class ReactGatewayRouter extends Wire
 		$isLightweightPrefAction = in_array($action, [
 			'set_theme_mode',
 			'set_theme_preset',
-			'set_shell_layout',
 			'set_sidebar_collapsed',
 		], true);
 		$themeService = $this->react->theme();
@@ -832,11 +813,7 @@ final class ReactGatewayRouter extends Wire
 			'userThemePreset' => $themeService->userPresetOverride($resolvedUser),
 			'siteDefaultThemePreset' => $themeService->siteDefaultPreset()->value,
 			'themeCss' => $themeService->resolveThemeTokenCss($resolvedUser),
-			'shellLayout' => $this->react->resolveEffectiveShellLayout($resolvedUser),
-			'userShellLayout' => $this->react->userShellLayoutOverride($resolvedUser),
-			'siteDefaultShellLayout' => $this->react->siteDefaultShellLayout(),
 			'sidebarCollapsed' => $this->react->resolveSidebarCollapsed($resolvedUser),
-			'availableShellLayouts' => $this->react->shellLayouts()->toArray(),
 		];
 
 		if ($action === 'export_layout') {
@@ -847,7 +824,7 @@ final class ReactGatewayRouter extends Wire
 	}
 
 	/**
-	 * Validate optional `themeMode`, `themePreset`, and `shellLayout` fields in bulk `save` / `import_layout` payloads.
+	 * Validate optional `themeMode` and `themePreset` fields in bulk `save` / `import_layout` payloads.
 	 *
 	 * @param array<string, mixed> $payload
 	 * @return array{payload: array<string, mixed>, errorResponse?: array{ok: bool, status: int, error: string}}
@@ -881,20 +858,6 @@ final class ReactGatewayRouter extends Wire
 				];
 			}
 			$payload['themePreset'] = $preset;
-		}
-		if (array_key_exists('shellLayout', $payload)) {
-			$layout = $this->validateShellLayoutInput($payload['shellLayout']);
-			if ($layout === null) {
-				return [
-					'payload' => $payload,
-					'errorResponse' => [
-						'ok' => false,
-						'status' => 422,
-						'error' => $this->_('Invalid shellLayout value.'),
-					],
-				];
-			}
-			$payload['shellLayout'] = $layout;
 		}
 
 		return ['payload' => $payload];
@@ -943,19 +906,6 @@ final class ReactGatewayRouter extends Wire
 		}
 
 		return $preset->value;
-	}
-
-	private function validateShellLayoutInput(mixed $raw): ?string
-	{
-		if (!is_string($raw)) {
-			return null;
-		}
-		$clean = strtolower(trim($raw));
-		if ($clean === '' || $clean === 'default') {
-			return '';
-		}
-
-		return $this->react->shellLayouts()->has($clean) ? $clean : null;
 	}
 
 	private function syncAdminDarkModeMeta(string $mode, User $user): void

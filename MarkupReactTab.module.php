@@ -707,6 +707,7 @@ class MarkupReactTab extends InputfieldFieldset implements InertiaSerializable
 			$lazyField->attr('name', 'lazyLoad');
 			$lazyField->label = $this->_('Load Inactive Tabs on Demand');
 			$lazyField->description = $this->_('Wait to render hidden tab contents until the editor opens that tab.');
+			$lazyField->set('uncheckedValue', 0);
 			$lazyField->autocheck = 1;
 			$lazyField->val((int) ((bool) $this->getSetting('lazyLoad')));
 			$lazyField->columnWidth = 33;

@@ -915,6 +915,16 @@ final class TiptapContentPolicy
 						continue;
 					}
 
+					if ($attrName === 'data-media-id') {
+						$cleanMediaId = trim($attr->value);
+						if (in_array($tag, ['img', 'a', 'figure'], true) && preg_match('/^[a-zA-Z0-9_-]{1,64}$/', $cleanMediaId) === 1) {
+							$attrsToUpdate[$attr->name] = $cleanMediaId;
+						} else {
+							$attrsToRemove[] = $attr;
+						}
+						continue;
+					}
+
 					if ($attrName === 'data-type' || $attrName === 'data-checked') {
 						$allowedTaskAttr = ($tag === 'ul' && $attrName === 'data-type' && $attr->value === 'taskList')
 							|| ($tag === 'li' && $attrName === 'data-type' && $attr->value === 'taskItem')
@@ -1400,6 +1410,11 @@ final class TiptapContentPolicy
 		}
 		if (array_key_exists('features', $layer) && (is_array($layer['features']) || is_string($layer['features']))) {
 			$state['features'] = self::normalizeFeatures($layer['features']);
+			if (in_array('slashMenu', $state['features'], true)) {
+				$state['slashMenu'] = true;
+			} elseif ($state['slashMenu'] === true) {
+				$state['slashMenu'] = false;
+			}
 		}
 		if (array_key_exists('toggles', $layer) && is_array($layer['toggles'])) {
 			$state['toggles'] = self::normalizeToggles($layer['toggles']);
