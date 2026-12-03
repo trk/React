@@ -21,7 +21,7 @@ A shared **React 19**, **Inertia.js v3**, and **Tailwind CSS v4** UI runtime for
 ## At a Glance
 
 - **Shared Modern UI Runtime:** Ships React 19, Inertia v3, and Tailwind CSS v4 with isolated `dist/` bundles loaded strictly on demand.
-- **Dual-Context Admin Workspaces:** Author a `ProcessReact` module once and run it both inside native **Setup > `<Module>`** and full-screen in the optional **Admin > Workspace** hub (`topbar` or `sidebar` layouts).
+- **Dual-Context Admin Workspaces:** Author a `ProcessReact` module once and run it both inside native **Setup > `<Module>`** and full-screen in the optional **Admin > Workspace** hub with the collapsible Sidebar navigation shell.
 - **Native Theme Alignment:** Maps ProcessWire `--pw-*` admin color variables automatically, with built-in presets, dark mode, and custom CSS token overrides.
 - **15 Built-in UI Controls:** Interactive tables and cards, Tiptap v3 rich text editor, media upload/crop studio, relational pickers, polymorphic links, condition builder, tabs, key-value, and 6,545 vector icons.
 - **Zero-Cost Lazy Extensions:** Downstream modules register workspaces, data providers, command search sources, and controls on demand with zero overhead on unrelated requests.
@@ -211,7 +211,6 @@ Configure site-wide defaults under **Modules > Configure > React** ([`React.modu
 | `defaultTheme` | `string` | `'system'` | Default color mode (`system`, `light`, or `dark`). |
 | `themePreset` | `string` | `'native'` | Visual preset (`native`, `neutral`, `slate`, `stone`, `ocean`, `indigo`, `teal`, or `custom`). |
 | `themeCustomTokens` | `string` | `''` | Sanitized `:root` and `.dark` CSS variables used when `themePreset` is `custom`. |
-| `defaultShellLayout` | `string` | `'topbar'` | Default workspace navigation layout (`topbar`, `sidebar`, or a custom layout ID). |
 | `enableKeyboardShortcuts` | `bool` | `true` | Enables `Cmd/Ctrl+K` command search, `Cmd/Ctrl+B` sidebar toggle, `?` help, and save hotkeys. |
 | `adminReturnLabel` | `string` | `'Panel'` | Localized top-left return label in Workspace mode. |
 | `useReactMediaFields` | `bool` | `false` | Upgrades standard page `InputfieldImage` and `InputfieldFile` fields to the React media studio. |
@@ -230,8 +229,8 @@ Downstream modules integrate lazily via `'autoload' => false` and `'reactCapabil
 <details>
 <summary>Hookable methods & lazy registration helpers</summary>
 
-- **Hookable `React` Methods:** `___registerWorkspaces()`, `___registerWidgets()`, `___registerShellLayouts()`, `___registerCommandSearch()`, `___registerProviders()`, `___registerRelationResources()`, `___registerMediaHosts()`, `___registerViewportModes()`, `___registerLinkResolvers()`, `___translations()`.
-- **Deferred Helpers:** `React::deferModuleRegistration()`, `deferShellLayoutRegistration()`, `deferCommandSearchRegistration()`, `deferProviderRegistration()`, `deferRelationRegistration()`, `deferMediaHostRegistration()`, `deferViewportModeRegistration()`, `deferLinkResolverRegistration()`, and `React::forgetSharedViewportMode()`.
+- **Hookable `React` Methods:** `___registerWorkspaces()`, `___registerWidgets()`, `___registerCommandSearch()`, `___registerProviders()`, `___registerRelationResources()`, `___registerMediaHosts()`, `___registerViewportModes()`, `___registerLinkResolvers()`, `___translations()`.
+- **Deferred Helpers:** `React::deferModuleRegistration()`, `deferCommandSearchRegistration()`, `deferProviderRegistration()`, `deferRelationRegistration()`, `deferMediaHostRegistration()`, `deferViewportModeRegistration()`, `deferLinkResolverRegistration()`, and `React::forgetSharedViewportMode()`.
 - **Rich Text Mini-Blocks:** `InputfieldTiptap::registerMiniBlocks` for adding custom flat `[data-tiptap-block]` renderers under `./site/templates/tiptap/{name}.php`.
 - **Full Signatures:** See [API.md](./API.md).
 

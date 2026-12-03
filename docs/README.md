@@ -22,7 +22,7 @@ Developer guides and architectural references for `ProcessWire\React` (`Totoglu\
 
 | Guide | What You Will Learn |
 |---|---|
-| **[02 — Workspaces, Dual-Context Shell & Themes](./02-workspaces-and-admin-shell.md)** | Building `ProcessReact` modules, flyout navigation, `topbar` vs `sidebar` layouts, command search, optional `ProcessReactWorkspace` hub widgets, and theme presets. |
+| **[02 — Workspaces, Dual-Context Shell & Themes](./02-workspaces-and-admin-shell.md)** | Building `ProcessReact` modules, collapsible Sidebar navigation, command search, optional `ProcessReactWorkspace` hub widgets, and theme presets. |
 | **[03 — Inputfields, Forms & Rich Text](./03-inputfields-forms-and-tiptap.md)** | Dual-mode `InputfieldReact` controls, `SchemaForm` serialization, Media Studio, relational pickers (`M2O`/`M2M`/`O2M`/`M2A`), vector icons, polymorphic links, and Tiptap v3 mini-blocks. |
 | **[04 — Viewports & Data Providers](./04-viewports-and-data-providers.md)** | Rendering `MarkupReactTable` and `MarkupReactCards`, plugging in custom view modes, implementing data provider contracts, and handling signed viewport actions. |
 | **[05 — Frontend Runtime, Typed SDK, i18n & Security](./05-frontend-runtime-sdk-and-security.md)** | Multi-pass Vite bundle isolation, consuming `@pw/react/*` subpaths, Tailwind v4 delta CSS layers, 6-locale translation packs, and `/_react/*` gateway security. |

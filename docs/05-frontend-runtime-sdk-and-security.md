@@ -22,7 +22,7 @@ Deep reference for `React`'s 22-pass isolated Vite build pipeline, `dist/` bundl
 | Bundle / File | Size | Role & Load Strategy |
 |---|---|---|
 | `ReactInertia.js` / `ReactInertia.css` | `684K` / `169K` | Core React 19 + Inertia v3 + Base UI + `--pw-*` tokens + `[data-rw-prose-root]` & `[data-rw-table]` CSS hooks (`< 700 kB` target) |
-| `ReactLayout.js` | `241K` | Lazy Workspace chrome (`AppShell`, `TopbarShellLayout`, `SidebarShellLayout`, `ModuleSwitcher`, `UserAccountMenu`, `CommandPaletteModal`, `RecordHeader`, `useEditPresence`) |
+| `ReactLayout.js` | `213K` | Lazy Workspace Sidebar chrome (`AppShell`, `SidebarShellLayout`, `ModuleSwitcher`, `UserAccountMenu`, `CommandPaletteModal`, `RecordHeader`, `useSidebarCollapsed`, `useEditPresence`) |
 | `ReactViewports.js` | `51K` | Shared `DataViewport` toolbar, filters, views, pagination shell |
 | `SchemaForm.js` | `204K` | Core `<SchemaForm />` engine, Valibot validator, basic controls (`< 220 kB` target) |
 | `ReactExtraFields.js` | `71K` | Lazy extended `<SchemaForm />` control pack (`color`, `tags`, `combobox`, `unit_number`/`currency`, `segmented`, `spacing`, `otp`, `password`, `markdown`) |
@@ -57,7 +57,7 @@ Downstream ProcessWire modules avoid duplicating React/Inertia copies or manual 
 |---|---|
 | `@pw/react/core` | `React`, `ReactDOM`, `ReactDOMClient`, `Inertia` (`Link`, `Head`, `router`, `usePage`, `visitSameModuleHref`), `registerPages`, `registerIslands`, `registerViewport`, `loadRuntimeScript`, `loadRuntimeStyle`, `preloadRuntimeScript`, `cn`, `DynamicIcon`, URL sanitizers |
 | `@pw/react/ui` | `@base-ui/react` & design-system primitives (`Button`, `Badge`, `Card`, `Dialog`, `Sheet`, `Drawer`, `Tabs`, `Table`, `Toast`, `CommandDialog`, `StatCard`, `CliBox`, `EmptyState`, `ConfirmDialog`, sortable helpers) |
-| `@pw/react/layout` | `AppShell`, `RecordHeader`, `EditPresenceBanner`, `ModuleSwitcher`, `UserAccountMenu`, `TopbarShellLayout`, `SidebarShellLayout`, `registerShellLayout`, `getShellLayout`, `listShellLayouts`, `resolveShellLayoutDefinition`, `useShellLayout`, `useEditPresence`, `postWorkspacePreferenceAction`, `renderNoticeMarkup` |
+| `@pw/react/layout` | `AppShell`, `RecordHeader`, `EditPresenceBanner`, `ModuleSwitcher`, `UserAccountMenu`, `SidebarShellLayout`, `useSidebarCollapsed`, `useEditPresence`, `postWorkspacePreferenceAction`, `renderNoticeMarkup` |
 | `@pw/react/viewports` | `DataViewport`, `DataTableCanvas`, `DataCardsCanvas`, viewport registries & cell helpers |
 | `@pw/react/fields` | `SchemaForm`, `SchemaField`, `ConditionBuilder`, all lazy field controls (`Color`, `Tags`, `Combobox` / `country` / `countries` / `timezone` / `currency_code`, `Phone`, `UnitNumber`, `Segmented`, `Spacing`, `Otp`, `Password`, `Markdown`, `ConditionBuilder`, `File`, `Image`, `Icon`, `Link`, `KeyValue`, `Relation`), `FieldControlIsland`, `ExtraFieldControlIsland`, condition helpers |
 | `@pw/react/hooks` | `useTranslations`, `t`, `translate`, `useTheme`, `THEME_PRESETS`, `fetchGatewayJson`, `useDirtyFormBridge`, `useUnsavedChangesGuard`, `useEditPresence`, `KeyboardShortcutsProvider`, `useKeyboardShortcuts`, `useRegisteredKeyboardShortcuts`, `formatShortcutKeys` |

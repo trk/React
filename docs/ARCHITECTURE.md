@@ -22,18 +22,16 @@ flowchart TD
 
 - **Strict UI-Layer Isolation:** `React` declares `requires => ['PHP>=8.4', 'ProcessWire>=3.0.271', 'Inertia']` and registers zero admin pages on its own. It contains zero hardcoded references to downstream modules (`tests/Unit/LayeringTest.php`).
 - **Single-Point Namespace Registration:** `React::__construct()` registers `Totoglu\React` -> `__DIR__ . '/src/'` once via `WireClassLoader::addNamespace()`, without `require_once` or `class_exists` shims.
-- **Lazy Discovery Deferral:** Downstream modules stay `'autoload' => false`, declare `'reactCapabilities' => [...]`, and attach work lazily via `React::deferModuleRegistration()`, `React::deferShellLayoutRegistration()`, `React::deferCommandSearchRegistration()`, `React::deferProviderRegistration()`, `React::deferRelationRegistration()`, `React::deferMediaHostRegistration()`, `React::deferViewportModeRegistration()`, and `React::deferLinkResolverRegistration()`, ensuring frontend and unrelated admin requests incur zero registry or query cost.
+- **Lazy Discovery Deferral:** Downstream modules stay `'autoload' => false`, declare `'reactCapabilities' => [...]`, and attach work lazily via `React::deferModuleRegistration()`, `React::deferCommandSearchRegistration()`, `React::deferProviderRegistration()`, `React::deferRelationRegistration()`, `React::deferMediaHostRegistration()`, `React::deferViewportModeRegistration()`, and `React::deferLinkResolverRegistration()`, ensuring frontend and unrelated admin requests incur zero registry or query cost.
 
 ---
 
 ## 2. Dual-Context Shell & Multi-Shell Navigation
 
 - **`ProcessReact` (`Totoglu\React\Inertia\ProcessReact`):** One React screen serves both `Setup > <Module>` (inline inside ProcessWire's active `AdminTheme` via `EmbeddedAdminPageResponse`) and optional `Admin > Workspace` (`?ws=1`, full-screen via `views/admin.php`).
-- **Two Built-In Navigation Shells (`ShellLayout` / `ShellLayoutRegistry`):**
-  - **`topbar` (`TopbarShellLayout` / `WorkspaceTopbar`):** Renders up to `5` favorite-sorted inline workspace links alongside a `+N` `"More"` overflow popover switcher (`ModuleSwitcher`), Quick Jump (`Cmd/Ctrl+K`), and `UserAccountMenu`.
-  - **`sidebar` (`SidebarShellLayout`):** Renders a collapsible workspace navigation tree (`Cmd/Ctrl+B`), mobile navigation drawer, and anchored desktop bottom `UserAccountMenu`.
-- **Command Palette 2.0 & `/_react/command-search`:** Groups navigation actions, layout/collapse/theme switches, and debounced server results from `CommandSearchRegistry` (`'pages'` editable-page search plus deferred module providers).
-- **Centralized Theme Engine (`ThemeManager` & `ThemePreset`):** Site defaults (`native`, `neutral`, `slate`, `stone`, `ocean`, `indigo`, `teal`, `custom`) compile `--pw-*` and custom CSS tokens into `light-dark()` stylesheets, while per-user preferences (`themeMode`, `themePreset`, `shellLayout`, `sidebarCollapsed`) persist to `site/assets/cache/React/workspaces/{user-id}.json`.
+- **Canonical Collapsible Sidebar Shell (`SidebarShellLayout`):** Renders a collapsible workspace navigation tree (`Cmd/Ctrl+B`), `ModuleSwitcher` with search and pinning, `SidebarBreadcrumbHeader`, mobile navigation drawer, and anchored desktop bottom `UserAccountMenu`.
+- **Command Palette 2.0 & `/_react/command-search`:** Groups navigation actions, sidebar collapse/theme switches, and debounced server results from `CommandSearchRegistry` (`'pages'` editable-page search plus deferred module providers).
+- **Centralized Theme Engine (`ThemeManager` & `ThemePreset`):** Site defaults (`native`, `neutral`, `slate`, `stone`, `ocean`, `indigo`, `teal`, `custom`) compile `--pw-*` and custom CSS tokens into `light-dark()` stylesheets, while per-user preferences (`themeMode`, `themePreset`, `sidebarCollapsed`) persist to `site/assets/cache/React/workspaces/{user-id}.json`.
 
 ---
 

@@ -139,23 +139,21 @@ class ProcessCatalog extends ProcessReact
 
 ### Lazy Workspace, Widget, Shell Layout & Command Search Registration
 
-Register definitions lazily via [`React::deferModuleRegistration()`](../React.module.php#L1101-L1139), [`React::deferShellLayoutRegistration()`](../React.module.php#L1301-L1318), and [`React::deferCommandSearchRegistration()`](../React.module.php#L1365-L1382) so `statsCallback`, `dataCallback`, and page/index queries execute only when requested:
+Register definitions lazily via [`React::deferModuleRegistration()`](../React.module.php#L1101-L1139) and [`React::deferCommandSearchRegistration()`](../React.module.php#L1365-L1382) so `statsCallback`, `dataCallback`, and page/index queries execute only when requested:
 
 - **Workspaces (`WorkspaceDefinition`):** Accepts `id`, `title`, `description`, `icon`, `process`, `url`, `permission`, `accessCallback`, `category`, `badge`, `order`, `logoUrl`, `component`, `stats`, `statsCallback`, `scripts`, `styles` ([WorkspaceDefinition.php](../src/Workspace/WorkspaceDefinition.php#L13-L60)).
 - **Bento Dashboard Widgets (`WorkspaceWidgetDefinition`):** Accepts `id`, `title`, `workspaceId`, `subtitle`, `description`, `icon`, `size` (`'sm'`, `'md'`, `'lg'`, `'full'`, or grid span `'1'`–`'12'`), `order`, `permission`, `accessCallback`, `data`, and lazy `dataCallback` returning normalized keys `metrics`, `items`, `actions`, `status`, and `emptyText` ([WorkspaceWidgetDefinition.php](../src/Workspace/WorkspaceWidgetDefinition.php#L13-L81)).
 
-### Multi-Shell Chrome (`AppShell`, `TopbarShellLayout`, `SidebarShellLayout`, `CommandSearchRegistry`)
+### Collapsible Sidebar Chrome (`AppShell`, `SidebarShellLayout`, `CommandSearchRegistry`)
 
-- **Built-in & Custom Shell Layouts (`ShellLayoutRegistry`):** Ships `topbar` (order `10`) and `sidebar` (order `20`) layouts; custom layouts register in PHP (`React::deferShellLayoutRegistration()`) and TypeScript (`registerShellLayout()` from `@pw/react/layout`). Resolution precedence follows `{user-id}.json` personal `shellLayout` > `defaultShellLayout` module config > `'topbar'`.
-- **Topbar Navigation (`TopbarShellLayout` / `WorkspaceTopbar`):** Renders the `Panel` return link (`[data-rw-admin-return]`), Workspace Hub link, up to `5` favorite-sorted inline workspace links (`MAX_INLINE_WORKSPACES = 5`), a `+N` `"More"` overflow popover switcher (`ModuleSwitcher` with live search and star pinning), Quick Jump (`Cmd/Ctrl+K`), and `UserAccountMenu`.
-- **Sidebar Navigation (`SidebarShellLayout`):** Renders a collapsible navigation tree toggled via header button or `Cmd/Ctrl+B` (`set_sidebar_collapsed`), mobile slide-over navigation drawer, and an anchored desktop bottom `UserAccountMenu` (`variant="sidebar"` / `"sidebar-collapsed"`).
+- **Sidebar Navigation (`SidebarShellLayout`):** Renders a collapsible left navigation sidebar with `ModuleSwitcher` (live search, star pinning, Workspace Hub, and Panel return), grouped `SidebarNavTree`, `SidebarBreadcrumbHeader` toggled via header button or `Cmd/Ctrl+B` (`set_sidebar_collapsed`), mobile slide-over navigation drawer, and an anchored desktop bottom `UserAccountMenu` (`variant="sidebar"` / `"sidebar-collapsed"`).
 - **Command Palette 2.0 & `/_react/command-search`:** Groups navigation sections, shell layout / sidebar collapse / theme preset actions, and debounced server search results across `CommandSearchRegistry` providers (built-in `'pages'` editable-page provider at order `900`, plus deferred module providers enforcing `editable()`/`hasPermission()` and `UrlSanitizer::sanitizeSameOriginUrl()`).
 
 ### Per-User Preferences & Edit Co-Presence
 
 | Feature | Store Class & Path | Capabilities |
 |---|---|---|
-| **Dashboard & Theme Preferences** | [`WorkspacePreferenceStore`](../src/Workspace/WorkspacePreferenceStore.php#L19-L70) (`site/assets/cache/React/workspaces/{user-id}.json`) | Persists starred favorites, widget visibility, widget order, grid sizes (`1`–`12`), `themeMode`, `themePreset`, `shellLayout`, `sidebarCollapsed`, and validated JSON preset export/import via `/_react/workspace-prefs`. Auto-reconciles when modules are uninstalled (`React::forgetSharedWorkspace()` / `forgetSharedWidget()` / `forgetDeferredRegistrations()`) or RBAC changes. |
+| **Dashboard & Theme Preferences** | [`WorkspacePreferenceStore`](../src/Workspace/WorkspacePreferenceStore.php#L19-L70) (`site/assets/cache/React/workspaces/{user-id}.json`) | Persists starred favorites, widget visibility, widget order, grid sizes (`1`–`12`), `themeMode`, `themePreset`, `sidebarCollapsed`, and validated JSON preset export/import via `/_react/workspace-prefs`. Auto-reconciles when modules are uninstalled (`React::forgetSharedWorkspace()` / `forgetSharedWidget()` / `forgetDeferredRegistrations()`) or RBAC changes. |
 | **Concurrent Edit Presence** | [`EditPresenceStore`](../src/Workspace/EditPresenceStore.php#L17-L96) (`site/assets/cache/React/presence/{sha256}.json`) | Tracks active co-editors per sanitized `resourceKey` (`15s` heartbeat, `45s` TTL, up to 8 sessions per user / 100 per resource) using `flock()` locking; broadcasts stale-form `lastSaved` version notices via `/_react/presence` and `React::notifyResourceSaved()`. |
 
 ---
