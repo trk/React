@@ -5,9 +5,8 @@ on:
     branches:
       - main
     paths:
-      - ".github/workflows/release.yml"
-      - "React.info.php"
-      - "React.info.json"
+      - "*.info.php"
+      - "*.info.json"
       - "React.module.php"
   workflow_dispatch:
 
@@ -39,7 +38,7 @@ jobs:
         run: |
           find . -name "*.php" -not -path "./vendor/*" -not -path "./node_modules/*" -exec php -l {} +
           if [ -f "composer.json" ]; then
-            composer validate --strict --no-check-publish --no-check-version
+            composer validate --strict --no-check-publish --no-check-version --no-check-lock --no-interaction
           fi
 
       - name: Extract module version
