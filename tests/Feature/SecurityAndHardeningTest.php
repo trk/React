@@ -1259,7 +1259,7 @@ test('PagesDataProvider protects core system pages from destructive or status-di
 		if ($frontendPrefPath !== '' && is_file($frontendPrefPath)) {
 			@unlink($frontendPrefPath);
 		}
-		foreach (['set_theme_mode' => ['themeMode' => 'dark'], 'set_shell_layout' => ['shellLayout' => 'sidebar'], 'save' => ['favorites' => []]] as $prefAct => $extra) {
+		foreach (['set_theme_mode' => ['themeMode' => 'dark'], 'set_sidebar_collapsed' => ['collapsed' => true], 'save' => ['favorites' => []]] as $prefAct => $extra) {
 			$deniedPref = $ws->handleWorkspacePrefsAction(
 				array_merge(['_requestMethod' => 'POST', 'action' => $prefAct], $extra),
 				false,

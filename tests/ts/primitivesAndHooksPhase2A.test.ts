@@ -3,6 +3,17 @@ import { resolve } from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { DataGrid } from '../../resources/ts/engines/grid/DataGrid';
+import { TimePickerPanel } from '../../resources/ts/engines/calendar/TimePicker';
+import { AsmSelectField } from '../../resources/ts/fields/controls/AsmSelectField';
+import { CheckboxField } from '../../resources/ts/fields/controls/CheckboxField';
+import { ConditionBuilderField } from '../../resources/ts/fields/controls/ConditionBuilderField';
+import { MultiSelectField } from '../../resources/ts/fields/controls/MultiSelectField';
+import { SpacingField } from '../../resources/ts/fields/controls/SpacingField';
+import { ToggleField } from '../../resources/ts/fields/controls/ToggleField';
+import { DataTableCanvas } from '../../resources/ts/viewports/DataTableCanvas';
+import { ViewportPaginationBar } from '../../resources/ts/viewports/ViewportPaginationBar';
+import { ViewportQuickEditSheet } from '../../resources/ts/viewports/ViewportQuickEditSheet';
 import {
 	Accordion,
 	AccordionContent,
@@ -646,5 +657,233 @@ describe('Phase 2A Modular Primitives, PortalRoot & Shared Hooks', () => {
 		);
 		expect(readOnlyHtml).toContain('value="Alpha"');
 		expect(readOnlyHtml).toContain('readonly=""');
+	});
+
+	it('uses positionMethod="fixed" for portaled floating primitives, overflow:clip on native dialogs, and PortalRoot on relation/tag dropdowns', () => {
+		const read = (rel: string) => readFileSync(resolve(import.meta.dirname, '../../resources', rel), 'utf8');
+
+		for (const file of [
+			'ts/ui/primitives/Combobox.tsx',
+			'ts/ui/primitives/Popover.tsx',
+			'ts/ui/primitives/DropdownMenu.tsx',
+			'ts/ui/primitives/Tooltip.tsx',
+		]) {
+			expect(read(file), `${file} must use positionMethod="fixed"`).toContain('positionMethod="fixed"');
+		}
+
+		const inertiaCss = read('css/entries/ReactInertia.css');
+		expect(inertiaCss).toMatch(/dialog\[data-rw-modal-dialog\]\s*\{[^}]*overflow:\s*clip;/s);
+		expect(inertiaCss).toMatch(/dialog\[data-rw-command-dialog\]\s*\{[^}]*overflow:\s*clip;/s);
+		expect(inertiaCss).toMatch(/dialog\[data-rw-sheet-dialog\]\s*\{[^}]*overflow:\s*clip;/s);
+		expect(inertiaCss).toMatch(/dialog\[data-rw-drawer-dialog\]\s*\{[^}]*overflow:\s*clip;/s);
+		expect(read('css/entries/ReactMedia.css')).toMatch(/dialog\[data-rw-inspector-sheet\]\s*\{[^}]*overflow:\s*clip;/s);
+		expect(read('css/entries/TiptapCore.css')).toMatch(/dialog\[data-rw-tiptap-dialog\]\s*\{[^}]*overflow:\s*clip;/s);
+
+		expect(read('ts/fields/controls/relation/SelectAndMultiRelationWidget.tsx')).toContain('<PortalRoot');
+		expect(read('ts/fields/controls/relation/AutocompleteAndMorphWidget.tsx')).toContain('<PortalRoot');
+		expect(read('ts/fields/controls/TagsField.tsx')).toContain('<PortalRoot');
+		expect(read('ts/fields/media-studio/AssetInspectorSheet.tsx')).toContain('e.target !== dialog');
+
+		const tiptapShellSrc = read('ts/tiptap/core/TiptapShell.tsx');
+		expect(tiptapShellSrc).toContain('getPortalContainer(surfaceRef.current)');
+		expect(tiptapShellSrc).not.toContain('document.body.appendChild(portal)');
+
+		const viewportToolbarSrc = read('ts/viewports/ViewportToolbar.tsx');
+		expect(viewportToolbarSrc).toContain('data-rw-viewport-columns-popover=""');
+		expect(viewportToolbarSrc).not.toContain('absolute right-0 z-30');
+	});
+
+	it('renders accessible pagination windows, partial-select mixed checkbox, QuickEdit saving spinner, and responsive vertical SchemaForm tabs', () => {
+		const pagHtml = renderToStaticMarkup(
+			React.createElement(ViewportPaginationBar, {
+				page: 5,
+				totalPages: 12,
+				total: 240,
+				busy: false,
+				onPageChange: () => {},
+			})
+		);
+		expect(pagHtml).toContain('<nav');
+		expect(pagHtml).toContain('data-rw-viewport-pagination=""');
+		expect(pagHtml).toContain('aria-current="page"');
+		expect(pagHtml).toContain('>1</button>');
+		expect(pagHtml).toContain('>12</button>');
+		expect(pagHtml).toContain('…');
+
+		const tableHtml = renderToStaticMarkup(
+			React.createElement(DataTableCanvas, {
+				state: {
+					componentId: 'demo',
+					viewMode: 'table',
+					columns: { title: { label: 'Title' } },
+					records: [
+						{ id: '1', title: 'Alpha' },
+						{ id: '2', title: 'Beta' },
+					],
+					selectedIds: ['1'],
+				},
+				busy: false,
+				dispatch: async () => {},
+				resolveRecordActions: () => [],
+				onRequestConfirm: () => {},
+				renderCellValue: (_rec, _colKey, _colDef) => 'Alpha',
+			})
+		);
+		expect(tableHtml).toContain('aria-checked="mixed"');
+
+		const quickEditHtml = renderToStaticMarkup(
+			React.createElement(ViewportQuickEditSheet, {
+				quickEdit: {
+					recordId: '101',
+					title: 'Sample Record',
+					formSchema: { id: 'qe-101', fields: [] },
+				},
+				busy: true,
+				ssrFallback: true,
+				onClose: () => {},
+				onSave: () => {},
+			})
+		);
+		expect(quickEditHtml).toContain('Saving...');
+		expect(quickEditHtml).toContain('closedby="none"');
+
+		const schemaFormSrc = readFileSync(
+			resolve(import.meta.dirname, '../../resources/ts/fields/SchemaForm.tsx'),
+			'utf8'
+		);
+		expect(schemaFormSrc).toContain('flex min-w-0 flex-col md:flex-row');
+		expect(schemaFormSrc).toContain('focusFirstInvalidField');
+	});
+
+	it('enforces P0/P1 WCAG, overlay, lazy-calendar, and read-only Tiptap regression invariants', () => {
+		const spacingHtml = renderToStaticMarkup(
+			React.createElement(SpacingField, {
+				id: 'pad_box',
+				name: 'pad_box',
+				value: { top: '8', right: '8', bottom: '8', left: '8' },
+			})
+		);
+		expect(spacingHtml).toContain('for="pad_box"');
+		expect(spacingHtml).toContain('id="pad_box"');
+
+		const asmHtml = renderToStaticMarkup(
+			React.createElement(AsmSelectField, {
+				id: 'asm_f',
+				name: 'asm_f',
+				value: ['a'],
+				options: [{ value: 'a', label: 'A' }],
+			})
+		);
+		expect(asmHtml).toContain('tabindex="-1"');
+		expect(asmHtml).toContain('aria-hidden="true"');
+
+		const multiHtml = renderToStaticMarkup(
+			React.createElement(MultiSelectField, {
+				id: 'ms_f',
+				name: 'ms_f',
+				value: ['a'],
+				options: [{ value: 'a', label: 'A' }],
+			})
+		);
+		expect(multiHtml).toContain('tabindex="-1"');
+		expect(multiHtml).toContain('aria-hidden="true"');
+
+		const checkboxHtml = renderToStaticMarkup(
+			React.createElement(CheckboxField, {
+				controlType: 'checkbox',
+				id: 'cb_f',
+				name: 'cb_f',
+				checked: true,
+			})
+		);
+		expect(checkboxHtml).toContain('tabindex="-1"');
+		expect(checkboxHtml).toContain('aria-hidden="true"');
+
+		const toggleHtml = renderToStaticMarkup(
+			React.createElement(ToggleField, {
+				id: 'tg_f',
+				name: 'tg_f',
+				value: 'yes',
+				options: [{ value: 'yes', label: 'Yes' }],
+			})
+		);
+		expect(toggleHtml).toContain('has-[:focus-visible]:ring-2');
+
+		const timeHtml = renderToStaticMarkup(
+			React.createElement(TimePickerPanel, {
+				value: '09:30',
+				onChange: () => {},
+			})
+		);
+		expect(timeHtml).toContain('role="group"');
+		expect(timeHtml).toContain('aria-labelledby=');
+
+		const gridHtml = renderToStaticMarkup(
+			React.createElement(DataGrid, {
+				columns: [{ id: 'title', header: 'Title', accessorKey: 'title' }],
+				data: [{ id: '1', title: 'Row One' }],
+				onRowClick: () => {},
+			})
+		);
+		expect(gridHtml).toContain('tabindex="0"');
+
+		const read = (rel: string) => readFileSync(resolve(import.meta.dirname, '../../resources', rel), 'utf8');
+		expect(read('ts/ui/primitives/Toast.tsx')).toContain('w-[calc(100vw-2rem)]');
+		expect(read('ts/tiptap/blocks/MiniBlockExtensions.tsx')).toContain('localOpen');
+		expect(read('ts/tiptap/canvas/BlockHandleOverlay.tsx')).toContain('node.isAtom');
+		expect(read('ts/tiptap/canvas/SlashCommandMenu.tsx')).toContain('tabIndex={-1}');
+	});
+
+	it('covers closing audit P0/P1 regressions (ConditionBuilder island props, portal Escape guards, QuickEdit onCancel, TiptapCore error/retry & z-index)', () => {
+		// P0-1: ConditionBuilderField unwraps nested props (readOnly/disabled) from InputfieldReactCondition
+		// and does not freeze local state when mounted under isIslandHost: true with bridged onChange.
+		const lockedConditionHtml = renderToStaticMarkup(
+			React.createElement(ConditionBuilderField as unknown as React.ComponentType<Record<string, unknown>>, {
+				id: 'cond_locked',
+				name: 'cond_locked',
+				value: { match: 'all', groups: [] },
+				isIslandHost: true,
+				onChange: () => {},
+				props: {
+					readOnly: true,
+					fields: [{ name: 'status', label: 'Status', type: 'string' }],
+				},
+			})
+		);
+		expect(lockedConditionHtml).toContain('aria-pressed="true" disabled=""');
+		expect(lockedConditionHtml).toMatch(/disabled=""[^>]*>[\s\S]*<span>Add group<\/span>/);
+
+		const read = (rel: string) => readFileSync(resolve(import.meta.dirname, '../../resources', rel), 'utf8');
+
+		const condSrc = read('ts/fields/controls/ConditionBuilderField.tsx');
+		expect(condSrc).toContain('isIslandHost');
+		expect(condSrc).toContain('isExternallyControlled');
+		expect(condSrc).toContain('if (!isExternallyControlled)');
+
+		// P0-2: Portal-overlay Escape guards exclude persistent #_rw_portal_root container
+		expect(read('ts/tiptap/core/TiptapShell.tsx')).toContain(
+			'[data-rw-portal-overlay]:not(#_rw_portal_root):not([data-rw-tiptap-bubble-portal]):not([popover]):not(dialog)'
+		);
+		expect(read('ts/fields/controls/IconField.tsx')).toContain(
+			'[data-rw-portal-overlay]:not(#_rw_portal_root):not([data-rw-tiptap-bubble-portal])'
+		);
+		expect(read('ts/fields/schema/InlineFieldSettingsPopover.tsx')).toContain(
+			'[data-rw-portal-overlay]:not(#_rw_portal_root):not([data-rw-tiptap-bubble-portal])'
+		);
+
+		// P0-3: ViewportQuickEditSheet prevents native Escape close when dirty/busy via onCancel + closedby
+		const quickEditSrc = read('ts/viewports/ViewportQuickEditSheet.tsx');
+		expect(quickEditSrc).toContain("busy ? 'none' : isDirty ? 'closerequest' : 'any'");
+		expect(quickEditSrc).toContain('onCancel={(e) => {');
+		expect(quickEditSrc).toContain('!busy && !isDirty');
+
+		// P1-2 & P1-3: TiptapCore bundle-load error/retry UI & TiptapShell/menus z-index above AdminThemeUikit
+		const tiptapCoreSrc = read('ts/entries/TiptapCore.tsx');
+		expect(tiptapCoreSrc).toContain("role: 'alert'");
+		expect(tiptapCoreSrc).toContain("runtime.t('common.retry', 'Retry')");
+		expect(tiptapCoreSrc).toContain('.catch((err: unknown)');
+		expect(read('ts/tiptap/core/TiptapShell.tsx')).toContain('fixed inset-0 z-[1040]');
+		expect(read('ts/tiptap/blocks/ToolbarInsertBlockMenu.tsx')).toContain('fixed z-[1055]');
+		expect(read('ts/tiptap/canvas/SlashCommandMenu.tsx')).toContain('fixed z-[1055]');
 	});
 });

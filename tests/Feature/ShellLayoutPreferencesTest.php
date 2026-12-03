@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use ProcessWire\AdminTheme;
-use ProcessWire\InputfieldSelect;
 use ProcessWire\InputfieldWrapper;
 use ProcessWire\Page;
 use ProcessWire\React;
@@ -30,7 +29,7 @@ if (!class_exists('RwShellLayoutTestProcess', false)) {
 			return WorkspaceDefinition::fromArray([
 				'id' => 'rw-shell-test',
 				'title' => 'Shell Test Process',
-				'description' => 'Named fixture process for shell layout verification.',
+				'description' => 'Named fixture process for sidebar shell verification.',
 				'icon' => 'layout-sidebar',
 				'url' => '/processwire/setup/rw-shell-test/',
 				'process' => 'RwShellLayoutTestProcess',
@@ -48,7 +47,6 @@ if (!class_exists('RwShellLayoutTestProcess', false)) {
 beforeEach(function (): void {
 	bootReactForTesting();
 	$react = React::instance();
-	$this->origDefaultShellLayout = $react->get('defaultShellLayout');
 	$this->origModuleConfig = wire('modules')->getConfig('React');
 	$this->prevUser = wire('user');
 
@@ -69,7 +67,6 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
 	$react = React::instance();
-	$react->set('defaultShellLayout', $this->origDefaultShellLayout);
 	wire('modules')->saveConfig('React', is_array($this->origModuleConfig) ? $this->origModuleConfig : []);
 
 	$store = $react->workspacePreferences();
@@ -95,7 +92,7 @@ afterEach(function (): void {
 	}
 });
 
-test('WorkspacePreferenceStore persists, sanitizes, reconciles, exports, imports, and resets shellLayout and sidebarCollapsed', function (): void {
+test('WorkspacePreferenceStore persists, sanitizes, reconciles, exports, imports, and resets sidebarCollapsed', function (): void {
 	$react = React::instance();
 	$store = $react->workspacePreferences();
 
@@ -106,318 +103,147 @@ test('WorkspacePreferenceStore persists, sanitizes, reconciles, exports, imports
 	$store->reset($editor);
 
 	$initial = $store->load($editor);
-	expect($initial['shellLayout'])->toBe('')
-		->and($initial['sidebarCollapsed'])->toBeFalse()
-		->and(WorkspacePreferenceStore::DEFAULT_PREFERENCES['shellLayout'])->toBe('')
+	expect($initial['sidebarCollapsed'])->toBeFalse()
+		->and(array_key_exists('shellLayout', $initial))->toBeFalse()
 		->and(WorkspacePreferenceStore::DEFAULT_PREFERENCES['sidebarCollapsed'])->toBeFalse();
 
-	$afterLayout = $store->setShellLayout('SIDEBAR', $editor);
-	expect($afterLayout['shellLayout'])->toBe('sidebar');
-
 	$afterCollapse = $store->setSidebarCollapsed(true, $editor);
-	expect($afterCollapse['sidebarCollapsed'])->toBeTrue()
-		->and($afterCollapse['shellLayout'])->toBe('sidebar');
+	expect($afterCollapse['sidebarCollapsed'])->toBeTrue();
 
-	// Reserved 'default' and malformed JSON values sanitize safely
-	$cleared = $store->setShellLayout('default', $editor);
-	expect($cleared['shellLayout'])->toBe('');
-
+	// Non-boolean values sanitize safely to false
 	$store->savePreferences([
-		'shellLayout' => 'bad layout!',
 		'sidebarCollapsed' => 'not-a-bool',
 	], $editor);
 	$sanitized = $store->load($editor);
-	expect($sanitized['shellLayout'])->toBe('')
-		->and($sanitized['sidebarCollapsed'])->toBeFalse();
+	expect($sanitized['sidebarCollapsed'])->toBeFalse();
 
-	// Reconcile preserves shellLayout & sidebarCollapsed across both widgetless and widgeted calls
+	// Reconcile preserves sidebarCollapsed across calls
 	$store->savePreferences([
 		'favorites' => ['entries', 'stale-mod'],
-		'shellLayout' => 'sidebar',
 		'sidebarCollapsed' => true,
 	], $editor);
 	$reconciled = $store->reconcile(['entries' => ['id' => 'entries', 'title' => 'Entries']], null, $editor);
 	expect($reconciled['favorites'])->toBe(['entries'])
-		->and($reconciled['shellLayout'])->toBe('sidebar')
 		->and($reconciled['sidebarCollapsed'])->toBeTrue();
 
-	// Export and import preset JSON retain shellLayout & sidebarCollapsed (both full envelope and layout-only flat import)
+	// Export and import preset JSON retain sidebarCollapsed (both full envelope and flat import)
 	$exported = $store->exportPreset(['entries' => ['id' => 'entries', 'title' => 'Entries']], [], $editor);
 	expect($exported['schema'])->toBe(WorkspacePreferenceStore::PRESET_SCHEMA)
-		->and($exported['layout']['shellLayout'])->toBe('sidebar')
-		->and($exported['layout']['sidebarCollapsed'])->toBeTrue();
+		->and($exported['layout']['sidebarCollapsed'])->toBeTrue()
+		->and(array_key_exists('shellLayout', $exported['layout']))->toBeFalse();
 
 	$reset = $store->reset($editor);
-	expect($reset['shellLayout'])->toBe('')
-		->and($reset['sidebarCollapsed'])->toBeFalse()
+	expect($reset['sidebarCollapsed'])->toBeFalse()
 		->and(is_file($store->filePath($editor)))->toBeFalse();
 
 	$imported = $store->importPreset($exported, $editor);
-	expect($imported['shellLayout'])->toBe('sidebar')
-		->and($imported['sidebarCollapsed'])->toBeTrue();
+	expect($imported['sidebarCollapsed'])->toBeTrue();
 
-	$flatImported = $store->importPreset(['shellLayout' => 'topbar', 'sidebarCollapsed' => false], $editor);
-	expect($flatImported['shellLayout'])->toBe('topbar')
-		->and($flatImported['sidebarCollapsed'])->toBeFalse();
+	$flatImported = $store->importPreset(['sidebarCollapsed' => false], $editor);
+	expect($flatImported['sidebarCollapsed'])->toBeFalse();
 });
 
-test('React::resolveEffectiveShellLayout enforces user override > site default > topbar precedence and exposes shell config and shared context', function (): void {
+test('ReactGatewayRouter persists set_sidebar_collapsed, rejects removed set_shell_layout with 422, and enforces strict boolean validation', function (): void {
 	$react = React::instance();
-	$store = $react->workspacePreferences();
+	$superuser = wire('user');
 
-	expect(React::getDefaultConfig()['defaultShellLayout'])->toBe('topbar');
+	$collapseRes = $react->handleWorkspacePrefsAction([
+		'_requestMethod' => 'POST',
+		'action' => 'set_sidebar_collapsed',
+		'collapsed' => true,
+	], false, $superuser);
+	expect($collapseRes['ok'])->toBeTrue()
+		->and($collapseRes['status'])->toBe(200)
+		->and($collapseRes['sidebarCollapsed'])->toBeTrue()
+		->and(array_key_exists('shellLayout', $collapseRes))->toBeFalse()
+		->and(array_key_exists('availableShellLayouts', $collapseRes))->toBeFalse()
+		->and($react->resolveSidebarCollapsed($superuser))->toBeTrue();
 
-	// Verify module config InputfieldSelect exposes defaultShellLayout with registered layout options
-	$wrapper = new InputfieldWrapper();
-	wire()->wire($wrapper);
-	$react->getModuleConfigInputfields($wrapper);
-	$layoutInput = $wrapper->getChildByName('defaultShellLayout');
-	expect($layoutInput)->toBeInstanceOf(InputfieldSelect::class);
-	if ($layoutInput instanceof InputfieldSelect) {
-		expect(array_keys($layoutInput->getOptions()))->toContain('topbar', 'sidebar');
-	}
+	$invalidBoolRes = $react->handleWorkspacePrefsAction([
+		'_requestMethod' => 'POST',
+		'action' => 'set_sidebar_collapsed',
+		'collapsed' => 'not-a-bool',
+	], false, $superuser);
+	expect($invalidBoolRes['ok'])->toBeFalse()
+		->and($invalidBoolRes['status'])->toBe(422);
 
-	$editor = new User();
-	wire($editor);
-	$editor->id = 987701;
-	$editor->name = 'rw-shell-prec-editor';
-	$store->reset($editor);
+	$removedActionRes = $react->handleWorkspacePrefsAction([
+		'_requestMethod' => 'POST',
+		'action' => 'set_shell_layout',
+		'shellLayout' => 'topbar',
+	], false, $superuser);
+	expect($removedActionRes['ok'])->toBeFalse()
+		->and($removedActionRes['status'])->toBe(422);
+});
 
-	// 1. Default config fallback ('topbar')
-	$react->set('defaultShellLayout', 'invalid-configured-layout');
-	expect($react->siteDefaultShellLayout())->toBe('topbar')
-		->and($react->resolveEffectiveShellLayout($editor))->toBe('topbar');
+test('React config omits defaultShellLayout, shared context exposes sidebarCollapsed, and root/admin shells emit canonical sidebar bootstrap attributes', function (): void {
+	$react = React::instance();
+	$superuser = wire('user');
 
-	// 2. Site default changed to 'sidebar' -> user without override inherits 'sidebar'
-	$react->set('defaultShellLayout', 'sidebar');
-	expect($react->siteDefaultShellLayout())->toBe('sidebar')
-		->and($react->userShellLayoutOverride($editor))->toBe('')
-		->and($react->resolveEffectiveShellLayout($editor))->toBe('sidebar');
+	$inputfields = new InputfieldWrapper();
+	wire($inputfields);
+	$react->getModuleConfigInputfields($inputfields);
+	expect($inputfields->getChildByName('defaultShellLayout'))->toBeNull()
+		->and($inputfields->getChildByName('enableKeyboardShortcuts'))->not->toBeNull();
 
-	// 3. User sets personal override to 'topbar' -> personal override wins over site default 'sidebar'
-	$store->setShellLayout('topbar', $editor);
-	expect($react->userShellLayoutOverride($editor))->toBe('topbar')
-		->and($react->resolveEffectiveShellLayout($editor))->toBe('topbar');
-
-	// 4. Unregistered/stale user override falls back cleanly to site default
-	$store->setShellLayout('retired-custom-shell', $editor);
-	expect($react->userShellLayoutOverride($editor))->toBe('')
-		->and($react->resolveEffectiveShellLayout($editor))->toBe('sidebar');
-
-	// 5. Guest users always inherit site default and never collapse sidebar
-	$guest = wire('users')->getGuestUser();
-	expect($react->userShellLayoutOverride($guest))->toBe('')
-		->and($react->resolveEffectiveShellLayout($guest))->toBe('sidebar')
-		->and($react->resolveSidebarCollapsed($guest))->toBeFalse();
-
-	// 6. Shared Inertia context, Root View data, and SSR output reflect active layout & collapsed state
-	$superId = (int) (wire('config')->superUserPageID ?: 41);
-	$superuser = wire('users')->get($superId);
-	$store->setShellLayout('topbar', $superuser);
-	$store->setSidebarCollapsed(true, $superuser);
-
+	$react->workspacePreferences()->setSidebarCollapsed(true, $superuser);
 	$shared = $react->buildInertiaSharedContext();
-	expect($shared['shellLayout'])->toBe('topbar')
-		->and($shared['userShellLayout'])->toBe('topbar')
-		->and($shared['siteDefaultShellLayout'])->toBe('sidebar')
-		->and($shared['sidebarCollapsed'])->toBeTrue()
-		->and(array_column($shared['availableShellLayouts'], 'id'))->toBe(['topbar', 'sidebar']);
+	expect($shared['sidebarCollapsed'])->toBeTrue()
+		->and(array_key_exists('shellLayout', $shared))->toBeFalse()
+		->and(array_key_exists('availableShellLayouts', $shared))->toBeFalse();
 
-	$rootView = $react->buildInertiaRootViewData('Shell Test');
-	expect($rootView['shellLayout'])->toBe('topbar')
-		->and($rootView['sidebarCollapsed'])->toBeTrue();
+	$rootData = $react->buildInertiaRootViewData('Sidebar Check');
+	expect($rootData['sidebarCollapsed'])->toBeTrue()
+		->and(array_key_exists('shellLayout', $rootData))->toBeFalse();
 
-	// Verify EmbeddedAdminPageResponse head bootstrap & views/admin.php emit matching SSR attributes
-	$proc = new RwShellLayoutTestProcess();
-	wire()->wire($proc);
-	$react->setWorkspaceHubEnabled(false);
-	$prevConfigScripts = array_values(iterator_to_array(wire()->config->scripts));
-	$prevConfigStyles = array_values(iterator_to_array(wire()->config->styles));
-	try {
-		$adminPage = wire()->pages->get('template=admin, name=setup, include=all');
-		$proc->inertia()->resetState();
-		$embeddedResponse = new EmbeddedAdminPageResponse(
-			$proc->inertia(),
-			'Demo/Shell',
-			['title' => 'Shell Test'],
-			$adminPage instanceof Page && $adminPage->id ? $adminPage : null,
-			$proc
-		);
-		$embeddedHtml = $embeddedResponse->toOutput();
-		$adminTheme = wire()->adminTheme;
-		$headCombined = $embeddedHtml;
-		if ($adminTheme instanceof AdminTheme) {
-			$extras = $adminTheme->getExtraMarkup();
-			$headCombined .= is_string($extras['head'] ?? null) ? (string) $extras['head'] : '';
-		}
-		expect($headCombined)->toContain('data-rw-shell-layout')
-			->and($headCombined)->toContain('"topbar"')
-			->and($headCombined)->toContain('data-rw-sidebar-collapsed')
-			->and($headCombined)->toContain('"true"');
-	} finally {
-		$proc->inertia()->resetState();
-		$react->setWorkspaceHubEnabled(null);
-		wire()->config->scripts->removeAll();
-		foreach ($prevConfigScripts as $scriptUrl) {
-			wire()->config->scripts->add($scriptUrl);
-		}
-		wire()->config->styles->removeAll();
-		foreach ($prevConfigStyles as $styleUrl) {
-			wire()->config->styles->add($styleUrl);
-		}
+	// Standalone views/admin.php emits canonical data-rw-shell-layout="sidebar" and data-rw-sidebar-collapsed="true"
+	$inertia = wire('modules')->get('Inertia');
+	$html = (string) wire('files')->render(dirname(__DIR__, 2) . '/views/admin.php', [
+		'inertia' => $inertia,
+		'pageObject' => [
+			'component' => 'ReactWorkspace/WorkspaceLauncher',
+			'props' => ['workspace' => ['shellMode' => 'workspace']],
+			'url' => '/processwire/workspace/',
+			'version' => 'test',
+		],
+		'locale' => 'en',
+		'title' => 'Sidebar Check',
+		'themeMode' => 'system',
+		'sidebarCollapsed' => true,
+		'useInputFocus' => false,
+		'colorSchemeCss' => '',
+		'themeCss' => '',
+		'head' => '',
+		'styles' => [],
+		'scripts' => [],
+	]);
+
+	expect($html)->toContain('data-rw-shell-layout="sidebar"')
+		->and($html)->toContain('data-rw-sidebar-collapsed="true"')
+		->and($html)->not->toContain("|| 'topbar'");
+
+	// EmbeddedAdminPageResponse emits static sidebar layout + dynamic sidebarCollapsed in #rw-admin-shell-bootstrap
+	$adminTheme = wire('adminTheme');
+	if ($adminTheme instanceof AdminTheme) {
+		$proc = new RwShellLayoutTestProcess();
+		wire($proc);
+		$page = new Page();
+		wire($page);
+		$resp = new EmbeddedAdminPageResponse($inertia, 'RwShell/Index', [], $page, $proc);
+		wire($resp);
+		$resp->toOutput();
+		$headMarkup = (string) ($adminTheme->getExtraMarkup()['head'] ?? '');
+		expect($headMarkup)->toContain('d.setAttribute("data-rw-shell-layout","sidebar")')
+			->and($headMarkup)->toContain('d.setAttribute("data-rw-sidebar-collapsed","true")');
 	}
 
-	$viewsAdmin = (string) file_get_contents(dirname(__DIR__, 2) . '/views/admin.php');
-	expect($viewsAdmin)->toContain('data-rw-shell-layout=')
-		->and($viewsAdmin)->toContain('data-rw-sidebar-collapsed=');
-});
-
-test('ReactGatewayRouter set_shell_layout and set_sidebar_collapsed validate inputs, enforce CSRF/POST/auth, and persist per user', function (): void {
-	$react = React::instance();
-	$react->set('defaultShellLayout', 'topbar');
-
-	$editorRole = null;
-	foreach (wire('roles') as $candidateRole) {
-		if ($candidateRole->name !== 'guest' && $candidateRole->hasPermission('page-edit')) {
-			$editorRole = $candidateRole;
-			break;
-		}
-	}
-	$editor = new User();
-	wire($editor);
-	$editor->id = 987701;
-	$editor->name = 'rw-gateway-editor';
-	if ($editorRole && $editorRole->id) {
-		$editor->addRole($editorRole);
-	} else {
-		$editor->addRole('superuser');
-	}
-
-	$peer = new User();
-	wire($peer);
-	$peer->id = 987702;
-	$peer->name = 'rw-gateway-peer';
-
-	// 1. Valid set_shell_layout -> sidebar
-	$savedSidebar = $react->handleWorkspacePrefsAction([
-		'action' => 'set_shell_layout',
-		'shellLayout' => 'sidebar',
-		'_requestMethod' => 'POST',
-	], false, $editor);
-	expect($savedSidebar['ok'])->toBeTrue()
-		->and($savedSidebar['status'] ?? null)->toBe(200)
-		->and($savedSidebar['shellLayout'] ?? null)->toBe('sidebar')
-		->and($savedSidebar['userShellLayout'] ?? null)->toBe('sidebar')
-		->and($savedSidebar['siteDefaultShellLayout'] ?? null)->toBe('topbar')
-		->and($savedSidebar['sidebarCollapsed'] ?? null)->toBeFalse()
-		->and(array_column($savedSidebar['availableShellLayouts'] ?? [], 'id'))->toBe(['topbar', 'sidebar'])
-		->and($react->resolveEffectiveShellLayout($editor))->toBe('sidebar')
-		->and($react->resolveEffectiveShellLayout($peer))->toBe('topbar');
-
-	// 2. Clearing override with '' reverts to site default ('topbar', or 'sidebar' if site default changes)
-	$react->set('defaultShellLayout', 'sidebar');
-	$clearedToSite = $react->handleWorkspacePrefsAction([
-		'action' => 'set_shell_layout',
-		'shellLayout' => '',
-		'_requestMethod' => 'POST',
-	], false, $editor);
-	expect($clearedToSite['ok'])->toBeTrue()
-		->and($clearedToSite['userShellLayout'] ?? null)->toBe('')
-		->and($clearedToSite['siteDefaultShellLayout'] ?? null)->toBe('sidebar')
-		->and($clearedToSite['shellLayout'] ?? null)->toBe('sidebar');
-
-	// 3. Invalid shellLayout payloads return 422
-	foreach (['unknown-layout', 'bad space!', ['array']] as $badLayout) {
-		$invalidRes = $react->handleWorkspacePrefsAction([
-			'action' => 'set_shell_layout',
-			'shellLayout' => $badLayout,
-			'_requestMethod' => 'POST',
-		], false, $editor);
-		expect($invalidRes['ok'])->toBeFalse()
-			->and($invalidRes['status'] ?? null)->toBe(422);
-	}
-
-	// 4. Valid & invalid set_sidebar_collapsed
-	$collapseTrue = $react->handleWorkspacePrefsAction([
-		'action' => 'set_sidebar_collapsed',
-		'collapsed' => true,
-		'_requestMethod' => 'POST',
-	], false, $editor);
-	expect($collapseTrue['ok'])->toBeTrue()
-		->and($collapseTrue['sidebarCollapsed'] ?? null)->toBeTrue()
-		->and($react->resolveSidebarCollapsed($editor))->toBeTrue()
-		->and($react->resolveSidebarCollapsed($peer))->toBeFalse();
-
-	$collapseFalse = $react->handleWorkspacePrefsAction([
-		'action' => 'set_sidebar_collapsed',
-		'sidebarCollapsed' => '0',
-		'_requestMethod' => 'POST',
-	], false, $editor);
-	expect($collapseFalse['ok'])->toBeTrue()
-		->and($collapseFalse['sidebarCollapsed'] ?? null)->toBeFalse()
-		->and($react->resolveSidebarCollapsed($editor))->toBeFalse();
-
-	foreach (['maybe', null, 2] as $badBool) {
-		$badCollapse = $react->handleWorkspacePrefsAction([
-			'action' => 'set_sidebar_collapsed',
-			'collapsed' => $badBool,
-			'_requestMethod' => 'POST',
-		], false, $editor);
-		expect($badCollapse['ok'])->toBeFalse()
-			->and($badCollapse['status'] ?? null)->toBe(422);
-	}
-
-	// 5. Security guards: CSRF required (419), POST required (405), guest rejected (403)
-	$prevHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
-	try {
-		unset($_SERVER['HTTP_X_CSRF_TOKEN']);
-		$missingCsrf = $react->handleWorkspacePrefsAction([
-			'action' => 'set_shell_layout',
-			'shellLayout' => 'sidebar',
-			'_requestMethod' => 'POST',
-		], true, $editor);
-		expect($missingCsrf['ok'])->toBeFalse()
-			->and($missingCsrf['status'] ?? null)->toBe(419);
-
-		$csrfValue = (string) wire('session')->CSRF->getTokenValue();
-		$_SERVER['HTTP_X_CSRF_TOKEN'] = $csrfValue;
-		$withCsrf = $react->handleWorkspacePrefsAction([
-			'action' => 'set_shell_layout',
-			'shellLayout' => 'topbar',
-			'_requestMethod' => 'POST',
-		], true, $editor);
-		expect($withCsrf['ok'])->toBeTrue()
-			->and($withCsrf['shellLayout'] ?? null)->toBe('topbar');
-	} finally {
-		if ($prevHeader === null) {
-			unset($_SERVER['HTTP_X_CSRF_TOKEN']);
-		} else {
-			$_SERVER['HTTP_X_CSRF_TOKEN'] = $prevHeader;
-		}
-	}
-
-	$getMethodDenied = $react->handleWorkspacePrefsAction([
-		'action' => 'set_shell_layout',
-		'shellLayout' => 'sidebar',
-		'_requestMethod' => 'GET',
-	], false, $editor);
-	expect($getMethodDenied['ok'])->toBeFalse()
-		->and($getMethodDenied['status'] ?? null)->toBe(405);
-
-	$guest = wire('users')->getGuestUser();
-	$guestLayoutDenied = $react->handleWorkspacePrefsAction([
-		'action' => 'set_shell_layout',
-		'shellLayout' => 'sidebar',
-		'_requestMethod' => 'POST',
-	], false, $guest);
-	expect($guestLayoutDenied['ok'])->toBeFalse()
-		->and($guestLayoutDenied['status'] ?? null)->toBe(403);
-
-	$guestCollapseDenied = $react->handleWorkspacePrefsAction([
-		'action' => 'set_sidebar_collapsed',
-		'collapsed' => true,
-		'_requestMethod' => 'POST',
-	], false, $guest);
-	expect($guestCollapseDenied['ok'])->toBeFalse()
-		->and($guestCollapseDenied['status'] ?? null)->toBe(403);
+	// ___upgrade() prunes stale defaultShellLayout from stored module config while preserving other keys
+	$modules = wire('modules');
+	$cfgWithStale = array_merge(is_array($modules->getConfig('React')) ? $modules->getConfig('React') : [], [
+		'defaultShellLayout' => 'topbar',
+	]);
+	$modules->saveConfig('React', $cfgWithStale);
+	expect(array_key_exists('defaultShellLayout', (array) $modules->getConfig('React')))->toBeTrue();
+	$react->___upgrade(38, 39);
+	expect(array_key_exists('defaultShellLayout', (array) $modules->getConfig('React')))->toBeFalse();
 });

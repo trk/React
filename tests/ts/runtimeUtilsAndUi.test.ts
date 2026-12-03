@@ -567,7 +567,8 @@ describe('Runtime Utilities, Formula Engine, i18n, Sortable Tree & Media Helpers
 			)
 		);
 		expect(workspaceModeHtml).toContain('data-rw-app-shell=""');
-		expect(workspaceModeHtml).toContain('data-rw-admin-return');
+		expect(workspaceModeHtml).toContain('data-rw-sidebar-canvas=""');
+		expect(workspaceModeHtml).toContain('data-rw-user-menu-trigger=""');
 		expect(workspaceModeHtml).not.toContain('data-rw-open-in-workspace');
 		expect(workspaceModeHtml).toContain('<main data-rw-app-main=""');
 	});
@@ -1506,12 +1507,9 @@ describe('Runtime Utilities, Formula Engine, i18n, Sortable Tree & Media Helpers
 		expect(sharedSrc).not.toContain("normLink.type === 'entry'");
 		expect(helpersSrc).not.toContain("type === 'entry'");
 
-		const navSrc = fs.readFileSync(path.join(tsRoot, 'layout/ModuleSectionNav.tsx'), 'utf8');
-		expect(navSrc).toContain('aria-controls={moreOpen ? moreMenuId : undefined}');
-		expect(navSrc).toContain('id={moreMenuId}');
-		expect(navSrc).toContain("document.addEventListener('keydown', onKeyDown, true)");
-		expect(navSrc).toContain('e.stopPropagation()');
-		expect(navSrc).toContain("aria-current={isActive ? 'page' : undefined}");
+		const sidebarSrc = fs.readFileSync(path.join(tsRoot, 'layout/SidebarShellLayout.tsx'), 'utf8');
+		expect(sidebarSrc).toContain("aria-current={isDirectActive ? 'page' : undefined}");
+		expect(sidebarSrc).toContain('aria-expanded={!sidebarCollapsed}');
 
 		const tagsSrc = fs.readFileSync(path.join(tsRoot, 'fields/controls/TagsField.tsx'), 'utf8');
 		expect(tagsSrc).toContain("window.addEventListener('keydown', onEscape, true)");
@@ -1536,7 +1534,6 @@ describe('Runtime Utilities, Formula Engine, i18n, Sortable Tree & Media Helpers
 			'utf8'
 		);
 		expect(inlinePopoverSrc).toContain('aria-controls={open ? panelId : undefined}');
-		expect(navSrc).toContain('if (moreOpen && visibleCount >= items.length)');
 
 		// Ensure generic block prefix handling without hardcoded upper-layer prefixes
 		expect(helpersSrc).not.toMatch(/weblock|entriesblock/);

@@ -13,12 +13,9 @@ import {
 	normalizeRemoteCommandItems,
 	scheduleCommandSearch,
 } from '../../resources/ts/layout/commandSearchClient';
-import { SIDEBAR_SHELL_LAYOUT } from '../../resources/ts/layout/SidebarShellLayout';
-import { TOPBAR_SHELL_LAYOUT } from '../../resources/ts/layout/TopbarShellLayout';
 import type {
 	AppShellNavItem,
 	CommandPaletteItem,
-	ShellLayoutDescriptorDto,
 	WorkspaceDefinitionDto,
 	WorkspaceSharedContext,
 } from '../../resources/ts/layout/types';
@@ -45,7 +42,6 @@ function makeWorkspaceContext(): WorkspaceSharedContext {
 		launcherUrl: '/61admin/react-workspace/',
 		commandSearchEndpoint: '/_react/command-search',
 		themeMode: 'system',
-		shellLayout: 'topbar',
 		workspaces: [inventoryWs],
 		activeWorkspace: inventoryWs,
 		user: {
@@ -59,29 +55,6 @@ function makeWorkspaceContext(): WorkspaceSharedContext {
 		},
 	};
 }
-
-const SHELL_LAYOUTS: ShellLayoutDescriptorDto[] = [
-	{
-		id: TOPBAR_SHELL_LAYOUT.id,
-		label: TOPBAR_SHELL_LAYOUT.label,
-		labelKey: TOPBAR_SHELL_LAYOUT.labelKey,
-		description: TOPBAR_SHELL_LAYOUT.description,
-		descriptionKey: TOPBAR_SHELL_LAYOUT.descriptionKey,
-		icon: TOPBAR_SHELL_LAYOUT.icon,
-		supportsCollapse: TOPBAR_SHELL_LAYOUT.supportsCollapse,
-		order: TOPBAR_SHELL_LAYOUT.order,
-	},
-	{
-		id: SIDEBAR_SHELL_LAYOUT.id,
-		label: SIDEBAR_SHELL_LAYOUT.label,
-		labelKey: SIDEBAR_SHELL_LAYOUT.labelKey,
-		description: SIDEBAR_SHELL_LAYOUT.description,
-		descriptionKey: SIDEBAR_SHELL_LAYOUT.descriptionKey,
-		icon: SIDEBAR_SHELL_LAYOUT.icon,
-		supportsCollapse: SIDEBAR_SHELL_LAYOUT.supportsCollapse,
-		order: SIDEBAR_SHELL_LAYOUT.order,
-	},
-];
 
 describe('Command Palette 2.0 grouping, actions & keyboard navigation', () => {
 	it('groups items into records, current workspace (with nested nav), workspaces, appearance, and actions', () => {
@@ -113,7 +86,6 @@ describe('Command Palette 2.0 grouping, actions & keyboard navigation', () => {
 			},
 		];
 
-		const onSetShellLayout = vi.fn();
 		const onToggleSidebarCollapsed = vi.fn();
 		const onSetThemeMode = vi.fn();
 		const onSetThemePreset = vi.fn();
@@ -141,11 +113,8 @@ describe('Command Palette 2.0 grouping, actions & keyboard navigation', () => {
 			commandQuery: '',
 			showGlobalWorkspaceBar: true,
 			remoteItems,
-			availableShellLayouts: SHELL_LAYOUTS,
-			supportsSidebarCollapse: true,
 			sidebarCollapsed: false,
 			availableThemePresets: THEME_PRESETS,
-			onSetShellLayout,
 			onToggleSidebarCollapsed,
 			onSetThemeMode,
 			onSetThemePreset,
@@ -177,10 +146,7 @@ describe('Command Palette 2.0 grouping, actions & keyboard navigation', () => {
 			)
 		).toBe(true);
 
-		const sidebarLayoutCmd = orderedItems.find((i) => i.id === 'layout-shell-sidebar');
-		expect(sidebarLayoutCmd?.label).toBe('Layout: Sidebar');
-		sidebarLayoutCmd?.onClick?.();
-		expect(onSetShellLayout).toHaveBeenCalledWith('sidebar');
+		expect(orderedItems.some((i) => i.id.startsWith('layout-shell-'))).toBe(false);
 
 		const toggleSidebarCmd = orderedItems.find((i) => i.id === 'layout-toggle-sidebar');
 		expect(toggleSidebarCmd?.label).toBe('Toggle sidebar');
@@ -200,9 +166,6 @@ describe('Command Palette 2.0 grouping, actions & keyboard navigation', () => {
 			returnLabel: 'Panel',
 			commandQuery: '',
 			showGlobalWorkspaceBar: true,
-			availableShellLayouts: SHELL_LAYOUTS,
-			supportsSidebarCollapse: false,
-			onToggleSidebarCollapsed,
 		});
 		expect(withoutCollapse.some((i) => i.id === 'layout-toggle-sidebar')).toBe(false);
 	});
@@ -231,7 +194,6 @@ describe('Command Palette 2.0 grouping, actions & keyboard navigation', () => {
 			commandQuery: 'xz99customfield',
 			showGlobalWorkspaceBar: true,
 			remoteItems,
-			availableShellLayouts: SHELL_LAYOUTS,
 		});
 
 		expect(items).toHaveLength(1);
@@ -532,11 +494,11 @@ describe('CommandPaletteContent SSR HTML & safe escaping', () => {
 						isInertia: false,
 					},
 					{
-						id: 'layout-topbar',
-						label: 'Layout: Top Bar',
-						subtitle: 'Panel Layout',
+						id: 'layout-toggle-sidebar',
+						label: 'Toggle sidebar',
+						subtitle: 'Navigation',
 						group: 'Layout & Appearance',
-						icon: 'layout-navbar',
+						icon: 'layout-sidebar-left-collapse',
 						onClick: () => {},
 					},
 				],
@@ -546,6 +508,8 @@ describe('CommandPaletteContent SSR HTML & safe escaping', () => {
 		expect(html).toContain('role="group"');
 		expect(html).toContain('data-rw-command-badge=""');
 		expect(html).toContain('data-rw-command-searching=""');
+		expect(html).toContain('data-rw-command-footer=""');
+		expect(html).toContain('Navigate');
 		expect(html).toContain('Jump to workspace, section, or record...');
 		expect(html).not.toContain('<script>');
 		expect(html).not.toContain('<img src=x');

@@ -29,23 +29,12 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 		const hasRuntime = await page.evaluate(() => Boolean((window as unknown as { ReactWorkspaceRuntime?: unknown }).ReactWorkspaceRuntime));
 		expect(hasRuntime).toBe(true);
 
-		const initialLayout =
-			(await page.locator('[data-rw-app-shell]').getAttribute('data-rw-shell-layout')) || 'topbar';
-		if (initialLayout !== 'topbar') {
-			await page.locator('[data-rw-user-menu-trigger]:visible').first().click();
-			await expect(page.locator('[data-rw-user-menu]')).toBeVisible();
-			const [layoutRes] = await Promise.all([
-				waitForWorkspacePrefsPost(page),
-				page.locator('[data-rw-shell-layout-option="topbar"]').click(),
-			]);
-			expect(layoutRes.status()).toBe(200);
-			await page.keyboard.press('Escape');
-			await expect(page.locator('[data-rw-app-shell][data-rw-shell-layout="topbar"]')).toBeVisible();
-		}
+		await expect(page.locator('[data-rw-app-shell][data-rw-shell-layout="sidebar"]')).toBeVisible();
+		await expect(page.locator('[data-rw-sidebar]')).toBeVisible();
 
-		try {
-			// Verify Workspace header is visible
-			await expect(page.locator('h1')).toContainText('Workspace');
+		// Verify Workspace breadcrumb header is visible
+		await expect(page.locator('[data-rw-sidebar-header]')).toContainText('Workspace');
+		await expect(page.locator('h1')).toContainText('Overview');
 
 			// Automated WCAG 2.1 AA accessibility scan scoped to ProcessReactWorkspace (#app), including full color-contrast verification
 			const axeResults = await new AxeBuilder({ page })
@@ -132,10 +121,10 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 				await expect(page.locator('[data-rw-mobile-drawer]')).toHaveCount(0);
 			}
 			await page.setViewportSize({ width: 1280, height: 720 });
-			await expect(page.locator('[data-rw-admin-return]')).toBeVisible();
+			await expect(page.locator('[data-rw-sidebar]')).toBeVisible();
 
 			// Verify Command Palette (⌘K) opens and closes cleanly
-			await page.locator('[data-rw-command-trigger]').click();
+			await page.locator('[data-rw-command-trigger]:visible').first().click();
 			await expect(page.locator('[data-rw-command-palette]')).toBeVisible();
 			await page.keyboard.press('Escape');
 			await expect(page.locator('[data-rw-command-palette]')).toHaveCount(0);
@@ -153,9 +142,9 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 					const parsed = JSON.parse(pageScript.textContent);
 					const list = parsed?.props?.workspaces || parsed?.props?.workspace?.workspaces || [];
 					const candidate = Array.isArray(list)
-						? list.find((w: { id?: string; url?: string; label?: string }) => w?.url && w.id !== 'workspace')
+						? list.find((w: { id?: string; url?: string; label?: string; title?: string; component?: string }) => w?.url && w?.component && w.id !== 'workspace')
 						: null;
-					return candidate ? { label: String(candidate.label || ''), url: String(candidate.url) } : null;
+					return candidate ? { id: String(candidate.id || ''), label: String(candidate.title || candidate.label || ''), url: String(candidate.url) } : null;
 				} catch {
 					return null;
 				}
@@ -167,14 +156,10 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 					(res) => res.url().includes(cleanSlug) && res.request().headers()['x-inertia'] === 'true'
 				);
 
-				const inlineLink = page.locator('header nav a', { hasText: targetWorkspace.label }).first();
-				if (await inlineLink.isVisible()) {
-					await inlineLink.click();
-				} else {
-					await page.locator('[data-rw-more-workspaces-trigger]').click();
-					await expect(page.locator('[data-rw-more-workspaces-menu]')).toBeVisible();
-					await page.locator('[data-rw-more-workspaces-menu] a', { hasText: targetWorkspace.label }).first().click();
-				}
+				await page.locator('[data-rw-sidebar] [data-rw-module-switcher]').click();
+				const switcherMenu = page.locator('[data-rw-module-switcher-menu]');
+				await expect(switcherMenu).toBeVisible();
+				await switcherMenu.locator(`[data-rw-module-switcher-item="${targetWorkspace.id}"] a[href]`).first().click();
 
 				const inertiaResponse = await inertiaResponsePromise;
 				expect(inertiaResponse.status()).toBe(200);
@@ -194,22 +179,6 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 				() => (window as unknown as { __pwSpaSessionMarker?: string }).__pwSpaSessionMarker
 			);
 			expect(markerAfterSpa).toBe('spa-alive-1');
-		} finally {
-			if (initialLayout !== 'topbar') {
-				await page.goto(getAdminUrl('workspace/'), { waitUntil: 'networkidle' });
-				const trigger = page.locator('[data-rw-user-menu-trigger]:visible').first();
-				if (await trigger.isVisible().catch(() => false)) {
-					await trigger.click();
-					await expect(page.locator('[data-rw-user-menu]')).toBeVisible();
-					const resetLayoutBtn = page.locator('[data-rw-shell-layout-reset]');
-					if (await resetLayoutBtn.isVisible().catch(() => false)) {
-						const [resetRes] = await Promise.all([waitForWorkspacePrefsPost(page), resetLayoutBtn.click()]);
-						expect(resetRes.status()).toBe(200);
-					}
-					await page.keyboard.press('Escape').catch(() => {});
-				}
-			}
-		}
 
 		tracker.assertNoErrors();
 	});
@@ -1142,8 +1111,8 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 		await page.mouse.move(pBox!.x + 140, sBox!.y + sBox!.height - 3, { steps: 6 });
 		await page.mouse.up();
 
-		// BubbleMenu must appear portaled under document.body (escaping overflow: hidden on #e2e-clipped-wrapper)
-		const bubbleMenu = page.locator('body > [data-rw-tiptap-bubble-portal] > [data-rw-tiptap-bubble-menu]');
+		// BubbleMenu must appear portaled under #_rw_portal_root (escaping overflow: hidden on #e2e-clipped-wrapper)
+		const bubbleMenu = page.locator('#_rw_portal_root > [data-rw-tiptap-bubble-portal] > [data-rw-tiptap-bubble-menu]');
 		await expect(bubbleMenu).toBeVisible();
 
 		// Verify exact viewport coordinate proximity (anchored ~8px directly above selected text, never stranded hundreds of px away)
@@ -1233,7 +1202,7 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 		for (let i = 0; i < 12; i++) {
 			await page.keyboard.press('Shift+ArrowLeft');
 		}
-		const liveBubble = page.locator('body > [data-rw-tiptap-bubble-portal] > [data-rw-tiptap-bubble-menu]');
+		const liveBubble = page.locator('#_rw_portal_root > [data-rw-tiptap-bubble-portal] > [data-rw-tiptap-bubble-menu]');
 		await expect(liveBubble).toBeVisible();
 
 		const liveCoords = await page.evaluate(() => {
@@ -1292,16 +1261,10 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 			await page.waitForLoadState('networkidle');
 
 			await expect(page).toHaveURL(/[?&]ws=1\b/);
-			await expect(page.locator('[data-rw-app-shell=""]')).toBeVisible();
-			const activeWsLayout =
-				(await page.locator('[data-rw-app-shell=""]').getAttribute('data-rw-shell-layout')) || 'topbar';
-			if (activeWsLayout === 'sidebar') {
-				await page.locator('[data-rw-sidebar] [data-rw-module-switcher]').click();
-				await expect(page.locator('[data-rw-module-switcher-menu] [data-rw-admin-return]')).toBeVisible();
-				await page.keyboard.press('Escape');
-			} else {
-				await expect(page.locator('[data-rw-admin-return]')).toBeVisible();
-			}
+			await expect(page.locator('[data-rw-app-shell=""][data-rw-shell-layout="sidebar"]')).toBeVisible();
+			await page.locator('[data-rw-sidebar] [data-rw-module-switcher]').click();
+			await expect(page.locator('[data-rw-module-switcher-menu] [data-rw-admin-return]')).toBeVisible();
+			await page.keyboard.press('Escape');
 			await expect(page.locator('#pw-mastheads, #masthead')).toHaveCount(0);
 		}
 
@@ -1460,9 +1423,8 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 		await page.setViewportSize({ width: 1280, height: 720 });
 		await page.goto(getAdminUrl('workspace/'), { waitUntil: 'networkidle' });
 
-		const rootShell = page.locator('[data-rw-app-shell]');
+		const rootShell = page.locator('[data-rw-app-shell][data-rw-shell-layout="sidebar"]');
 		await expect(rootShell).toBeVisible();
-		const initialShellLayout = (await rootShell.getAttribute('data-rw-shell-layout')) || 'topbar';
 
 		try {
 			// Open Command Palette and verify grouped landmarks
@@ -1504,19 +1466,31 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 			expect(alphaHref || '').not.toContain('ws=1');
 			await expect(alphaLink.locator('[data-rw-command-badge]')).toBeVisible();
 
-			// Switch layout to Sidebar cleanly via Command Palette
-			await combobox.fill('Layout: Sidebar');
-			const sidebarCmd = palette.getByRole('option', { name: /Layout:\s*Sidebar/i }).first();
-			await expect(sidebarCmd).toBeVisible();
-			const [sidebarPrefRes] = await Promise.all([waitForWorkspacePrefsPost(page), sidebarCmd.click()]);
-			expect(sidebarPrefRes.status()).toBe(200);
+			// Toggle sidebar cleanly via Command Palette (and confirm zero Topbar layout commands)
+			await combobox.fill('Toggle sidebar');
+			const toggleSidebarCmd = palette.getByRole('option', { name: /Toggle sidebar/i }).first();
+			await expect(toggleSidebarCmd).toBeVisible();
+			const wasCollapsed = (await rootShell.getAttribute('data-rw-sidebar-collapsed')) === 'true';
+			const [toggleRes] = await Promise.all([waitForWorkspacePrefsPost(page), toggleSidebarCmd.click()]);
+			expect(toggleRes.status()).toBe(200);
 			await expect(palette).toHaveCount(0);
-			await expect(page.locator('[data-rw-app-shell][data-rw-shell-layout="sidebar"]')).toBeVisible();
+			await expect(rootShell).toHaveAttribute('data-rw-sidebar-collapsed', wasCollapsed ? 'false' : 'true');
 
-			// Switch to Light theme via Command Palette, confirm Toggle Sidebar option appears, and audit WCAG 2.1 AA
+			// Restore sidebar collapsed state via Command Palette
 			await page.locator('[data-rw-command-trigger]:visible').first().click();
 			await expect(palette).toBeVisible();
-			await expect(palette.getByRole('option', { name: /Toggle sidebar/i })).toBeVisible();
+			await combobox.fill('Toggle sidebar');
+			const [restoreSidebarRes] = await Promise.all([
+				waitForWorkspacePrefsPost(page),
+				palette.getByRole('option', { name: /Toggle sidebar/i }).first().click(),
+			]);
+			expect(restoreSidebarRes.status()).toBe(200);
+			await expect(rootShell).toHaveAttribute('data-rw-sidebar-collapsed', wasCollapsed ? 'true' : 'false');
+
+			// Switch to Light theme via Command Palette and audit WCAG 2.1 AA
+			await page.locator('[data-rw-command-trigger]:visible').first().click();
+			await expect(palette).toBeVisible();
+			await expect(palette.getByRole('option', { name: /Layout:\s*Top Bar/i })).toHaveCount(0);
 
 			await combobox.fill('Theme: Light');
 			const lightCmd = palette.getByRole('option', { name: /Theme:\s*Light/i }).first();
@@ -1552,7 +1526,7 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 			await page.keyboard.press('Escape');
 			await expect(palette).toHaveCount(0);
 		} finally {
-			// Restore clean initial topbar layout & system theme mode regardless of test outcome
+			// Restore system theme mode regardless of test outcome
 			await page.keyboard.press('Escape').catch(() => {});
 			const userMenuTrigger = page.locator('[data-rw-user-menu-trigger]:visible').first();
 			if (await userMenuTrigger.isVisible().catch(() => false)) {
@@ -1563,21 +1537,11 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 					const [sysRes] = await Promise.all([waitForWorkspacePrefsPost(page), sysModeBtn.click()]);
 					expect(sysRes.status()).toBe(200);
 				}
-				const resetLayoutBtn = page.locator('[data-rw-shell-layout-reset]');
-				if (await resetLayoutBtn.isVisible().catch(() => false)) {
-					const [resetRes] = await Promise.all([waitForWorkspacePrefsPost(page), resetLayoutBtn.click()]);
-					expect(resetRes.status()).toBe(200);
-				} else {
-					const restoreOpt = page.locator(`[data-rw-shell-layout-option="${initialShellLayout}"]`);
-					if ((await restoreOpt.count()) > 0 && (await restoreOpt.getAttribute('aria-pressed')) !== 'true') {
-						await Promise.all([waitForWorkspacePrefsPost(page), restoreOpt.click()]);
-					}
-				}
 				await page.keyboard.press('Escape').catch(() => {});
 			}
 		}
 
-		await expect(page.locator(`[data-rw-app-shell][data-rw-shell-layout="${initialShellLayout}"]`)).toBeVisible();
+		await expect(rootShell).toBeVisible();
 		tracker.assertNoErrors();
 	});
 });
@@ -1596,10 +1560,10 @@ function waitForWorkspacePrefsPost(page: Page) {
 	);
 }
 
-test.describe('Multi-Shell Layouts & Collapsible Sidebar Navigation', () => {
+test.describe('Collapsible Sidebar Navigation & Classic Admin Integration', () => {
 	test.describe.configure({ mode: 'serial', timeout: 60_000 });
 
-	test('switches Topbar to Sidebar, searches/pins/navigates in ModuleSwitcher, collapses/expands via click and Ctrl+B, passes light/dark/mobile WCAG 2.1 AA, and resets cleanly', async ({
+	test('renders canonical Sidebar shell, searches/pins/navigates in ModuleSwitcher, collapses/expands via click and Ctrl+B, and passes light/dark/mobile WCAG 2.1 AA', async ({
 		page,
 	}) => {
 		test.setTimeout(150_000);
@@ -1607,56 +1571,25 @@ test.describe('Multi-Shell Layouts & Collapsible Sidebar Navigation', () => {
 		await page.setViewportSize({ width: 1280, height: 720 });
 		await page.goto(getAdminUrl('workspace/'), { waitUntil: 'networkidle' });
 
-		const rootShell = page.locator('[data-rw-app-shell]');
+		const rootShell = page.locator('[data-rw-app-shell][data-rw-shell-layout="sidebar"]');
 		await expect(rootShell).toBeVisible();
-		const siteDefaultShellLayout = await page.evaluate(() => {
-			const pageScript = document.querySelector('script[type="application/json"][data-page="app"]');
-			if (!pageScript?.textContent) return 'topbar';
-			try {
-				const parsed = JSON.parse(pageScript.textContent);
-				return String(parsed?.props?.siteDefaultShellLayout || parsed?.props?.workspace?.siteDefaultShellLayout || 'topbar');
-			} catch {
-				return 'topbar';
-			}
-		});
 
 		try {
-			// 1. Switch Topbar -> Sidebar via UserAccountMenu (exercising Topbar first when site starts in Sidebar)
-			await page.locator('[data-rw-user-menu-trigger]:visible').first().click();
-			await expect(page.locator('[data-rw-user-menu]')).toBeVisible();
-			await expect(page.locator('[data-rw-layout-section]')).toBeVisible();
-
-			const sidebarOption = page.locator('[data-rw-shell-layout-option="sidebar"]');
-			await expect(sidebarOption).toBeVisible();
-			if ((await sidebarOption.getAttribute('aria-pressed')) === 'true') {
-				const topbarOption = page.locator('[data-rw-shell-layout-option="topbar"]');
-				const [toTopbarRes] = await Promise.all([waitForWorkspacePrefsPost(page), topbarOption.click()]);
-				expect(toTopbarRes.status()).toBe(200);
-				await expect(page.locator('[data-rw-app-shell][data-rw-shell-layout="topbar"]')).toBeVisible();
-				await page.locator('[data-rw-user-menu-trigger]:visible').first().click();
-				await expect(page.locator('[data-rw-user-menu]')).toBeVisible();
-			}
-
-			const [switchRes] = await Promise.all([
-				waitForWorkspacePrefsPost(page),
-				page.locator('[data-rw-shell-layout-option="sidebar"]').click(),
-			]);
-			expect(switchRes.status()).toBe(200);
-
-			await expect(page.locator('[data-rw-app-shell][data-rw-shell-layout="sidebar"]')).toBeVisible();
+			// 1. Verify canonical Sidebar shell mounts directly with no layout switcher in UserAccountMenu
 			const sidebar = page.locator('[data-rw-sidebar]');
 			await expect(sidebar).toBeVisible();
 			await expect(sidebar.locator('[data-rw-module-switcher]')).toBeVisible();
 			await expect(sidebar.locator('[data-rw-user-menu-trigger]')).toBeVisible();
 
-			// Zero redundant Workspaces topbar or duplicate Workspaces nav section in sidebar mode
+			await sidebar.locator('[data-rw-user-menu-trigger]').click();
+			await expect(page.locator('[data-rw-user-menu]')).toBeVisible();
+			await expect(page.locator('[data-rw-layout-section]')).toHaveCount(0);
+			await page.keyboard.press('Escape');
+
+			// Zero redundant global topbar or duplicate Workspaces nav section
 			await expect(page.locator('[data-rw-global-bar]')).toHaveCount(0);
 			await expect(sidebar.locator('nav[aria-label="Workspaces"]')).toHaveCount(0);
 			await expect(sidebar.locator('nav[data-rw-module-nav]')).toHaveCount(1);
-
-			await page.reload({ waitUntil: 'networkidle' });
-			await expect(page.locator('[data-rw-app-shell][data-rw-shell-layout="sidebar"]')).toBeVisible();
-			await expect(sidebar).toBeVisible();
 
 			// 2. Verify ModuleSwitcher search, pinning favorite, compact footer, and module navigation
 			await sidebar.locator('[data-rw-module-switcher]').click();
@@ -1810,37 +1743,13 @@ test.describe('Multi-Shell Layouts & Collapsible Sidebar Navigation', () => {
 			await page.setViewportSize({ width: 1280, height: 720 });
 			await expect(page.locator('[data-rw-sidebar]')).toBeVisible();
 		} finally {
-			// 6. Restore shell layout preference back to site default so clean state remains
 			await page.setViewportSize({ width: 1280, height: 720 });
-			const userMenuTrigger = page.locator('[data-rw-user-menu-trigger]:visible').first();
-			if (await userMenuTrigger.isVisible().catch(() => false)) {
-				await userMenuTrigger.click();
-				await expect(page.locator('[data-rw-user-menu]')).toBeVisible();
-				const resetLayoutBtn = page.locator('[data-rw-shell-layout-reset]');
-				if (await resetLayoutBtn.isVisible().catch(() => false)) {
-					const [resetRes] = await Promise.all([waitForWorkspacePrefsPost(page), resetLayoutBtn.click()]);
-					expect(resetRes.status()).toBe(200);
-				} else {
-					const defaultBtn = page.locator(`[data-rw-shell-layout-option="${siteDefaultShellLayout}"]`);
-					if ((await defaultBtn.count()) > 0 && (await defaultBtn.getAttribute('aria-pressed')) !== 'true') {
-						await Promise.all([waitForWorkspacePrefsPost(page), defaultBtn.click()]);
-					} else {
-						await page.keyboard.press('Escape');
-					}
-				}
-			}
 		}
 
-		await expect(page.locator(`[data-rw-app-shell][data-rw-shell-layout="${siteDefaultShellLayout}"]`)).toBeVisible();
-		if (siteDefaultShellLayout === 'sidebar') {
-			await expect(page.locator('[data-rw-sidebar]')).toBeVisible();
-			await expect(page.locator('[data-rw-global-bar]')).toHaveCount(0);
-		} else {
-			await expect(page.locator('[data-rw-global-bar]')).toBeVisible();
-			await expect(page.locator('[data-rw-sidebar]')).toHaveCount(0);
-		}
 		await page.reload({ waitUntil: 'networkidle' });
-		await expect(page.locator(`[data-rw-app-shell][data-rw-shell-layout="${siteDefaultShellLayout}"]`)).toBeVisible();
+		await expect(page.locator('[data-rw-app-shell][data-rw-shell-layout="sidebar"]')).toBeVisible();
+		await expect(page.locator('[data-rw-sidebar]')).toBeVisible();
+		await expect(page.locator('[data-rw-global-bar]')).toHaveCount(0);
 
 		tracker.assertNoErrors();
 	});
@@ -1852,92 +1761,200 @@ test.describe('Multi-Shell Layouts & Collapsible Sidebar Navigation', () => {
 		await page.setViewportSize({ width: 1280, height: 720 });
 		await page.goto(getAdminUrl('workspace/'), { waitUntil: 'networkidle' });
 
-		// Ensure Sidebar layout is enabled so ModuleSwitcher renders inside classic Setup > <Module>
-		await page.locator('[data-rw-user-menu-trigger]:visible').first().click();
-		await expect(page.locator('[data-rw-user-menu]')).toBeVisible();
-		const sidebarOpt = page.locator('[data-rw-shell-layout-option="sidebar"]');
-		const wasAlreadySidebar = (await sidebarOpt.getAttribute('aria-pressed')) === 'true';
-		if (!wasAlreadySidebar) {
-			const [switchRes] = await Promise.all([waitForWorkspacePrefsPost(page), sidebarOpt.click()]);
-			expect(switchRes.status()).toBe(200);
-		} else {
-			await page.keyboard.press('Escape');
+		const candidates = await page.evaluate(() => {
+			const pageScript = document.querySelector('script[type="application/json"][data-page="app"]');
+			if (!pageScript?.textContent) return [];
+			try {
+				const parsed = JSON.parse(pageScript.textContent);
+				const rawList = parsed?.props?.workspaces || parsed?.props?.workspace?.workspaces || [];
+				const list = Array.isArray(rawList) ? rawList : Object.values(rawList);
+				return list
+					.filter(
+						(w: { id?: string; url?: string; component?: string }) =>
+							Boolean(w?.url && w?.component && w.id !== 'workspace' && w.id !== 'commerce')
+					)
+					.map((w: { id: string; url: string }) => ({ id: String(w.id), url: String(w.url) }));
+			} catch {
+				return [];
+			}
+		});
+
+		expect(candidates.length).toBeGreaterThanOrEqual(2);
+		const sourceWs = candidates[0]!;
+		const targetWs = candidates[1]!;
+		expect(sourceWs.url).not.toMatch(/[?&]ws=1\b/);
+		expect(targetWs.url).not.toMatch(/[?&]ws=1\b/);
+
+		// Open source module in classic Setup > <Module> (admin shellMode)
+		await page.goto(sourceWs.url, { waitUntil: 'networkidle' });
+		await expect(page.locator('#pw-mastheads, #masthead').first()).toBeVisible();
+		await expect(page.locator('[data-rw-app-shell="admin"][data-rw-shell-layout="sidebar"]')).toBeVisible();
+		await expect(page.locator('html')).toHaveAttribute('data-rw-shell-mode', 'admin');
+
+		// Open ModuleSwitcher in classic admin mode and verify NO workspace item links contain ?ws=1
+		const sidebar = page.locator('[data-rw-sidebar]');
+		await sidebar.locator('[data-rw-module-switcher]').click();
+		const switcherMenu = page.locator('[data-rw-module-switcher-menu]');
+		await expect(switcherMenu).toBeVisible();
+
+		const switcherHrefs = await switcherMenu
+			.locator('[data-rw-module-switcher-item] a[href]')
+			.evaluateAll((els) => els.map((el) => el.getAttribute('href') || ''));
+		expect(switcherHrefs.length).toBeGreaterThan(0);
+		for (const href of switcherHrefs) {
+			expect(href).not.toMatch(/[?&]ws=1\b/);
 		}
 
-		try {
-			const candidates = await page.evaluate(() => {
-				const pageScript = document.querySelector('script[type="application/json"][data-page="app"]');
-				if (!pageScript?.textContent) return [];
-				try {
-					const parsed = JSON.parse(pageScript.textContent);
-					const rawList = parsed?.props?.workspaces || parsed?.props?.workspace?.workspaces || [];
-					const list = Array.isArray(rawList) ? rawList : Object.values(rawList);
-					return list
-						.filter(
-							(w: { id?: string; url?: string; component?: string }) =>
-								Boolean(w?.url && w?.component && w.id !== 'workspace' && w.id !== 'commerce')
-						)
-						.map((w: { id: string; url: string }) => ({ id: String(w.id), url: String(w.url) }));
-				} catch {
-					return [];
+		// Switch to another module and confirm we stay in classic AdminTheme (NOT full-screen Workspace)
+		const targetLink = switcherMenu.locator(`[data-rw-module-switcher-item="${targetWs.id}"] a[href]`).first();
+		await expect(targetLink).toBeVisible();
+		const expectedTargetUrl = new URL(targetWs.url, page.url());
+		await Promise.all([
+			page.waitForURL((u) => u.pathname === expectedTargetUrl.pathname),
+			targetLink.click(),
+		]);
+		await page.waitForLoadState('networkidle');
+
+		expect(page.url()).not.toMatch(/[?&]ws=1\b/);
+		await expect(page.locator('#pw-mastheads, #masthead').first()).toBeVisible();
+		await expect(page.locator('[data-rw-app-shell="admin"][data-rw-shell-layout="sidebar"]')).toBeVisible();
+		await expect(page.locator('html')).toHaveAttribute('data-rw-shell-mode', 'admin');
+
+		tracker.assertNoErrors();
+	});
+
+	test('keeps modal, sheet, and drawer contents stationary and select/combobox dropdowns usable when opened inside top-layer dialogs', async ({
+		page,
+	}) => {
+		const tracker = attachRuntimeErrorTracker(page);
+		await page.goto(getAdminUrl('workspace/'), { waitUntil: 'networkidle' });
+
+		for (const kind of ['dialog', 'sheet', 'drawer'] as const) {
+			await page.evaluate((k) => {
+				const rt = (window as unknown as {
+					ReactWorkspaceRuntime: {
+						React: typeof import('react');
+						ReactDOM: { flushSync: (fn: () => void) => void };
+						ReactDOMClient?: { createRoot: (el: Element) => { render: (node: unknown) => void; unmount: () => void } };
+						createRoot?: (el: Element) => { render: (node: unknown) => void; unmount: () => void };
+						UI: Record<string, unknown>;
+					};
+				}).ReactWorkspaceRuntime;
+				const { React, ReactDOM, ReactDOMClient, UI } = rt;
+				const prevHost = document.getElementById('e2e-modal-dropdown-host');
+				if (prevHost) {
+					(prevHost as unknown as { __root?: { unmount: () => void } }).__root?.unmount();
+					prevHost.remove();
 				}
+				const host = document.createElement('div');
+				host.id = 'e2e-modal-dropdown-host';
+				document.body.appendChild(host);
+				const root = (ReactDOMClient?.createRoot ?? rt.createRoot)!(host);
+				(host as unknown as { __root?: { unmount: () => void } }).__root = root;
+
+				const Comp = (k === 'dialog' ? UI.Dialog : k === 'sheet' ? UI.Sheet : UI.Drawer) as React.ComponentType<Record<string, unknown>>;
+				const Combobox = UI.Combobox as React.ComponentType<Record<string, unknown>>;
+				const options = Array.from({ length: 12 }, (_, i) => ({
+					value: `opt_${i}`,
+					label: `Option ${i}`,
+				}));
+
+				function Harness() {
+					const [val, setVal] = React.useState('opt_0');
+					const [open, setOpen] = React.useState(true);
+					return React.createElement(
+						Comp,
+						{
+							open,
+							onOpenChange: setOpen,
+							title: `Dropdown Test ${k}`,
+							...(k === 'drawer' ? { side: 'left' } : {}),
+						},
+						React.createElement(
+							'div',
+							{
+								className: 'space-y-4',
+								style: k === 'dialog' ? undefined : { paddingTop: '540px' },
+							},
+							React.createElement('p', { id: 'e2e-dlg-para' }, `Body copy inside ${k}`),
+							React.createElement(Combobox, {
+								id: 'e2e-dlg-combo',
+								options,
+								value: val,
+								onValueChange: setVal,
+							}),
+							React.createElement('span', { id: 'e2e-dlg-val' }, val)
+						)
+					);
+				}
+
+				ReactDOM.flushSync(() => root.render(React.createElement(Harness)));
+			}, kind);
+
+			// Wait for dialog entrance transition to finish
+			await page.waitForTimeout(250);
+
+			const before = await page.evaluate(() => {
+				const dlg = document.querySelector('dialog[open]') as HTMLElement;
+				const dlgRect = dlg.getBoundingClientRect();
+				const paraRect = document.getElementById('e2e-dlg-para')!.getBoundingClientRect();
+				const comboRect = document.getElementById('e2e-dlg-combo')!.getBoundingClientRect();
+				return {
+					dlgTop: dlgRect.top,
+					dlgBottom: dlgRect.bottom,
+					paraTop: paraRect.top,
+					comboTop: comboRect.top,
+				};
 			});
 
-			expect(candidates.length).toBeGreaterThanOrEqual(2);
-			const sourceWs = candidates[0]!;
-			const targetWs = candidates[1]!;
-			expect(sourceWs.url).not.toMatch(/[?&]ws=1\b/);
-			expect(targetWs.url).not.toMatch(/[?&]ws=1\b/);
+			await page.locator('#e2e-dlg-combo').click();
+			const listbox = page.locator('[role="listbox"]').last();
+			await expect(listbox).toBeVisible();
 
-			// Open source module in classic Setup > <Module> (admin shellMode)
-			await page.goto(sourceWs.url, { waitUntil: 'networkidle' });
-			await expect(page.locator('#pw-mastheads, #masthead').first()).toBeVisible();
-			await expect(page.locator('[data-rw-app-shell="admin"][data-rw-shell-layout="sidebar"]')).toBeVisible();
-			await expect(page.locator('html')).toHaveAttribute('data-rw-shell-mode', 'admin');
+			const after = await page.evaluate(() => {
+				const dlg = document.querySelector('dialog[open]') as HTMLElement;
+				const dlgRect = dlg.getBoundingClientRect();
+				const paraRect = document.getElementById('e2e-dlg-para')!.getBoundingClientRect();
+				const comboRect = document.getElementById('e2e-dlg-combo')!.getBoundingClientRect();
+				const listEl = document.querySelector('[role="listbox"]')!;
+				const popupEl = listEl.closest('[data-rw-portal-overlay]') ?? listEl;
+				const listRect = popupEl.getBoundingClientRect();
+				return {
+					scrollTop: dlg.scrollTop,
+					scrollLeft: dlg.scrollLeft,
+					dlgTop: dlgRect.top,
+					dlgBottom: dlgRect.bottom,
+					paraTop: paraRect.top,
+					comboTop: comboRect.top,
+					listTop: listRect.top,
+					listBottom: listRect.bottom,
+					listWidth: listRect.width,
+					listHeight: listRect.height,
+					vh: window.innerHeight,
+				};
+			});
 
-			// Open ModuleSwitcher in classic admin mode and verify NO workspace item links contain ?ws=1
-			const sidebar = page.locator('[data-rw-sidebar]');
-			await sidebar.locator('[data-rw-module-switcher]').click();
-			const switcherMenu = page.locator('[data-rw-module-switcher-menu]');
-			await expect(switcherMenu).toBeVisible();
+			// Dialog itself must never scroll, and its content must stay inside the dialog without shifting out of view
+			expect(after.scrollTop).toBe(0);
+			expect(after.scrollLeft).toBe(0);
+			expect(Math.abs(after.paraTop - before.paraTop)).toBeLessThanOrEqual(2);
+			expect(Math.abs(after.comboTop - before.comboTop)).toBeLessThanOrEqual(2);
+			expect(after.paraTop).toBeGreaterThanOrEqual(after.dlgTop);
+			expect(after.listWidth).toBeGreaterThan(100);
+			expect(after.listHeight).toBeGreaterThan(40);
+			expect(after.listTop).toBeGreaterThanOrEqual(0);
+			expect(after.listBottom).toBeLessThanOrEqual(after.vh + 2);
 
-			const switcherHrefs = await switcherMenu
-				.locator('[data-rw-module-switcher-item] a[href]')
-				.evaluateAll((els) => els.map((el) => el.getAttribute('href') || ''));
-			expect(switcherHrefs.length).toBeGreaterThan(0);
-			for (const href of switcherHrefs) {
-				expect(href).not.toMatch(/[?&]ws=1\b/);
-			}
+			// Selecting an option must update value and keep the modal/sheet/drawer open
+			await listbox.getByRole('option', { name: 'Option 5', exact: true }).click();
+			await expect(page.locator('#e2e-dlg-val')).toHaveText('opt_5');
+			await expect(page.locator('dialog[open]')).toBeVisible();
 
-			// Switch to another module and confirm we stay in classic AdminTheme (NOT full-screen Workspace)
-			const targetLink = switcherMenu.locator(`[data-rw-module-switcher-item="${targetWs.id}"] a[href]`).first();
-			await expect(targetLink).toBeVisible();
-			const expectedTargetUrl = new URL(targetWs.url, page.url());
-			await Promise.all([
-				page.waitForURL((u) => u.pathname === expectedTargetUrl.pathname),
-				targetLink.click(),
-			]);
-			await page.waitForLoadState('networkidle');
-
-			expect(page.url()).not.toMatch(/[?&]ws=1\b/);
-			await expect(page.locator('#pw-mastheads, #masthead').first()).toBeVisible();
-			await expect(page.locator('[data-rw-app-shell="admin"]')).toBeVisible();
-			await expect(page.locator('html')).toHaveAttribute('data-rw-shell-mode', 'admin');
-		} finally {
-			if (!wasAlreadySidebar) {
-				await page.goto(getAdminUrl('workspace/'), { waitUntil: 'networkidle' });
-				const userMenuTrigger = page.locator('[data-rw-user-menu-trigger]:visible').first();
-				if (await userMenuTrigger.isVisible().catch(() => false)) {
-					await userMenuTrigger.click();
-					await expect(page.locator('[data-rw-user-menu]')).toBeVisible();
-					const topbarBtn = page.locator('[data-rw-shell-layout-option="topbar"]');
-					if ((await topbarBtn.count()) > 0 && (await topbarBtn.getAttribute('aria-pressed')) !== 'true') {
-						await Promise.all([waitForWorkspacePrefsPost(page), topbarBtn.click()]);
-					} else {
-						await page.keyboard.press('Escape');
-					}
-				}
-			}
+			await page.evaluate(() => {
+				const host = document.getElementById('e2e-modal-dropdown-host') as (HTMLElement & { __root?: { unmount: () => void } }) | null;
+				host?.__root?.unmount();
+				host?.remove();
+			});
 		}
 
 		tracker.assertNoErrors();

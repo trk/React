@@ -1553,14 +1553,12 @@ test('WorkspacePreferenceStore flock mutation preserves keys, EditPresenceStore 
 		$prefStore->reset($user);
 		$prefStore->setThemeMode('dark', $user);
 		$prefStore->setThemePreset('ocean', $user);
-		$prefStore->setShellLayout('sidebar', $user);
 		$prefStore->setSidebarCollapsed(true, $user);
 		$prefStore->toggleFavorite('orders-ws', $user);
 
 		$loaded = $prefStore->load($user);
 		expect($loaded['themeMode'])->toBe('dark')
 			->and($loaded['themePreset'])->toBe('ocean')
-			->and($loaded['shellLayout'])->toBe('sidebar')
 			->and($loaded['sidebarCollapsed'])->toBeTrue()
 			->and($loaded['favorites'])->toBe(['orders-ws']);
 
@@ -1616,7 +1614,7 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 	$wsInfo = require $wsInfoPath;
 	expect((int) ($wsInfo['version'] ?? 999999))->toBeLessThanOrEqual((int) ($mainInfo['version'] ?? 0));
 
-	// 2. forgetDeferredRegistrations() detaches ALL 8 deferred registrars, and deferLinkResolverRegistration() works
+	// 2. forgetDeferredRegistrations() detaches ALL deferred registrars, and deferLinkResolverRegistration() works
 	$probe = new class extends \ProcessWire\Wire {};
 	$pw->wire($probe);
 	$isolatedReact = new React();
@@ -1627,7 +1625,6 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 		'wd' => 0,
 		'media' => 0,
 		'vp' => 0,
-		'shell' => 0,
 		'cmd' => 0,
 		'prov' => 0,
 		'rel' => 0,
@@ -1650,9 +1647,6 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 		React::deferViewportModeRegistration($probe, static function () use (&$firedCounts): void {
 			$firedCounts['vp']++;
 		});
-		React::deferShellLayoutRegistration($probe, static function () use (&$firedCounts): void {
-			$firedCounts['shell']++;
-		});
 		React::deferCommandSearchRegistration($probe, static function () use (&$firedCounts): void {
 			$firedCounts['cmd']++;
 		});
@@ -1673,7 +1667,6 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 	$isolatedReact->widgets();
 	$isolatedReact->media();
 	$isolatedReact->getRegisteredViewportModes();
-	$isolatedReact->shellLayouts();
 	$isolatedReact->commandSearch();
 	$isolatedReact->providers();
 	$isolatedReact->relations();
@@ -1684,7 +1677,6 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 		'wd' => 0,
 		'media' => 0,
 		'vp' => 0,
-		'shell' => 0,
 		'cmd' => 0,
 		'prov' => 0,
 		'rel' => 0,
@@ -1719,20 +1711,7 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 	React::forgetSharedViewportMode($vpModeKey);
 	expect($isolatedReact->getRegisteredViewportModes())->not->toHaveKey($vpModeKey);
 
-	// 4. shellLayouts() does NOT pull 'workspace' capability modules when $hubActive === false
-	$noHubReact = new React();
-	$pw->wire($noHubReact);
-	$noHubReact->setWorkspaceHubEnabled(false);
-	$refLoader = new \ReflectionProperty(React::class, 'capabilityLoader');
-	$layoutsNoHub = $noHubReact->shellLayouts();
-	$loaderInstance = $refLoader->getValue($noHubReact);
-	$pulledCaps = $loaderInstance instanceof \Totoglu\React\Workspace\WorkspaceCapabilityLoader
-		? (new \ReflectionProperty($loaderInstance, 'pulledCapabilities'))->getValue($loaderInstance)
-		: [];
-	expect($layoutsNoHub->has('topbar'))->toBeTrue()
-		->and($pulledCaps)->not->toHaveKey('workspace');
-
-	// 5. EditPresenceStore::pruneExpiredFiles() sweeps stale orphaned *.json.lock while preserving fresh ones
+	// 4. EditPresenceStore::pruneExpiredFiles() sweeps stale orphaned *.json.lock while preserving fresh ones
 	$presenceStore = $react->presence();
 	$orphanKey = 'orphan-lock-' . $suffix;
 	$orphanJson = $presenceStore->filePath($orphanKey);
@@ -1752,7 +1731,7 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 	$memMap = $refMemCache->getValue($prefStore);
 	expect($memMap)->toHaveKey((int) $superUser->id);
 
-	// 7. ReactGatewayRouter::handleWorkspacePrefsAction() enforces noDarkMode, hasValidCustomTokens(), and ShellLayoutRegistry::has() in save & import_layout
+	// 7. ReactGatewayRouter::handleWorkspacePrefsAction() enforces noDarkMode and hasValidCustomTokens() in save & import_layout
 	$users = wire('users');
 	$config = wire('config');
 	$prevUser = wire('user');
@@ -1769,25 +1748,6 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 		], false, $superUser);
 		expect($badCustomSave['ok'] ?? true)->toBeFalse()
 			->and($badCustomSave['status'] ?? 0)->toBe(422);
-
-		$badLayoutSave = $react->handleWorkspacePrefsAction([
-			'_requestMethod' => 'POST',
-			'action' => 'save',
-			'shellLayout' => 'nonexistent_layout_' . $suffix,
-		], false, $superUser);
-		expect($badLayoutSave['ok'] ?? true)->toBeFalse()
-			->and($badLayoutSave['status'] ?? 0)->toBe(422);
-
-		$badLayoutImport = $react->handleWorkspacePrefsAction([
-			'_requestMethod' => 'POST',
-			'action' => 'import_layout',
-			'preset' => [
-				'favorites' => [],
-				'shellLayout' => 'nonexistent_layout_' . $suffix,
-			],
-		], false, $superUser);
-		expect($badLayoutImport['ok'] ?? true)->toBeFalse()
-			->and($badLayoutImport['status'] ?? 0)->toBe(422);
 
 		$config->AdminThemeUikit = array_merge(is_array($origConfigAdminTheme) ? $origConfigAdminTheme : [], ['noDarkMode' => true]);
 		$darkSave = $react->handleWorkspacePrefsAction([
@@ -1926,8 +1886,8 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 		// ___uninstall() cleans up scoped deferred hooks, pages_meta, presence, preferences, and cache dirs
 		$stubHookProbe = new class extends \ProcessWire\Wire {};
 		$stubHookProbe->setWire($stubWire);
-		React::deferShellLayoutRegistration($stubHookProbe, static function (): void {});
-		React::deferShellLayoutRegistration($liveSiblingProbe, static function (): void {});
+		React::deferCommandSearchRegistration($stubHookProbe, static function (): void {});
+		React::deferCommandSearchRegistration($liveSiblingProbe, static function (): void {});
 
 		$isolatedLifecycleReact->___uninstall();
 
@@ -1936,8 +1896,8 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 			->and($stubSession->removed)->toBeTrue()
 			->and(is_dir($tmpSandbox . '/assets/vector-icons'))->toBeFalse()
 			->and(is_dir($tmpSandbox . '/assets/cache/React'))->toBeFalse()
-			->and($isolatedLifecycleReact->getHooks('registerShellLayouts'))->toBe([])
-			->and($react->getHooks('registerShellLayouts'))->not->toBe([]);
+			->and($isolatedLifecycleReact->getHooks('registerCommandSearch'))->toBe([])
+			->and($react->getHooks('registerCommandSearch'))->not->toBe([]);
 	} finally {
 		React::forgetDeferredRegistrations($liveSiblingProbe);
 		$refSharedWs->setValue(null, $snapSharedWs);
@@ -1978,7 +1938,6 @@ test('WorkspacePreferenceStore importPreset/exportPreset persists themeMode/them
 					'widgetSizes' => [],
 					'themeMode' => 'dark',
 					'themePreset' => 'ocean',
-					'shellLayout' => 'sidebar',
 					'sidebarCollapsed' => true,
 				],
 			],

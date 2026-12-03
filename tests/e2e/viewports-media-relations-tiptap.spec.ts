@@ -146,10 +146,15 @@ test.describe('ProcessReactWorkspace Comprehensive Subsystems E2E (Viewports, Me
 		await page.locator('[data-rw-confirm-accept]').click();
 		await expect(vp.getByRole('button', { name: 'Flagship Preset' })).toHaveCount(0);
 
-		// 5. Column picker opens and toggles column visibility cleanly
-		await vp.getByRole('button', { name: 'Columns' }).click();
-		await expect(vp.getByText('Toggle Columns')).toBeVisible();
-		await vp.getByRole('button', { name: 'Columns' }).click();
+		// 5. Column picker opens in a portaled Popover and toggles column visibility cleanly
+		const columnsTrigger = vp.locator('[data-rw-viewport-columns-trigger]');
+		await columnsTrigger.click();
+		const columnsPopover = page.locator('[data-rw-viewport-columns-popover]');
+		await expect(columnsPopover).toBeVisible();
+		await expect(columnsPopover.getByText('Toggle Columns')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(columnsPopover).toHaveCount(0);
+		await expect(columnsTrigger).toBeFocused();
 
 		tracker.assertNoErrors();
 	});

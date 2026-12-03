@@ -309,7 +309,7 @@ process.stdout.write(JSON.stringify({
 		expect(result.recordHeaderReplaced).toBe(true);
 	});
 
-	it('exposes all 15 Layout shell symbols and extra Fields controls via typed SDK files and ReactInertia proxy', () => {
+	it('exposes all 10 Layout shell symbols and extra Fields controls via typed SDK files and ReactInertia proxy', () => {
 		const sdkLayout = readFileSync(resolve(MODULE_DIR, 'resources/ts/sdk/layout.ts'), 'utf8');
 		for (const symbol of [
 			'AppShell',
@@ -317,14 +317,9 @@ process.stdout.write(JSON.stringify({
 			'EditPresenceBanner',
 			'postWorkspacePreferenceAction',
 			'renderNoticeMarkup',
-			'registerShellLayout',
-			'getShellLayout',
-			'listShellLayouts',
-			'resolveShellLayoutDefinition',
-			'useShellLayout',
+			'useSidebarCollapsed',
 			'ModuleSwitcher',
 			'UserAccountMenu',
-			'TopbarShellLayout',
 			'SidebarShellLayout',
 			'useEditPresence',
 		]) {

@@ -2004,3 +2004,44 @@ test('TiptapMediaLinkGateway enforces assembleClientContext RBAC, skipFields, pa
 		}
 	}
 });
+
+test('InputfieldTiptap respects features[] slashMenu override across core/canvas/blocks presets and emits cspNonce on preset sync script', function (): void {
+	$modules = wire('modules');
+	$config = wire('config');
+
+	// P0-6: features[] slashMenu checkbox overrides preset default in core, canvas, and blocks
+	/** @var InputfieldTiptap $coreWithSlash */
+	$coreWithSlash = $modules->get('InputfieldTiptap');
+	$coreWithSlash->set('preset', 'core');
+	$coreWithSlash->set('features', ['toolbar', 'slashMenu']);
+	expect($coreWithSlash->resolveEditorSettings()['slashMenu'])->toBeTrue();
+
+	/** @var InputfieldTiptap $canvasWithoutSlash */
+	$canvasWithoutSlash = $modules->get('InputfieldTiptap');
+	$canvasWithoutSlash->set('preset', 'canvas');
+	$canvasWithoutSlash->set('features', ['bubbleMenu', 'statusbar', 'blockHandles']);
+	expect($canvasWithoutSlash->resolveEditorSettings()['slashMenu'])->toBeFalse();
+
+	/** @var InputfieldTiptap $blocksWithoutSlash */
+	$blocksWithoutSlash = $modules->get('InputfieldTiptap');
+	$blocksWithoutSlash->set('preset', 'blocks');
+	$blocksWithoutSlash->set('features', ['toolbar', 'bubbleMenu']);
+	expect($blocksWithoutSlash->resolveEditorSettings()['slashMenu'])->toBeFalse();
+
+	// P1-1: TiptapConfigFormBuilder attaches configured cspNonce on inline preset sync script
+	$prevNonce = $config->get('cspNonce');
+	try {
+		$config->set('cspNonce', 'nonce-xyz-123');
+		$wrapperWithNonce = TiptapConfigFormBuilder::buildFieldConfigInputfields($canvasWithoutSlash, new InputfieldWrapper());
+		$syncHtml = (string) ($wrapperWithNonce->getChildByName('_tiptap_preset_sync')?->val() ?? '');
+		expect($syncHtml)->toContain('<script nonce="nonce-xyz-123" data-rw-tiptap-preset-sync="1">');
+
+		$config->set('cspNonce', '');
+		$wrapperNoNonce = TiptapConfigFormBuilder::buildFieldConfigInputfields($canvasWithoutSlash, new InputfieldWrapper());
+		$syncHtmlNoNonce = (string) ($wrapperNoNonce->getChildByName('_tiptap_preset_sync')?->val() ?? '');
+		expect($syncHtmlNoNonce)->toContain('<script data-rw-tiptap-preset-sync="1">')
+			->and($syncHtmlNoNonce)->not->toContain('nonce=');
+	} finally {
+		$config->set('cspNonce', $prevNonce);
+	}
+});

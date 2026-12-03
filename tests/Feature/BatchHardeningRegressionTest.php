@@ -422,7 +422,7 @@ test('React lifecycle: ___upgrade(), WorkspacePreferenceStore::reconcile() zero-
 	$scratchReact = new React();
 	wire($scratchReact);
 	$scratchReact->___upgrade(33, 34);
-	expect($scratchReact->shellLayouts()->has('topbar'))->toBeTrue();
+	expect($scratchReact->workspaces())->toBeInstanceOf(\Totoglu\React\Workspace\WorkspaceRegistry::class);
 });
 
 test('Cycle 2 hardening regressions: URL sanitizer, password redaction, condition markup, provider sort/of(), Tiptap/Media RBAC & masking', function (): void {
@@ -3250,6 +3250,112 @@ test('Hardening regression lock: page_link page-edit-images, SVG namespace/attr/
 		}
 		if ($prevUser instanceof User && $prevUser->id > 0) {
 			$users->setCurrentUser($prevUser);
+		}
+	}
+});
+
+test('ReactControlRegistry and React::renderIsland publish InertiaShared i18n and default-true config checkboxes persist uncheckedValue 0', function (): void {
+	$config = wire('config');
+	$modules = wire('modules');
+	$fields = wire('fields');
+	/** @var React $react */
+	$react = $modules->get('React');
+
+	$prevShared = $config->js('InertiaShared');
+	try {
+		// P0-4a: ReactControlRegistry::enqueueAssetsForBridge() publishes InertiaShared i18n
+		$config->js('InertiaShared', []);
+		$react->controls()->enqueueAssetsForBridge([
+			'explicit' => 'repeater',
+			'canonical' => 'repeater',
+			'island' => 'ReactWorkspace/FieldControl',
+			'isExtra' => false,
+			'needsCalendar' => false,
+		]);
+		$bridgeShared = $config->js('InertiaShared');
+		expect(is_array($bridgeShared))->toBeTrue()
+			->and($bridgeShared['i18nLocale'] ?? '')->not->toBe('')
+			->and($bridgeShared['i18n.core']['sortable.grabbed'] ?? '')->not->toBe('');
+
+		// P0-4b: React::renderIsland() publishes InertiaShared i18n
+		$config->js('InertiaShared', []);
+		$react->renderIsland('ReactWorkspace/FieldControl', []);
+		$islandShared = $config->js('InertiaShared');
+		expect(is_array($islandShared))->toBeTrue()
+			->and($islandShared['i18nLocale'] ?? '')->not->toBe('')
+			->and($islandShared['i18n.core']['sortable.grabbed'] ?? '')->not->toBe('');
+	} finally {
+		$config->js('InertiaShared', $prevShared);
+	}
+
+	// P0-5: Default-true InputfieldCheckbox config fields specify uncheckedValue = 0 and persist false on Field save
+	$tmpSuffix = bin2hex(random_bytes(4));
+	$createdFields = [];
+	try {
+		$cases = [
+			['FieldtypeText', 'InputfieldReactCondition', 'allowNegate'],
+			['FieldtypeText', 'InputfieldReactLink', 'enableTarget'],
+			['FieldtypeText', 'InputfieldReactIcon', 'allowColor'],
+			['FieldtypeText', 'InputfieldReactKeyValue', 'allowEmptyValues'],
+		];
+		foreach ($cases as [$ftName, $ifName, $settingKey]) {
+			$f = new Field();
+			$f->type = $modules->get($ftName);
+			$f->name = 'rw_cb_' . strtolower($settingKey) . '_' . $tmpSuffix;
+			$f->set('inputfieldClass', $ifName);
+			$fields->save($f);
+			$createdFields[] = $f;
+
+			/** @var \ProcessWire\Inputfield $if */
+			$if = $modules->get($ifName);
+			$cfgFields = $if->getConfigInputfields();
+			$cb = $cfgFields->getChildByName($settingKey);
+			expect($cb)->toBeInstanceOf(\ProcessWire\InputfieldCheckbox::class)
+				->and($cb->get('uncheckedValue'))->toBe(0);
+
+			// Simulate ProcessField saving an unchecked checkbox
+			$emptyInput = [];
+			$cb->processInput(new \ProcessWire\WireInputData($emptyInput));
+			$f->set($settingKey, $cb->val());
+			$fields->save($f);
+
+			$stmt = wire('database')->prepare('SELECT data FROM fields WHERE id=:id');
+			$stmt->bindValue(':id', $f->id, \PDO::PARAM_INT);
+			$stmt->execute();
+			$persisted = json_decode((string) $stmt->fetchColumn(), true);
+			expect(is_array($persisted))->toBeTrue()
+				->and($persisted[$settingKey] ?? null)->toBe(0);
+		}
+
+		// MarkupReactTab lazyLoad
+		/** @var \ProcessWire\MarkupReactTab $tabMod */
+		$tabMod = $modules->get('MarkupReactTab');
+		$tabCfg = $tabMod->getConfigInputfields();
+		$lazyCb = $tabCfg->getChildByName('lazyLoad');
+		expect($lazyCb)->toBeInstanceOf(\ProcessWire\InputfieldCheckbox::class)
+			->and($lazyCb->get('uncheckedValue'))->toBe(0);
+
+		// ReactControlRegistry checkbox extras (e.g. rwShowStrength)
+		$textField = new \ProcessWire\Field();
+		$textField->type = $modules->get('FieldtypeText');
+		$textField->name = 'rw_cb_ctrl_' . $tmpSuffix;
+		$textField->set('rwControl', 'password');
+		$fields->save($textField);
+		$createdFields[] = $textField;
+
+		$ctrlWrapper = new \ProcessWire\InputfieldWrapper();
+		$react->controls()->buildFieldConfigInputfields($textField, $ctrlWrapper);
+		$strengthCb = $ctrlWrapper->getChildByName('rwShowStrength');
+		expect($strengthCb)->toBeInstanceOf(\ProcessWire\InputfieldCheckbox::class)
+			->and($strengthCb->get('uncheckedValue'))->toBe(0);
+	} finally {
+		foreach ($createdFields as $cf) {
+			if ($cf instanceof Field && $cf->id > 0) {
+				try {
+					$fields->delete($cf);
+				} catch (\Throwable) {
+				}
+			}
 		}
 	}
 });

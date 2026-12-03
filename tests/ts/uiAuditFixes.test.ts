@@ -16,7 +16,7 @@ import { RadioRelationWidget } from '../../resources/ts/fields/controls/relation
 import { PickerDrawerRelationWidget } from '../../resources/ts/fields/controls/relation/PickerDrawerRelationWidget';
 import { TreeSelectRelationWidget } from '../../resources/ts/fields/controls/relation/TreeSelectRelationWidget';
 import { RelationItemVisual } from '../../resources/ts/fields/controls/relation/typesAndHelpers';
-import { useShellLayout } from '../../resources/ts/layout/useShellLayout';
+import { useSidebarCollapsed } from '../../resources/ts/layout/useSidebarCollapsed';
 import { shouldIgnoreEscapeEvent } from '../../resources/ts/lib/utils';
 import { setKeyboardShortcutsEnabled, registerKeyboardShortcuts } from '../../resources/ts/hooks/useKeyboardShortcuts';
 import { CommandEmpty, CommandItem, CommandList } from '../../resources/ts/ui/primitives/Command';
@@ -589,39 +589,38 @@ describe('UI Audit Fixes Regression Suite', () => {
 		expect(cbSrc).toContain("nextOperator === 'in'");
 	});
 
-	it('synchronizes useShellLayout state across independent hook instances via pw:react-shell-layout-change', async () => {
+	it('synchronizes useSidebarCollapsed state across independent hook instances via pw:react-sidebar-change', async () => {
 		const dom = installMiniDom();
 		restoreDom = dom.restore;
 		const container = dom.doc.createElement('div');
 		dom.doc.body.appendChild(container);
 		const root = createRoot(container as unknown as Element);
 
-		let snapshot: { shellLayout: string; sidebarCollapsed: boolean } | null = null;
+		let snapshot: { sidebarCollapsed: boolean } | null = null;
 		function Consumer() {
-			const state = useShellLayout({
-				initialLayout: 'topbar',
+			const state = useSidebarCollapsed({
 				initialSidebarCollapsed: false,
 				syncToServer: false,
 			});
-			snapshot = { shellLayout: state.shellLayout, sidebarCollapsed: state.sidebarCollapsed };
-			return React.createElement('div', { 'data-layout': state.shellLayout });
+			snapshot = { sidebarCollapsed: state.sidebarCollapsed };
+			return React.createElement('div', { 'data-collapsed': String(state.sidebarCollapsed) });
 		}
 
 		flushSync(() => {
 			root.render(React.createElement(Consumer));
 		});
 		await new Promise((r) => setTimeout(r, 10));
-		expect(snapshot).toEqual({ shellLayout: 'topbar', sidebarCollapsed: false });
+		expect(snapshot).toEqual({ sidebarCollapsed: false });
 
 		flushSync(() => {
 			dom.win.dispatchEvent(
-				new CustomEvent('pw:react-shell-layout-change', {
-					detail: { shellLayout: 'sidebar', sidebarCollapsed: true },
+				new CustomEvent('pw:react-sidebar-change', {
+					detail: { sidebarCollapsed: true },
 				})
 			);
 		});
 		await new Promise((r) => setTimeout(r, 10));
-		expect(snapshot).toEqual({ shellLayout: 'sidebar', sidebarCollapsed: true });
+		expect(snapshot).toEqual({ sidebarCollapsed: true });
 		flushSync(() => root.unmount());
 		await new Promise((r) => setTimeout(r, 10));
 	});
