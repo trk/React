@@ -245,6 +245,7 @@ function PageTreeBrowser({
 	const [childrenByParent, setChildrenByParent] = useState<Record<number, PwPagePickerItem[]>>({});
 	const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({ [rootParentId]: true });
 	const [loadingIds, setLoadingIds] = useState<Record<number, boolean>>({});
+	const [errorsByParent, setErrorsByParent] = useState<Record<number, string>>({});
 	const treeGenRef = useRef<number>(0);
 	const inFlightIdsRef = useRef<Set<number>>(new Set());
 
@@ -263,6 +264,12 @@ function PageTreeBrowser({
 			inFlightIdsRef.current.add(parentId);
 			const gen = treeGenRef.current;
 			setLoadingIds((prev) => ({ ...prev, [parentId]: true }));
+			setErrorsByParent((prev) => {
+				if (!(parentId in prev)) return prev;
+				const next = { ...prev };
+				delete next[parentId];
+				return next;
+			});
 			try {
 				const res = await fetchTiptapGet<{ ok: boolean; items: PwPagePickerItem[] }>(pwContext, {
 					action: 'pages',
@@ -274,10 +281,24 @@ function PageTreeBrowser({
 				if (gen !== treeGenRef.current) {
 					return;
 				}
-				setChildrenByParent((prev) => ({
-					...prev,
-					[parentId]: res?.ok && Array.isArray(res.items) ? res.items : [],
-				}));
+				if (res?.ok && Array.isArray(res.items)) {
+					setChildrenByParent((prev) => ({
+						...prev,
+						[parentId]: res.items,
+					}));
+				} else {
+					setErrorsByParent((prev) => ({
+						...prev,
+						[parentId]: t('link.treeLoadFailed', 'Failed to load pages.'),
+					}));
+				}
+			} catch (err) {
+				if (gen === treeGenRef.current) {
+					setErrorsByParent((prev) => ({
+						...prev,
+						[parentId]: err instanceof Error ? err.message : String(err),
+					}));
+				}
 			} finally {
 				inFlightIdsRef.current.delete(parentId);
 				if (gen === treeGenRef.current) {
@@ -285,7 +306,7 @@ function PageTreeBrowser({
 				}
 			}
 		},
-		[pwContext, langId]
+		[pwContext, langId, t]
 	);
 
 	useEffect(() => {
@@ -294,6 +315,7 @@ function PageTreeBrowser({
 		setChildrenByParent({});
 		setExpandedIds({ [rootParentId]: true });
 		setLoadingIds({});
+		setErrorsByParent({});
 		void loadChildren(rootParentId, includeRoot);
 	}, [loadChildren, rootParentId, includeRoot]);
 
@@ -316,6 +338,22 @@ function PageTreeBrowser({
 	): React.ReactNode => {
 		if (depth >= MAX_PW_TREE_DEPTH) {
 			return null;
+		}
+		const branchError = errorsByParent[parentId];
+		if (branchError && !loadingIds[parentId]) {
+			return (
+				<div role="alert" className="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-destructive">
+					<span className="truncate">{branchError}</span>
+					<Button
+						type="button"
+						variant="outline"
+						size="xs"
+						onClick={() => void loadChildren(parentId, depth === 0 && includeRoot)}
+					>
+						{t('common.retry', 'Retry')}
+					</Button>
+				</div>
+			);
 		}
 		const list = childrenByParent[parentId];
 		if (list === undefined || (loadingIds[parentId] && list.length === 0)) {
@@ -558,11 +596,13 @@ export function TiptapLinkDialog({
 
 	const [searchResults, setSearchResults] = useState<PwPagePickerItem[]>([]);
 	const [searchQuery, setSearchQuery] = useState<string>('');
+	const [searchError, setSearchError] = useState<string>('');
 	const [isSearching, setIsSearching] = useState<boolean>(false);
 	const [activeResultIdx, setActiveResultIdx] = useState<number>(-1);
 	const [selectedPage, setSelectedPage] = useState<{ id: number; title: string } | null>(null);
 	const [fileSourceKey, setFileSourceKey] = useState<string>('');
 	const [filesList, setFilesList] = useState<PwFilePickerItem[]>([]);
+	const [filesError, setFilesError] = useState<string>('');
 	const [loadingFiles, setLoadingFiles] = useState<boolean>(false);
 
 	const formId = useId();
@@ -600,6 +640,8 @@ export function TiptapLinkDialog({
 		setError('');
 		setSearchResults([]);
 		setSearchQuery('');
+		setSearchError('');
+		setFilesError('');
 		setActiveResultIdx(-1);
 		setSelectedPage(null);
 		setFileSourceKey(basePageId > 0 ? `page:${basePageId}` : hostMediaFields[0] ? `media:${hostMediaFields[0].name}` : '');
@@ -639,12 +681,14 @@ export function TiptapLinkDialog({
 		if (href === settledHrefRef.current || q.length < 2 || /^(?:https?:\/\/|mailto:|tel:|\/|#|\.\.?\/)/i.test(q) || q.includes('@')) {
 			setSearchResults([]);
 			setSearchQuery('');
+			setSearchError('');
 			setActiveResultIdx(-1);
 			return;
 		}
 		let cancelled = false;
 		const timer = window.setTimeout(async () => {
 			setIsSearching(true);
+			setSearchError('');
 			try {
 				const res = await fetchTiptapGet<{ ok: boolean; items: PwPagePickerItem[] }>(pwContext, {
 					action: 'pages',
@@ -656,6 +700,13 @@ export function TiptapLinkDialog({
 					setSearchResults(res?.ok && Array.isArray(res.items) ? res.items : []);
 					setSearchQuery(q);
 					setActiveResultIdx(-1);
+				}
+			} catch (err) {
+				if (!cancelled) {
+					setSearchResults([]);
+					setSearchQuery(q);
+					setActiveResultIdx(-1);
+					setSearchError(err instanceof Error ? err.message : String(err));
 				}
 			} finally {
 				if (!cancelled) {
@@ -677,6 +728,7 @@ export function TiptapLinkDialog({
 		let cancelled = false;
 		const load = async () => {
 			setLoadingFiles(true);
+			setFilesError('');
 			try {
 				let params: Record<string, string | number> | null = null;
 				if (fileSourceKey.startsWith('media:')) {
@@ -691,6 +743,11 @@ export function TiptapLinkDialog({
 					: null;
 				if (!cancelled) {
 					setFilesList(res?.ok && Array.isArray(res.files) ? res.files : []);
+				}
+			} catch (err) {
+				if (!cancelled) {
+					setFilesList([]);
+					setFilesError(err instanceof Error ? err.message : String(err));
 				}
 			} finally {
 				if (!cancelled) {
@@ -711,6 +768,7 @@ export function TiptapLinkDialog({
 		setHref(nextHref);
 		setSearchResults([]);
 		setSearchQuery('');
+		setSearchError('');
 		setActiveResultIdx(-1);
 		setError('');
 		if (page) {
@@ -812,7 +870,7 @@ export function TiptapLinkDialog({
 	const attributeCount =
 		(titleAttr.trim() ? 1 : 0) + (targetAttr ? 1 : 0) + relTokens.length + classTokens.length;
 	const listboxId = `${formId}-results`;
-	const showResults = searchResults.length > 0 || (searchQuery !== '' && !isSearching);
+	const showResults = searchResults.length > 0 || Boolean(searchError) || (searchQuery !== '' && !isSearching);
 	const chipClass = (active: boolean) =>
 		cn(
 			'rounded-md border px-2.5 py-1 font-mono text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -938,6 +996,7 @@ export function TiptapLinkDialog({
 											setSelectedPage(null);
 											setSearchResults([]);
 											setSearchQuery('');
+											setSearchError('');
 											hrefInputRef.current?.focus();
 										}}
 										aria-label={t('link.clearUrl', 'Clear URL')}
@@ -949,7 +1008,15 @@ export function TiptapLinkDialog({
 							</div>
 
 							{showResults ? (
-								searchResults.length === 0 ? (
+								searchError ? (
+									<p
+										role="alert"
+										className="rounded-md border border-destructive/40 bg-popover px-2.5 py-2 text-xs font-medium text-destructive shadow-md"
+										data-rw-pw-link-autocomplete=""
+									>
+										{searchError}
+									</p>
+								) : searchResults.length === 0 ? (
 									<p
 										role="status"
 										className="rounded-md border border-border bg-popover px-2.5 py-2 text-xs text-muted-foreground shadow-md"
@@ -1069,6 +1136,10 @@ export function TiptapLinkDialog({
 												<p className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground" role="status">
 													<DynamicIcon name="loader-2" className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
 													{t('link.loadingFiles', 'Loading files...')}
+												</p>
+											) : filesError ? (
+												<p role="alert" className="px-2 py-1.5 text-xs font-medium text-destructive">
+													{filesError}
 												</p>
 											) : filesList.length === 0 ? (
 												<p className="px-2 py-1.5 text-xs text-muted-foreground">
@@ -1419,6 +1490,10 @@ export function TiptapImageDialog({
 	const [basename, setBasename] = useState<string>('');
 	const [ownerPageId, setOwnerPageId] = useState<number>(0);
 	const [ownerMediaToken, setOwnerMediaToken] = useState<string>('');
+	const [selectedMediaId, setSelectedMediaId] = useState<string>('');
+	const [providerItems, setProviderItems] = useState<PwImagePickerItem[]>([]);
+	const [providerQuery, setProviderQuery] = useState<string>('');
+	const [loadingProviderItems, setLoadingProviderItems] = useState<boolean>(false);
 	const [naturalW, setNaturalW] = useState<number>(0);
 	const [naturalH, setNaturalH] = useState<number>(0);
 	const [canResizeServer, setCanResizeServer] = useState<boolean>(false);
@@ -1445,12 +1520,16 @@ export function TiptapImageDialog({
 	const previewImgRef = useRef<HTMLImageElement | null>(null);
 	const cropDragCleanupRef = useRef<(() => void) | null>(null);
 	const inspectSeqRef = useRef<number>(0);
+	const librarySeqRef = useRef<number>(0);
+	const providerSeqRef = useRef<number>(0);
 	const formId = useId();
 
 	useEffect(() => {
 		return () => {
 			cropDragCleanupRef.current?.();
 			inspectSeqRef.current += 1;
+			librarySeqRef.current += 1;
+			providerSeqRef.current += 1;
 		};
 	}, []);
 
@@ -1462,6 +1541,7 @@ export function TiptapImageDialog({
 			setBasename(item.basename);
 			setOwnerPageId(item.pageId);
 			setOwnerMediaToken(item.mediaToken || '');
+			setSelectedMediaId(item.mediaId || '');
 			setNaturalW(item.width);
 			setNaturalH(item.height);
 			setCanResizeServer(hasServerToken && (item.pageId > 0 || Boolean(item.mediaToken)));
@@ -1501,6 +1581,8 @@ export function TiptapImageDialog({
 		if (!open) {
 			cropDragCleanupRef.current?.();
 			inspectSeqRef.current += 1;
+			librarySeqRef.current += 1;
+			providerSeqRef.current += 1;
 			return;
 		}
 		setError('');
@@ -1533,6 +1615,7 @@ export function TiptapImageDialog({
 			setBasename(initialAttrs.src.split('/').pop()?.split('?')[0] || '');
 			setOwnerPageId(inferredPid);
 			setOwnerMediaToken(initialAttrs.mediaToken || '');
+			setSelectedMediaId(initialAttrs.mediaId || '');
 			setNaturalW(initialAttrs.width || 0);
 			setNaturalH(initialAttrs.height || 0);
 			setCanResizeServer(false);
@@ -1601,7 +1684,9 @@ export function TiptapImageDialog({
 			setCanUploadHere(false);
 			return;
 		}
+		const seq = ++librarySeqRef.current;
 		setLoadingImages(true);
+		setError('');
 		try {
 			if (sourceKey.startsWith('media:')) {
 				const fieldName = sourceKey.slice('media:'.length);
@@ -1621,12 +1706,18 @@ export function TiptapImageDialog({
 					mediaToken: hostField.mediaToken,
 					langId: langId && langId > 0 ? langId : undefined,
 				});
+				if (seq !== librarySeqRef.current) {
+					return;
+				}
 				if (res?.ok) {
 					setImagesList(Array.isArray(res.images) ? res.images : []);
 					setHasImageFields(true);
 					setCanUploadHere(Boolean(res.canUpload));
 					setUploadFields(Array.isArray(res.uploadFields) ? res.uploadFields : []);
 					setSelectedUploadField(res.uploadFields?.[0]?.name || fieldName);
+				} else {
+					setImagesList([]);
+					setError(t('image.loadFailed', 'Failed to load images.'));
 				}
 			} else if (sourceKey.startsWith('page:')) {
 				const pid = Number.parseInt(sourceKey.slice('page:'.length), 10);
@@ -1648,6 +1739,9 @@ export function TiptapImageDialog({
 					pageId: pid,
 					langId: langId && langId > 0 ? langId : undefined,
 				});
+				if (seq !== librarySeqRef.current) {
+					return;
+				}
 				if (res?.ok) {
 					if (res.pageTitle) setSourcePageTitle(res.pageTitle);
 					const items = Array.isArray(res.images) ? res.images : [];
@@ -1667,18 +1761,95 @@ export function TiptapImageDialog({
 								? pwContext.uploadFieldName
 								: fields[0]?.name || ''
 					);
+				} else {
+					setImagesList([]);
+					setError(t('image.loadFailed', 'Failed to load images.'));
 				}
 			}
+		} catch (err) {
+			if (seq === librarySeqRef.current) {
+				setError(err instanceof Error ? err.message : String(err));
+				setImagesList([]);
+			}
 		} finally {
-			setLoadingImages(false);
+			if (seq === librarySeqRef.current) {
+				setLoadingImages(false);
+			}
 		}
-	}, [open, hasServerToken, sourceKey, hostImageFields, pwContext, langId]);
+	}, [open, hasServerToken, sourceKey, hostImageFields, pwContext, langId, t]);
 
 	useEffect(() => {
 		if (open && view === 'library' && libraryTab === 'library' && sourceKey) {
 			void reloadLibraryImages();
 		}
 	}, [open, view, libraryTab, sourceKey, reloadLibraryImages]);
+
+	const reloadProviderItems = useCallback(async () => {
+		if (!open || !hasServerToken || !pwContext.hasLibraryProvider) {
+			return;
+		}
+		const seq = ++providerSeqRef.current;
+		setLoadingProviderItems(true);
+		setError('');
+		try {
+			const res = await fetchTiptapGet<{
+				ok: boolean;
+				items?: Array<Record<string, unknown>>;
+			}>(pwContext, {
+				action: 'library_browse',
+				kind: 'image',
+				q: providerQuery.trim() || undefined,
+				limit: 48,
+			});
+			if (seq !== providerSeqRef.current) {
+				return;
+			}
+			if (res?.ok && Array.isArray(res.items)) {
+				const mapped: PwImagePickerItem[] = res.items
+					.filter((it) => typeof it.url === 'string' && String(it.url).trim() !== '')
+					.map((it) => ({
+						pageId: 0,
+						mediaId: typeof it.id === 'string' ? it.id : '',
+						field: 'library',
+						fieldLabel: typeof it.folderLabel === 'string' && it.folderLabel ? it.folderLabel : 'Library',
+						basename: typeof it.filename === 'string' && it.filename ? it.filename : String(it.title || it.id || ''),
+						ext: typeof it.extension === 'string' ? it.extension : '',
+						url: String(it.url),
+						thumbUrl: typeof it.thumbUrl === 'string' && it.thumbUrl ? it.thumbUrl : String(it.url),
+						width: typeof it.width === 'number' ? it.width : 0,
+						height: typeof it.height === 'number' ? it.height : 0,
+						filesizeStr: typeof it.filesizeStr === 'string' ? it.filesizeStr : '',
+						description: typeof it.alt === 'string' && it.alt ? it.alt : typeof it.title === 'string' ? it.title : '',
+					}));
+				setProviderItems(mapped);
+			} else {
+				setProviderItems([]);
+				setError(t('image.loadFailed', 'Failed to load images.'));
+			}
+		} catch (err) {
+			if (seq === providerSeqRef.current) {
+				setError(err instanceof Error ? err.message : String(err));
+				setProviderItems([]);
+			}
+		} finally {
+			if (seq === providerSeqRef.current) {
+				setLoadingProviderItems(false);
+			}
+		}
+	}, [open, hasServerToken, pwContext, providerQuery, t]);
+
+	useEffect(() => {
+		if (!open || view !== 'library' || libraryTab !== 'asset-library' || !pwContext.hasLibraryProvider) {
+			return;
+		}
+		const delay = providerQuery.trim() === '' ? 0 : 220;
+		const timer = window.setTimeout(() => {
+			void reloadProviderItems();
+		}, delay);
+		return () => {
+			window.clearTimeout(timer);
+		};
+	}, [open, view, libraryTab, pwContext.hasLibraryProvider, providerQuery, reloadProviderItems]);
 
 	const handleUploadFiles = async (fileList: FileList | null) => {
 		if (!fileList || fileList.length === 0) {
@@ -1808,6 +1979,44 @@ export function TiptapImageDialog({
 		window.addEventListener('pointercancel', cleanupDrag);
 	};
 
+	const handleCropKeyDown = (mode: 'move' | 'se', e: React.KeyboardEvent<HTMLElement>) => {
+		if (!cropBox) {
+			return;
+		}
+		if (
+			e.key !== 'ArrowLeft' &&
+			e.key !== 'ArrowRight' &&
+			e.key !== 'ArrowUp' &&
+			e.key !== 'ArrowDown'
+		) {
+			return;
+		}
+		e.preventDefault();
+		e.stopPropagation();
+		const baseW = naturalW > 0 ? naturalW : previewImgRef.current?.naturalWidth || cropBox.width;
+		const baseH = naturalH > 0 ? naturalH : previewImgRef.current?.naturalHeight || cropBox.height;
+		if (baseW <= 0 || baseH <= 0) {
+			return;
+		}
+		const pct = e.shiftKey ? 0.1 : 0.02;
+		const stepX = Math.max(1, Math.round(baseW * pct));
+		const stepY = Math.max(1, Math.round(baseH * pct));
+		const dx = e.key === 'ArrowLeft' ? -stepX : e.key === 'ArrowRight' ? stepX : 0;
+		const dy = e.key === 'ArrowUp' ? -stepY : e.key === 'ArrowDown' ? stepY : 0;
+
+		if (mode === 'move') {
+			const nx = Math.max(0, Math.min(baseW - cropBox.width, cropBox.x + dx));
+			const ny = Math.max(0, Math.min(baseH - cropBox.height, cropBox.y + dy));
+			setCropBox({ ...cropBox, x: nx, y: ny });
+		} else {
+			const nw = Math.max(24, Math.min(baseW - cropBox.x, cropBox.width + dx));
+			const nh = Math.max(24, Math.min(baseH - cropBox.y, cropBox.height + dy));
+			setCropBox({ ...cropBox, width: nw, height: nh });
+			setWidthInput(String(nw));
+			setHeightInput(String(nh));
+		}
+	};
+
 	const handleInsertExternal = (e: React.FormEvent) => {
 		e.preventDefault();
 		const trimmed = externalUrl.trim();
@@ -1821,6 +2030,7 @@ export function TiptapImageDialog({
 		setBasename(trimmed.split('/').pop()?.split('?')[0] || '');
 		setOwnerPageId(extractPageIdFromAssetSrc(trimmed));
 		setOwnerMediaToken('');
+		setSelectedMediaId('');
 		setNaturalW(0);
 		setNaturalH(0);
 		setCanResizeServer(false);
@@ -1928,6 +2138,7 @@ export function TiptapImageDialog({
 				captionText: captionEnabled ? captionText.trim() || altText.trim() : '',
 				pageId: ownerPageId,
 				mediaToken: ownerMediaToken,
+				mediaId: selectedMediaId || undefined,
 			},
 			editingPos
 		);
@@ -2000,6 +2211,11 @@ export function TiptapImageDialog({
 						<TabsList>
 							{hasServerToken ? (
 								<TabsTrigger value="library">{t('image.tabLibrary', 'Page Images')}</TabsTrigger>
+							) : null}
+							{hasServerToken && pwContext.hasLibraryProvider ? (
+								<TabsTrigger value="asset-library" data-rw-pw-image-tab-library="">
+									{t('media.library', 'Library')}
+								</TabsTrigger>
 							) : null}
 							<TabsTrigger value="external">{t('image.tabExternalUrl', 'External URL')}</TabsTrigger>
 						</TabsList>
@@ -2165,13 +2381,84 @@ export function TiptapImageDialog({
 							</TabsContent>
 						) : null}
 
+						{hasServerToken && pwContext.hasLibraryProvider ? (
+							<TabsContent value="asset-library" className="space-y-3">
+								<div className="flex items-center gap-2">
+									<Input
+										type="search"
+										aria-label={t('common.search', 'Search')}
+										value={providerQuery}
+										onChange={(e) => setProviderQuery(e.target.value)}
+										placeholder={t('common.search', 'Search...')}
+										className="h-8 text-xs"
+										data-rw-pw-library-search=""
+									/>
+									<Button
+										type="button"
+										variant="outline"
+										size="xs"
+										onClick={() => void reloadProviderItems()}
+									>
+										{t('common.search', 'Search')}
+									</Button>
+								</div>
+								{error ? (
+									<p role="alert" className="text-xs font-medium text-destructive">
+										{error}
+									</p>
+								) : null}
+								{loadingProviderItems ? (
+									<p className="py-6 text-center text-xs text-muted-foreground">
+										{t('common.loading', 'Loading...')}
+									</p>
+								) : error ? null : providerItems.length === 0 ? (
+									<div className="rounded-lg border border-dashed border-border py-8 px-4 text-center text-xs text-muted-foreground">
+										{t('common.noResults', 'No items found.')}
+									</div>
+								) : (
+									<div
+										className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-80 overflow-y-auto p-0.5"
+										data-rw-pw-library-grid=""
+									>
+										{providerItems.map((img) => (
+											<button
+												key={img.mediaId || img.url}
+												type="button"
+												onClick={() => openInspectorForPickerItem(img)}
+												className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card text-start transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+												data-rw-pw-library-tile={img.mediaId || img.basename}
+											>
+												<div className="aspect-4/3 w-full overflow-hidden bg-muted/40 flex items-center justify-center">
+													<img
+														src={img.thumbUrl}
+														alt={img.description || img.basename}
+														loading="lazy"
+														className="max-h-full max-w-full object-contain transition-transform group-hover:scale-103"
+													/>
+												</div>
+												<div className="p-2 space-y-0.5 min-w-0">
+													<p className="truncate text-xs font-medium text-foreground">
+														{img.basename}
+													</p>
+													<p className="truncate text-[10px] tabular-nums text-muted-foreground">
+														{img.width > 0 ? `${img.width}×${img.height}` : img.ext}
+													</p>
+												</div>
+											</button>
+										))}
+									</div>
+								)}
+							</TabsContent>
+						) : null}
+
 						<TabsContent value="external">
-							<form onSubmit={handleInsertExternal} className="space-y-3">
+							<form onSubmit={handleInsertExternal} noValidate className="space-y-3">
 								<div className="space-y-1.5">
 									<Label htmlFor={`${formId}-ext-url`}>{t('image.urlLabel', 'Image URL')}</Label>
 									<Input
 										id={`${formId}-ext-url`}
-										type="url"
+										type="text"
+										inputMode="url"
 										value={externalUrl}
 										onChange={(e) => {
 											setExternalUrl(e.target.value);
@@ -2238,14 +2525,18 @@ export function TiptapImageDialog({
 
 								{isCropping && cropBox ? (
 									<div
+										role="group"
+										tabIndex={0}
+										aria-label={t('image.cropRegionAria', 'Crop region (use arrow keys to move)')}
 										onPointerDown={(e) => startCropDrag('move', e)}
+										onKeyDown={(e) => handleCropKeyDown('move', e)}
 										style={{
 											left: `${(cropBox.x / baseWForCrop) * 100}%`,
 											top: `${(cropBox.y / baseHForCrop) * 100}%`,
 											width: `${(cropBox.width / baseWForCrop) * 100}%`,
 											height: `${(cropBox.height / baseHForCrop) * 100}%`,
 										}}
-										className="absolute border-2 border-primary bg-primary/15 shadow-sm cursor-move"
+										className="absolute border-2 border-primary bg-primary/15 shadow-sm cursor-move focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 										data-rw-pw-crop-box=""
 									>
 										<span className="pointer-events-none absolute top-1 left-1 rounded bg-foreground/85 px-1.5 py-0.5 text-[10px] font-mono tabular-nums text-background">
@@ -2253,9 +2544,11 @@ export function TiptapImageDialog({
 										</span>
 										<button
 											type="button"
+											tabIndex={0}
 											aria-label={t('image.resizeHandleAria', 'Drag to resize image')}
 											onPointerDown={(e) => startCropDrag('se', e)}
-											className="absolute -bottom-1.5 -right-1.5 size-3.5 rounded-full border-2 border-background bg-primary cursor-nwse-resize"
+											onKeyDown={(e) => handleCropKeyDown('se', e)}
+											className="absolute -bottom-1.5 -right-1.5 size-3.5 rounded-full border-2 border-background bg-primary cursor-nwse-resize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 										/>
 									</div>
 								) : null}
@@ -2300,6 +2593,7 @@ export function TiptapImageDialog({
 										type="button"
 										variant={flipH ? 'primary' : 'outline'}
 										size="xs"
+										aria-pressed={flipH}
 										aria-label={t('image.flipHorizontalBtn', 'Flip horizontal')}
 										title={t('image.flipHorizontalBtn', 'Flip horizontal')}
 										onClick={() => {
@@ -2313,6 +2607,7 @@ export function TiptapImageDialog({
 										type="button"
 										variant={flipV ? 'primary' : 'outline'}
 										size="xs"
+										aria-pressed={flipV}
 										aria-label={t('image.flipVerticalBtn', 'Flip vertical')}
 										title={t('image.flipVerticalBtn', 'Flip vertical')}
 										onClick={() => {

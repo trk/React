@@ -31,7 +31,7 @@ export type {
 const runtime = getReactWorkspaceRuntime();
 const { React, UI, Utils } = runtime;
 const { cn } = Utils;
-const { useId, useState } = React;
+const { useEffect, useId, useState } = React;
 const { Badge, Input, Textarea } = UI;
 
 const CALLOUT_VARIANT_KEYS = ['info', 'tip', 'warning', 'danger'] as const;
@@ -654,7 +654,8 @@ function createFigureExtension(def: TiptapMiniBlockDefinition, t: TiptapTranslat
 							</label>
 							<Input
 								id={srcInputId}
-								type="url"
+								type="text"
+								inputMode="url"
 								value={src}
 								onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
 									updateAttributes({ src: e.target.value })
@@ -790,7 +791,11 @@ function createDetailsExtension(_def: TiptapMiniBlockDefinition, t: TiptapTransl
 		const defaultOpen = Boolean(node.attrs.open);
 		const isEditable = editor.isEditable;
 		const [expandedInEditor, setExpandedInEditor] = useState<boolean>(true);
-		const isShown = isEditable ? expandedInEditor : defaultOpen;
+		const [localOpen, setLocalOpen] = useState<boolean>(defaultOpen);
+		useEffect(() => {
+			setLocalOpen(defaultOpen);
+		}, [defaultOpen]);
+		const isShown = isEditable ? expandedInEditor : localOpen;
 
 		return (
 			<NodeViewWrapper
@@ -813,7 +818,7 @@ function createDetailsExtension(_def: TiptapMiniBlockDefinition, t: TiptapTransl
 								if (isEditable) {
 									setExpandedInEditor((prev) => !prev);
 								} else {
-									updateAttributes({ open: !defaultOpen });
+									setLocalOpen((prev) => !prev);
 								}
 							}}
 							className="inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
@@ -1206,7 +1211,8 @@ function createCustomMiniBlockExtension(def: TiptapMiniBlockDefinition, t: Tipta
 									</label>
 									<Input
 										id={fieldDomId}
-										type={field.type === 'url' || field.type === 'image' ? 'url' : 'text'}
+										type="text"
+										inputMode={field.type === 'url' || field.type === 'image' ? 'url' : undefined}
 										value={String(rawVal ?? '')}
 										placeholder={field.placeholder || ''}
 										onChange={(e: React.ChangeEvent<HTMLInputElement>) =>

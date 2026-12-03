@@ -110,13 +110,26 @@ export function ToolbarInsertBlockMenu({
 			triggerRef.current?.focus();
 		};
 
+		const onFocusIn = (e: FocusEvent) => {
+			const target = e.target as Node | null;
+			if (
+				target &&
+				!menuRef.current?.contains(target) &&
+				!triggerRef.current?.contains(target)
+			) {
+				setOpen(false);
+			}
+		};
+
 		window.addEventListener('mousedown', onPointerDown);
+		document.addEventListener('focusin', onFocusIn);
 		window.addEventListener('keydown', onKeyDown, true);
 		window.addEventListener('resize', updatePos);
 		window.addEventListener('scroll', updatePos, true);
 		return () => {
 			window.cancelAnimationFrame(focusFirst);
 			window.removeEventListener('mousedown', onPointerDown);
+			document.removeEventListener('focusin', onFocusIn);
 			window.removeEventListener('keydown', onKeyDown, true);
 			window.removeEventListener('resize', updatePos);
 			window.removeEventListener('scroll', updatePos, true);
@@ -150,6 +163,8 @@ export function ToolbarInsertBlockMenu({
 			e.stopPropagation();
 			setOpen(false);
 			triggerRef.current?.focus();
+		} else if (e.key === 'Tab') {
+			setOpen(false);
 		} else if (e.key === 'ArrowDown') {
 			e.preventDefault();
 			items[(currentIdx + 1) % items.length]?.focus();
@@ -195,7 +210,7 @@ export function ToolbarInsertBlockMenu({
 			aria-label={insertLabel}
 			onKeyDown={handleMenuKeyDown}
 			style={menuStyle}
-			className="fixed z-50 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+			className="fixed z-[1055] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
 			data-rw-tiptap-block-menu=""
 			data-rw-portal-overlay=""
 		>

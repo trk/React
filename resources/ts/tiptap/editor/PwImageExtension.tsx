@@ -132,6 +132,7 @@ export function createPwImageExtension(options: CreatePwImageExtensionOptions) {
 			captionText,
 			pageId: extractPageIdFromAssetSrc(rawSrc),
 			mediaToken: '',
+			mediaId: (imgEl.getAttribute('data-media-id') || '').trim(),
 		};
 	};
 
@@ -456,6 +457,7 @@ export function createPwImageExtension(options: CreatePwImageExtensionOptions) {
 				captionText: { default: '' },
 				pageId: { default: 0 },
 				mediaToken: { default: '' },
+				mediaId: { default: '' },
 			};
 		},
 
@@ -579,6 +581,10 @@ export function createPwImageExtension(options: CreatePwImageExtensionOptions) {
 			}
 			if (imgClasses.length > 0) {
 				imgAttrs.class = imgClasses.join(' ');
+			}
+			const cleanMediaId = String(attrs.mediaId ?? '').trim();
+			if (cleanMediaId && /^[a-zA-Z0-9_-]{1,64}$/.test(cleanMediaId)) {
+				imgAttrs['data-media-id'] = cleanMediaId;
 			}
 
 			let coreSpec: DOMOutputSpec = ['img', mergeAttributes(this.options.HTMLAttributes, imgAttrs)];

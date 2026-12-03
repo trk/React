@@ -66,6 +66,8 @@ export interface TiptapPwContext {
 	pagePath?: string;
 	uploadFieldName?: string;
 	canUploadImages?: boolean;
+	hasLibraryProvider?: boolean;
+	librarySupportsEmbeds?: boolean;
 	linkConfig?: Partial<PwLinkConfig>;
 	imageConfig?: Partial<PwImageConfig>;
 	hostMediaFields?: PwHostMediaField[];
@@ -90,6 +92,7 @@ export interface PwImageAttrs {
 	captionText?: string;
 	pageId?: number;
 	mediaToken?: string;
+	mediaId?: string;
 }
 
 export interface PwPagePickerItem {
@@ -132,6 +135,7 @@ export interface PwImagePickerItem {
 	height: number;
 	filesizeStr: string;
 	description: string;
+	mediaId?: string;
 }
 
 export interface LinkDialogInitialState {

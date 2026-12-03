@@ -63,7 +63,7 @@ const runtime = getReactWorkspaceRuntime();
 const { React, UI, Utils, useTranslations } = runtime;
 const { cn } = Utils;
 const { useCallback, useEffect, useId, useMemo, useRef, useState } = React;
-const { Button, Textarea } = UI;
+const { Button, Textarea, getPortalContainer } = UI;
 
 const CLOSED_SLASH_STATE: SlashCommandState = {
 	active: false,
@@ -511,6 +511,7 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 		if (ownerPid <= 0 && !ownerMediaToken) {
 			return;
 		}
+		const originLangId = activeLangIdRef.current;
 		void postTiptapJson<{
 			ok: boolean;
 			src: string;
@@ -526,11 +527,21 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 		})
 			.then((res) => {
 				const ed = editorInstanceRef.current;
-				if (!ed || ed.isDestroyed || !res?.src) {
+				if (
+					!ed ||
+					ed.isDestroyed ||
+					!res?.src ||
+					activeLangIdRef.current !== originLangId ||
+					!isCurrentLangEditableRef.current
+				) {
 					return;
 				}
 				const targetNode = ed.state.doc.nodeAt(pos);
-				if (targetNode && targetNode.type.name === 'image') {
+				if (
+					targetNode &&
+					targetNode.type.name === 'image' &&
+					(targetNode.attrs as PwImageAttrs).src === attrs.src
+				) {
 					const nextAttrs: PwImageAttrs = {
 						...(targetNode.attrs as PwImageAttrs),
 						src: res.src,
@@ -625,6 +636,7 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 			return false;
 		}
 
+		const originLangId = activeLangIdRef.current;
 		announceStatus(t('image.uploadingImages', 'Uploading image...'));
 		void uploadTiptapImages(ctx, rasterFiles, {
 			pageId: canUsePage ? ctx.pageId : undefined,
@@ -633,7 +645,13 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 		})
 			.then((uploaded) => {
 				const liveEd = editorInstanceRef.current;
-				if (!liveEd || liveEd.isDestroyed || uploaded.length === 0) {
+				if (
+					!liveEd ||
+					liveEd.isDestroyed ||
+					uploaded.length === 0 ||
+					activeLangIdRef.current !== originLangId ||
+					!isCurrentLangEditableRef.current
+				) {
 					return;
 				}
 				const imgCfg = pwImageConfigRef.current;
@@ -1010,15 +1028,39 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 			return;
 		}
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key === 'Escape') {
+			if (e.defaultPrevented || Utils.shouldIgnoreEscapeEvent(e)) {
+				return;
+			}
+			if (slashActiveRef.current || anyDialogOpenRef.current) {
+				return;
+			}
+			if (typeof document !== 'undefined') {
+				if (document.querySelector('dialog[open]')) {
+					return;
+				}
+				try {
+					if (document.querySelector('[data-rw-portal-overlay]:popover-open')) {
+						return;
+					}
+				} catch {
+					// Ignore if :popover-open selector is unsupported
+				}
 				if (
-					typeof document !== 'undefined' &&
-					document.querySelector('dialog[data-rw-tiptap-dialog][open]')
+					document.querySelector(
+						'[data-rw-portal-overlay]:not(#_rw_portal_root):not([data-rw-tiptap-bubble-portal]):not([popover]):not(dialog)'
+					)
 				) {
 					return;
 				}
-				setIsFullscreen(false);
+				const bubbleEl = bubbleToolbarRef.current;
+				if (bubbleEl && bubbleEl.isConnected) {
+					const cs = window.getComputedStyle(bubbleEl);
+					if (cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0') {
+						return;
+					}
+				}
 			}
+			setIsFullscreen(false);
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
@@ -1031,14 +1073,19 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 	);
 
 	const getBubblePortal = useCallback((): HTMLElement => {
+		const hostContainer = getPortalContainer(surfaceRef.current) ?? document.body;
 		if (bubblePortalRef.current && bubblePortalRef.current.isConnected) {
+			if (bubblePortalRef.current.parentElement !== hostContainer) {
+				hostContainer.appendChild(bubblePortalRef.current);
+			}
 			return bubblePortalRef.current;
 		}
 		const portal = document.createElement('div');
 		portal.setAttribute('data-rw-tiptap-bubble-portal', '');
+		portal.setAttribute('data-rw-portal-overlay', '1');
 		portal.style.cssText =
 			'position:fixed;inset:0;overflow:visible;z-index:1060;pointer-events:none;';
-		document.body.appendChild(portal);
+		hostContainer.appendChild(portal);
 		bubblePortalRef.current = portal;
 		return portal;
 	}, []);
@@ -1661,7 +1708,7 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 			className={cn(
 				'min-w-0 space-y-1.5',
 				isFullscreen &&
-					'fixed inset-0 z-50 flex flex-col bg-background/98 p-4 sm:p-6 backdrop-blur-xs overflow-y-auto'
+					'fixed inset-0 z-[1040] flex flex-col bg-background/98 p-4 sm:p-6 backdrop-blur-xs overflow-y-auto'
 			)}
 			data-rw-control="tiptap"
 			data-rw-prose-root=""

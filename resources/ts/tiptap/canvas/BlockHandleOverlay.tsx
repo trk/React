@@ -164,8 +164,16 @@ function turnTopLevelBlockInto(
 		| 'codeBlock'
 		| { heading: HeadingLevel }
 ): void {
+	if (block.node.isAtom || block.node.nodeSize <= 1) {
+		return;
+	}
 	const currentType = block.node.type.name;
-	const focusInside = Math.min(editor.state.doc.content.size, block.pos + (block.node.isTextblock ? 1 : 2));
+	const maxInside = Math.max(block.pos + 1, block.pos + block.nodeSize - 1);
+	const focusInside = Math.min(
+		editor.state.doc.content.size,
+		maxInside,
+		block.pos + (block.node.isTextblock ? 1 : 2)
+	);
 	const chain = editor.chain().focus().setTextSelection(focusInside);
 
 	const unwrapIfNeeded = () => {
@@ -534,6 +542,10 @@ export const BlockHandleOverlay: TiptapCanvasCapability['BlockHandleOverlay'] = 
 				triggerRef.current?.focus();
 				return;
 			}
+			if (e.key === 'Tab') {
+				hidePopoverSafe(menuRef.current);
+				return;
+			}
 			if (hasNativeFocusGroup) {
 				return;
 			}
@@ -567,11 +579,24 @@ export const BlockHandleOverlay: TiptapCanvasCapability['BlockHandleOverlay'] = 
 			}
 		};
 
+		const handleFocusIn = (e: FocusEvent) => {
+			const target = e.target as Node | null;
+			if (
+				target &&
+				!menuRef.current?.contains(target) &&
+				!triggerRef.current?.contains(target)
+			) {
+				hidePopoverSafe(menuRef.current);
+			}
+		};
+
 		listEl.addEventListener('keydown', handleKeyDown);
+		document.addEventListener('focusin', handleFocusIn);
 		return () => {
 			listEl.removeEventListener('keydown', handleKeyDown);
+			document.removeEventListener('focusin', handleFocusIn);
 		};
-	}, [menuOpen]);
+	}, [menuOpen, activeBlock?.nodeSize, lockedBlockIndex]);
 
 	const handleAddBlockBelow = useCallback(() => {
 		const target = activeBlock;
@@ -802,6 +827,7 @@ export const BlockHandleOverlay: TiptapCanvasCapability['BlockHandleOverlay'] = 
 	const totalBlocks = blocksSnapshot.length;
 	const canMoveUp = effectiveIndex > 0;
 	const canMoveDown = effectiveIndex < totalBlocks - 1;
+	const canTurnInto = Boolean(effectiveBlock && !effectiveBlock.node.isAtom && effectiveBlock.node.nodeSize > 1);
 	const hasTaskList = Boolean(editor.schema.nodes.taskList);
 	const isVisible = Boolean(activeBlock && (isHoveringSurface || menuOpen || editor.isFocused));
 
@@ -937,76 +963,80 @@ export const BlockHandleOverlay: TiptapCanvasCapability['BlockHandleOverlay'] = 
 					aria-labelledby={triggerId}
 					{...({ focusgroup: 'menu nomemory' } as Record<string, string>)}
 				>
-					<div role="group" aria-labelledby={turnIntoHeadingId}>
-						<div id={turnIntoHeadingId} className="rw-tiptap-menu-heading">
-							{t('canvas.turnInto', 'Turn into')}
-						</div>
-						<button
-							type="button"
-							role="menuitem"
-							data-rw-tiptap-block-action="turn-paragraph"
-							onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'paragraph'))}
-						>
-							{t('styles.paragraph', 'Paragraph')}
-						</button>
-						{allowedHeadings.map((lvl) => (
-							<button
-								key={lvl}
-								type="button"
-								role="menuitem"
-								data-rw-tiptap-block-action={`turn-h${lvl}`}
-								onClick={() =>
-									runMenuAction((b) => turnTopLevelBlockInto(editor, b, { heading: lvl }))
-								}
-							>
-								{t('styles.heading', { level: lvl }, `Heading ${lvl}`)}
-							</button>
-						))}
-						<button
-							type="button"
-							role="menuitem"
-							data-rw-tiptap-block-action="turn-bulletList"
-							onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'bulletList'))}
-						>
-							{t('tools.bullist', 'Bullet list')}
-						</button>
-						<button
-							type="button"
-							role="menuitem"
-							data-rw-tiptap-block-action="turn-orderedList"
-							onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'orderedList'))}
-						>
-							{t('tools.numlist', 'Numbered list')}
-						</button>
-						{hasTaskList ? (
-							<button
-								type="button"
-								role="menuitem"
-								data-rw-tiptap-block-action="turn-taskList"
-								onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'taskList'))}
-							>
-								{t('tools.tasklist', 'Task list')}
-							</button>
-						) : null}
-						<button
-							type="button"
-							role="menuitem"
-							data-rw-tiptap-block-action="turn-blockquote"
-							onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'blockquote'))}
-						>
-							{t('tools.blockquote', 'Blockquote')}
-						</button>
-						<button
-							type="button"
-							role="menuitem"
-							data-rw-tiptap-block-action="turn-codeBlock"
-							onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'codeBlock'))}
-						>
-							{t('tools.codeblock', 'Code block')}
-						</button>
-					</div>
+					{canTurnInto ? (
+						<>
+							<div role="group" aria-labelledby={turnIntoHeadingId}>
+								<div id={turnIntoHeadingId} className="rw-tiptap-menu-heading">
+									{t('canvas.turnInto', 'Turn into')}
+								</div>
+								<button
+									type="button"
+									role="menuitem"
+									data-rw-tiptap-block-action="turn-paragraph"
+									onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'paragraph'))}
+								>
+									{t('styles.paragraph', 'Paragraph')}
+								</button>
+								{allowedHeadings.map((lvl) => (
+									<button
+										key={lvl}
+										type="button"
+										role="menuitem"
+										data-rw-tiptap-block-action={`turn-h${lvl}`}
+										onClick={() =>
+											runMenuAction((b) => turnTopLevelBlockInto(editor, b, { heading: lvl }))
+										}
+									>
+										{t('styles.heading', { level: lvl }, `Heading ${lvl}`)}
+									</button>
+								))}
+								<button
+									type="button"
+									role="menuitem"
+									data-rw-tiptap-block-action="turn-bulletList"
+									onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'bulletList'))}
+								>
+									{t('tools.bullist', 'Bullet list')}
+								</button>
+								<button
+									type="button"
+									role="menuitem"
+									data-rw-tiptap-block-action="turn-orderedList"
+									onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'orderedList'))}
+								>
+									{t('tools.numlist', 'Numbered list')}
+								</button>
+								{hasTaskList ? (
+									<button
+										type="button"
+										role="menuitem"
+										data-rw-tiptap-block-action="turn-taskList"
+										onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'taskList'))}
+									>
+										{t('tools.tasklist', 'Task list')}
+									</button>
+								) : null}
+								<button
+									type="button"
+									role="menuitem"
+									data-rw-tiptap-block-action="turn-blockquote"
+									onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'blockquote'))}
+								>
+									{t('tools.blockquote', 'Blockquote')}
+								</button>
+								<button
+									type="button"
+									role="menuitem"
+									data-rw-tiptap-block-action="turn-codeBlock"
+									onClick={() => runMenuAction((b) => turnTopLevelBlockInto(editor, b, 'codeBlock'))}
+								>
+									{t('tools.codeblock', 'Code block')}
+								</button>
+							</div>
 
-					<hr />
+							<hr />
+						</>
+					) : null}
 
 					<button
 						type="button"

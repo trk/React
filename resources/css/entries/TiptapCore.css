@@ -378,6 +378,7 @@ dialog[data-rw-tiptap-dialog] {
 	box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.22), 0 4px 12px -4px rgb(0 0 0 / 0.1);
 	max-block-size: calc(100dvh - 2rem);
 	inline-size: calc(100vw - 2rem);
+	overflow: clip;
 }
 
 dialog[data-rw-tiptap-dialog][open] {

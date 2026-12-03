@@ -66,6 +66,8 @@ const tiptapRuntime = installReactTiptapRuntime({
 
 const TiptapBundleGate: React.FC<Record<string, unknown>> = (rawProps) => {
 	const [, setCapTick] = useState(0);
+	const [loadError, setLoadError] = useState<string | null>(null);
+	const [retryToken, setRetryToken] = useState(0);
 	const merged = useMemo(() => {
 		const p = rawProps.props && typeof rawProps.props === 'object'
 			? { ...rawProps, ...(rawProps.props as Record<string, unknown>) }
@@ -101,17 +103,62 @@ const TiptapBundleGate: React.FC<Record<string, unknown>> = (rawProps) => {
 
 	useEffect(() => {
 		if (missing.length === 0) {
+			setLoadError(null);
 			return;
 		}
-		const bump = () => setCapTick((t) => t + 1);
+		let cancelled = false;
+		setLoadError(null);
+		const bump = () => {
+			if (!cancelled) {
+				setCapTick((tick) => tick + 1);
+			}
+		};
 		const unsub = subscribeTiptapCapabilities(bump);
-		void tiptapRuntime.ensureBundles(missing).then(bump);
+		void tiptapRuntime
+			.ensureBundles(missing)
+			.then(bump)
+			.catch((err: unknown) => {
+				if (cancelled) {
+					return;
+				}
+				const message =
+					err instanceof Error && err.message
+						? err.message
+						: runtime.t('viewport.quickEditLoadFailed', 'Failed to load form assets.');
+				setLoadError(message);
+			});
 		return () => {
+			cancelled = true;
 			unsub();
 		};
-	}, [missingKey]);
+	}, [missingKey, retryToken]);
 
 	if (missing.length > 0) {
+		if (loadError) {
+			return React.createElement(
+				'div',
+				{
+					role: 'alert',
+					className:
+						'flex flex-col items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive',
+					'data-rw-lazy-chunk': 'InputfieldTiptap',
+				},
+				React.createElement('p', { className: 'm-0 font-medium' }, loadError),
+				React.createElement(
+					'button',
+					{
+						type: 'button',
+						onClick: () => {
+							setLoadError(null);
+							setRetryToken((token) => token + 1);
+						},
+						className:
+							'inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+					},
+					runtime.t('common.retry', 'Retry')
+				)
+			);
+		}
 		return React.createElement('div', {
 			className: 'h-32 w-full motion-safe:animate-pulse rounded-lg border border-border bg-muted/20',
 			'data-rw-lazy-chunk': 'InputfieldTiptap',

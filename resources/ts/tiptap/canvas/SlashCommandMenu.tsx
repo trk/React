@@ -689,13 +689,12 @@ export function SlashCommandPalette({
 				id={`${resolvedListboxId}-opt-${itemIndex}`}
 				type="button"
 				role="option"
+				tabIndex={-1}
 				aria-selected={isSelected}
 				data-rw-slash-idx={itemIndex}
 				onMouseEnter={() => setSelectedIndex(itemIndex)}
-				onMouseDown={(e) => {
-					e.preventDefault();
-					item.execute(editor, slashState.range);
-				}}
+				onMouseDown={(e) => e.preventDefault()}
+				onClick={() => item.execute(editor, slashState.range)}
 				className={cn(
 					'flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
 					isSelected
@@ -726,7 +725,7 @@ export function SlashCommandPalette({
 				data-rw-tiptap-slash-menu=""
 				data-rw-portal-overlay=""
 				style={positionStyle}
-				className="fixed z-50 overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+				className="fixed z-[1055] overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
 			>
 				<div className="px-2.5 py-3 text-center text-xs text-muted-foreground">
 					{t('slash.noMatches', 'No matching blocks')}
@@ -741,7 +740,7 @@ export function SlashCommandPalette({
 				data-rw-tiptap-slash-menu=""
 				data-rw-portal-overlay=""
 				style={positionStyle}
-				className="fixed z-50 overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+				className="fixed z-[1055] overflow-y-auto rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
 			>
 				{miniGroup.length > 0 ? (
 					<div role="group" aria-labelledby={miniHeadingId}>
