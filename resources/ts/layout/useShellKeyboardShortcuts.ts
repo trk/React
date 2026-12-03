@@ -9,15 +9,12 @@ export interface UseShellKeyboardShortcutsOptions {
 	enableShortcuts: boolean;
 	commandOpen: boolean;
 	shortcutsOpen: boolean;
-	moreMenuOpen: boolean;
 	showGlobalWorkspaceBar: boolean;
-	supportsSidebarCollapse?: boolean;
 	workspace?: WorkspaceSharedContext;
 	resolvedNavItems: AppShellNavItem[];
 	recordHeaderSpec: AppShellRecordHeaderProps | null;
 	onToggleCommandPalette: () => void;
 	onToggleShortcutsDialog: () => void;
-	onCloseMoreMenu: () => void;
 	onToggleSidebar?: () => void;
 }
 
@@ -40,15 +37,12 @@ export function useShellKeyboardShortcuts({
 	enableShortcuts,
 	commandOpen,
 	shortcutsOpen,
-	moreMenuOpen,
 	showGlobalWorkspaceBar,
-	supportsSidebarCollapse = false,
 	workspace,
 	resolvedNavItems,
 	recordHeaderSpec,
 	onToggleCommandPalette,
 	onToggleShortcutsDialog,
-	onCloseMoreMenu,
 	onToggleSidebar,
 }: UseShellKeyboardShortcutsOptions): void {
 	const safeLauncherHref = sanitizeHref(workspace?.launcherUrl);
@@ -94,16 +88,6 @@ export function useShellKeyboardShortcuts({
 			handler: onToggleShortcutsDialog,
 		},
 		{
-			id: 'shell-close-more-menu',
-			keys: 'escape',
-			label: t('shortcuts.closeDialog', 'Close dialog or menu'),
-			group: 'general',
-			when: enableShortcuts && moreMenuOpen,
-			allowInInputs: true,
-			preventDefault: false,
-			handler: onCloseMoreMenu,
-		},
-		{
 			id: 'shell-go-workspace',
 			keys: 'g w',
 			label: t('shortcuts.goWorkspace', 'Go to Workspace Dashboard'),
@@ -124,7 +108,7 @@ export function useShellKeyboardShortcuts({
 			keys: 'mod+b',
 			label: t('shell.toggleSidebarShortcut', 'Toggle sidebar'),
 			group: 'navigation',
-			when: enableShortcuts && Boolean(supportsSidebarCollapse && onToggleSidebar),
+			when: enableShortcuts && Boolean(onToggleSidebar),
 			handler: () => onToggleSidebar?.(),
 		},
 		{

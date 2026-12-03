@@ -67,6 +67,24 @@ export function useShellDirtyNavigationGuard({
 	const hasGuardedDirtySchemaForm = Object.values(dirtyFormsMap).some((entry) => entry.guarded);
 
 	useEffect(() => {
+		if (isEmbeddedIsland || !hasGuardedDirtySchemaForm || typeof window === 'undefined') {
+			return;
+		}
+		const onBeforeUnload = (ev: BeforeUnloadEvent) => {
+			if (bypassDirtyNavRef.current) {
+				return;
+			}
+			if (!Object.values(dirtyFormsRef.current).some((entry) => entry.guarded)) {
+				return;
+			}
+			ev.preventDefault();
+			ev.returnValue = '';
+		};
+		window.addEventListener('beforeunload', onBeforeUnload);
+		return () => window.removeEventListener('beforeunload', onBeforeUnload);
+	}, [isEmbeddedIsland, hasGuardedDirtySchemaForm]);
+
+	useEffect(() => {
 		if (isEmbeddedIsland || !hasGuardedDirtySchemaForm || !isInertiaAppActive()) {
 			return;
 		}

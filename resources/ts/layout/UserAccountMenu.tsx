@@ -3,12 +3,12 @@ import type { ThemeMode, ThemePresetId, ThemePresetMeta } from '../hooks';
 import { t } from '../lib/i18n';
 import { cn, DynamicIcon, sanitizeHref, sanitizeImageSrc } from '../lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui';
-import type { ShellLayoutDescriptorDto, ShellLayoutId, WorkspaceSharedContext } from './types';
+import type { WorkspaceSharedContext } from './types';
 
 export interface UserAccountMenuProps {
 	workspace?: WorkspaceSharedContext;
 	returnLabel?: string;
-	variant?: 'topbar' | 'sidebar' | 'sidebar-collapsed';
+	variant?: 'header' | 'sidebar' | 'sidebar-collapsed';
 	compact?: boolean;
 	inSidebar?: boolean;
 	onNavigate?: () => void;
@@ -24,12 +24,6 @@ export interface UserAccountMenuProps {
 	activePresetMeta?: ThemePresetMeta;
 	setThemeMode: (mode: ThemeMode) => void;
 	setThemePreset: (preset: ThemePresetId | '') => Promise<boolean> | void;
-	shellLayout?: ShellLayoutId;
-	userShellLayout?: string;
-	siteDefaultShellLayout?: ShellLayoutId;
-	availableShellLayouts?: ShellLayoutDescriptorDto[];
-	layoutPending?: boolean;
-	setShellLayout?: (nextLayout: string) => Promise<boolean> | void;
 }
 
 const THEME_MODES: Array<{ id: ThemeMode; icon: string; labelKey: string; defaultLabel: string }> = [
@@ -41,7 +35,7 @@ const THEME_MODES: Array<{ id: ThemeMode; icon: string; labelKey: string; defaul
 export function UserAccountMenu({
 	workspace,
 	returnLabel,
-	variant = 'topbar',
+	variant = 'sidebar',
 	compact = false,
 	inSidebar = false,
 	onNavigate,
@@ -57,12 +51,6 @@ export function UserAccountMenu({
 	activePresetMeta,
 	setThemeMode,
 	setThemePreset,
-	shellLayout,
-	userShellLayout,
-	siteDefaultShellLayout,
-	availableShellLayouts,
-	layoutPending = false,
-	setShellLayout,
 }: UserAccountMenuProps): React.ReactElement | null {
 	const [open, setOpen] = useState(false);
 	const user = workspace?.user;
@@ -87,12 +75,6 @@ export function UserAccountMenu({
 	const resolvedReturnLabel = returnLabel || workspace?.adminReturnLabel || t('shell.returnToAdmin', 'Panel');
 	const shortcutsEnabled = propShortcutsEnabled ?? workspace?.enableKeyboardShortcuts !== false;
 
-	const resolvedShellLayouts = availableShellLayouts ?? workspace?.availableShellLayouts ?? [];
-	const effectiveShellLayout = shellLayout ?? workspace?.shellLayout ?? 'topbar';
-	const effectiveUserShellLayout = userShellLayout ?? workspace?.userShellLayout ?? '';
-	const effectiveSiteDefaultLayout = siteDefaultShellLayout ?? workspace?.siteDefaultShellLayout ?? 'topbar';
-	const showLayoutSection = resolvedShellLayouts.length > 1 && Boolean(setShellLayout);
-
 	const subtitleText =
 		user.email ||
 		(user.isSuperuser
@@ -103,7 +85,7 @@ export function UserAccountMenu({
 		variant === 'sidebar-collapsed' ? 'right' : variant === 'sidebar' ? 'top' : 'bottom';
 	const menuAlign =
 		variant === 'sidebar-collapsed' ? 'end' : variant === 'sidebar' ? 'start' : 'end';
-	const menuSideOffset = variant === 'topbar' ? 6 : 8;
+	const menuSideOffset = variant === 'header' ? 6 : 8;
 
 	const renderTrigger = () => {
 		if (variant === 'sidebar-collapsed') {
@@ -350,81 +332,6 @@ export function UserAccountMenu({
 						</div>
 					</div>
 				</div>
-
-				{/* Pluggable Panel Layout Selector */}
-				{showLayoutSection ? (
-					<>
-						<div role="separator" className="my-1 h-px bg-border" />
-						<div data-rw-layout-section="" className="space-y-2 px-2 py-2">
-							<div className="flex items-center justify-between gap-2">
-								<span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-									{t('shell.panelLayout', 'Panel Layout')}
-								</span>
-								{effectiveUserShellLayout !== '' && effectiveSiteDefaultLayout ? (
-									<button
-										type="button"
-										data-rw-shell-layout-reset=""
-										disabled={layoutPending}
-										onClick={() => {
-											void setShellLayout?.('');
-										}}
-										className="text-[11px] font-medium text-primary-ink hover:underline disabled:opacity-50 cursor-pointer"
-									>
-										{t('shell.themeUseSiteDefault', 'Use site default')}
-									</button>
-								) : (
-									<span className="text-[11px] text-muted-foreground">
-										{t('shell.themeSiteDefaultBadge', 'Site default')}
-									</span>
-								)}
-							</div>
-
-							<div
-								role="group"
-								aria-label={t('shell.panelLayout', 'Panel Layout')}
-								className="grid grid-cols-2 gap-1 rounded-md border border-border bg-muted/50 p-0.5"
-							>
-								{resolvedShellLayouts.map((layout) => {
-									const isActive = effectiveShellLayout === layout.id;
-									const layoutLabel = layout.labelKey
-										? t(layout.labelKey, layout.label)
-										: layout.label;
-									const layoutDesc = layout.descriptionKey
-										? t(layout.descriptionKey, layout.description || layoutLabel)
-										: layout.description;
-									return (
-										<button
-											key={layout.id}
-											type="button"
-											disabled={layoutPending}
-											data-rw-shell-layout-option={layout.id}
-											aria-pressed={isActive}
-											title={layoutDesc || layoutLabel}
-											onClick={() => {
-												void setShellLayout?.(layout.id);
-											}}
-											className={cn(
-												'inline-flex h-7 items-center justify-center gap-1.5 rounded px-2 text-[11px] font-medium transition-colors disabled:opacity-50 cursor-pointer',
-												isActive
-													? 'bg-primary text-primary-foreground shadow-2xs'
-													: 'text-muted-foreground hover:bg-card hover:text-foreground'
-											)}
-										>
-											{layout.icon ? (
-												<DynamicIcon
-													name={layout.icon}
-													className="size-3.5 shrink-0"
-													aria-hidden="true"
-												/>
-											) : null}
-											<span className="truncate">{layoutLabel}</span>
-										</button>
-									);
-								})}
-							</div>
-						</div>
-					</>
-				) : null}
 
 				{shortcutsEnabled && onOpenShortcuts ? (
 					<>

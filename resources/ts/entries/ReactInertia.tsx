@@ -45,13 +45,10 @@ import * as UI from '../ui';
 import * as Portal from '../portal/PortalRoot';
 import * as Hooks from '../hooks';
 import type * as LayoutType from '../layout/AppShell';
-import type * as ShellRegistryType from '../layout/shellRegistry';
-import type { ShellLayoutId } from '../layout/types';
 import type { ModuleSwitcher as ModuleSwitcherType } from '../layout/ModuleSwitcher';
 import type { SidebarShellLayout as SidebarShellLayoutType } from '../layout/SidebarShellLayout';
-import type { TopbarShellLayout as TopbarShellLayoutType } from '../layout/TopbarShellLayout';
 import type { UserAccountMenu as UserAccountMenuType } from '../layout/UserAccountMenu';
-import type { useShellLayout as useShellLayoutType } from '../layout/useShellLayout';
+import type { useSidebarCollapsed as useSidebarCollapsedType } from '../layout/useSidebarCollapsed';
 import type * as ViewportsType from '../viewports/DataViewport';
 import type { DataTableCanvas as DataTableCanvasType } from '../viewports/DataTableCanvas';
 import type { DataCardsCanvas as DataCardsCanvasType } from '../viewports/DataCardsCanvas';
@@ -466,14 +463,9 @@ export function preloadRuntimeScriptAsset(fileNameOrUrl: string): void {
  * ========================================================================== */
 
 type ExtendedLayoutModule = typeof LayoutType & {
-	registerShellLayout: typeof ShellRegistryType.registerShellLayout;
-	getShellLayout: typeof ShellRegistryType.getShellLayout;
-	listShellLayouts: typeof ShellRegistryType.listShellLayouts;
-	resolveShellLayoutDefinition: typeof ShellRegistryType.resolveShellLayoutDefinition;
-	useShellLayout: typeof useShellLayoutType;
+	useSidebarCollapsed: typeof useSidebarCollapsedType;
 	ModuleSwitcher: typeof ModuleSwitcherType;
 	UserAccountMenu: typeof UserAccountMenuType;
-	TopbarShellLayout: typeof TopbarShellLayoutType;
 	SidebarShellLayout: typeof SidebarShellLayoutType;
 };
 
@@ -545,7 +537,6 @@ function createLazyRuntimeComponent<P extends Record<string, unknown>>(
 
 let loadedLayoutModule: Partial<ExtendedLayoutModule> | null = null;
 const layoutLoadListeners = new Set<() => void>();
-const pendingShellLayouts: ShellRegistryType.ShellLayoutDefinition[] = [];
 
 export function ensureLayoutLoaded(): Promise<void> {
 	return ensureSiblingScript(loadedLayoutModule, 'ReactLayout.js');
@@ -553,12 +544,6 @@ export function ensureLayoutLoaded(): Promise<void> {
 
 function provideLayout(mod: Partial<ExtendedLayoutModule>): void {
 	loadedLayoutModule = { ...(loadedLayoutModule || {}), ...mod };
-	if (typeof mod.registerShellLayout === 'function' && pendingShellLayouts.length > 0) {
-		const queued = pendingShellLayouts.splice(0, pendingShellLayouts.length);
-		for (const def of queued) {
-			mod.registerShellLayout(def);
-		}
-	}
 	Object.assign(LayoutProxy, loadedLayoutModule);
 	layoutLoadListeners.forEach((fn) => fn());
 }
@@ -570,7 +555,6 @@ function createLazyLayoutComponent<
 		| 'RecordHeader'
 		| 'ModuleSwitcher'
 		| 'UserAccountMenu'
-		| 'TopbarShellLayout'
 		| 'SidebarShellLayout'
 >(
 	exportName: K,
@@ -588,47 +572,22 @@ function createLazyLayoutComponent<
 	) as unknown as ExtendedLayoutModule[K];
 }
 
-const SHELL_LAYOUT_STORAGE_KEY = 'react-workspace-shell-layout';
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'react-workspace-sidebar-collapsed';
-const SHELL_LAYOUT_ID_RE = /^[a-z0-9_-]{1,40}$/;
 
-function normalizeShellLayoutId(raw?: unknown): string {
-	if (typeof raw !== 'string') {
-		return '';
-	}
-	const clean = raw.trim().toLowerCase();
-	return clean === '' || clean === 'default' || !SHELL_LAYOUT_ID_RE.test(clean) ? '' : clean;
-}
-
-function readDomShellLayout(fallback: ShellLayoutId = 'topbar'): ShellLayoutId {
-	const attr =
-		typeof document !== 'undefined'
-			? document.documentElement.dataset.rwShellLayout ||
-				document.querySelector('[data-rw-shell-layout]')?.getAttribute('data-rw-shell-layout') ||
-				''
-			: '';
-	return normalizeShellLayoutId(attr) || fallback;
-}
-
-function syncDomShellState(layout: ShellLayoutId, collapsed: boolean): void {
+function syncDomSidebarCollapsed(collapsed: boolean): void {
 	if (typeof document !== 'undefined') {
-		const ds = document.documentElement.dataset;
-		ds.rwShellLayout = layout;
-		ds.rwSidebarCollapsed = String(collapsed);
+		document.documentElement.dataset.rwSidebarCollapsed = String(collapsed);
 	}
 	if (typeof window !== 'undefined') {
 		try {
-			if (window.localStorage) {
-				window.localStorage.setItem(SHELL_LAYOUT_STORAGE_KEY, layout);
-				window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(collapsed));
-			}
+			window.localStorage?.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(collapsed));
 		} catch {
 			// Ignore restricted storage environments
 		}
 		if (typeof CustomEvent !== 'undefined') {
 			window.dispatchEvent(
-				new CustomEvent('pw:react-shell-layout-change', {
-					detail: { shellLayout: layout, sidebarCollapsed: collapsed },
+				new CustomEvent('pw:react-sidebar-change', {
+					detail: { sidebarCollapsed: collapsed },
 				})
 			);
 		}
@@ -641,7 +600,6 @@ const LayoutProxy: ExtendedLayoutModule = {
 	RecordHeader: createLazyLayoutComponent('RecordHeader', 'none'),
 	ModuleSwitcher: createLazyLayoutComponent('ModuleSwitcher', 'none'),
 	UserAccountMenu: createLazyLayoutComponent('UserAccountMenu', 'none'),
-	TopbarShellLayout: createLazyLayoutComponent('TopbarShellLayout', 'shell'),
 	SidebarShellLayout: createLazyLayoutComponent('SidebarShellLayout', 'shell'),
 	postWorkspacePreferenceAction: async (endpoint: string, payload: Record<string, unknown>) => {
 		await ensureLayoutLoaded();
@@ -658,43 +616,18 @@ const LayoutProxy: ExtendedLayoutModule = {
 		return raw;
 	},
 	useEditPresence: Hooks.useEditPresence,
-	registerShellLayout: (definition: ShellRegistryType.ShellLayoutDefinition) => {
-		if (loadedLayoutModule?.registerShellLayout) {
-			loadedLayoutModule.registerShellLayout(definition);
-			return;
-		}
-		pendingShellLayouts.push(definition);
-		void ensureLayoutLoaded();
-	},
-	getShellLayout: (id?: string | null) => loadedLayoutModule?.getShellLayout?.(id),
-	listShellLayouts: () => loadedLayoutModule?.listShellLayouts?.() ?? [],
-	resolveShellLayoutDefinition: (preferredId?: string | null, fallbackId?: string) =>
-		loadedLayoutModule?.resolveShellLayoutDefinition?.(preferredId, fallbackId),
-	useShellLayout: ((options?: Parameters<typeof useShellLayoutType>[0]) => {
-		const initialHookRef = React.useRef(loadedLayoutModule?.useShellLayout ?? null);
+	useSidebarCollapsed: ((options?: Parameters<typeof useSidebarCollapsedType>[0]) => {
+		const initialHookRef = React.useRef(loadedLayoutModule?.useSidebarCollapsed ?? null);
 		const [fallbackState, setFallbackState] = React.useState<{
-			shellLayout: ShellLayoutId;
-			userShellLayout: ShellLayoutId | '';
-			siteDefaultShellLayout: ShellLayoutId;
 			sidebarCollapsed: boolean;
-			layoutPending: boolean;
-		}>(() => {
-			const siteDefault: ShellLayoutId =
-				normalizeShellLayoutId(options?.siteDefaultLayout) || 'topbar';
-			const initial: ShellLayoutId =
-				normalizeShellLayoutId(options?.initialLayout) || readDomShellLayout(siteDefault);
-			const userPref: string = normalizeShellLayoutId(options?.initialUserLayout);
-			return {
-				shellLayout: initial,
-				userShellLayout: userPref,
-				siteDefaultShellLayout: siteDefault,
-				sidebarCollapsed:
-					typeof options?.initialSidebarCollapsed === 'boolean'
-						? options.initialSidebarCollapsed
-						: typeof document !== 'undefined' && document.documentElement.dataset.rwSidebarCollapsed === 'true',
-				layoutPending: false,
-			};
-		});
+			sidebarPending: boolean;
+		}>(() => ({
+			sidebarCollapsed:
+				typeof options?.initialSidebarCollapsed === 'boolean'
+					? options.initialSidebarCollapsed
+					: typeof document !== 'undefined' && document.documentElement.dataset.rwSidebarCollapsed === 'true',
+			sidebarPending: false,
+		}));
 		const fallbackStateRef = React.useRef(fallbackState);
 		fallbackStateRef.current = fallbackState;
 
@@ -709,14 +642,13 @@ const LayoutProxy: ExtendedLayoutModule = {
 				const collapsed = document.documentElement.dataset.rwSidebarCollapsed;
 				setFallbackState((prev) => ({
 					...prev,
-					shellLayout: readDomShellLayout(prev.siteDefaultShellLayout),
 					sidebarCollapsed:
 						collapsed === 'true' ? true : collapsed === 'false' ? false : prev.sidebarCollapsed,
 				}));
 			};
-			window.addEventListener('pw:react-shell-layout-change', syncFromWindow);
+			window.addEventListener('pw:react-sidebar-change', syncFromWindow);
 			return () => {
-				window.removeEventListener('pw:react-shell-layout-change', syncFromWindow);
+				window.removeEventListener('pw:react-sidebar-change', syncFromWindow);
 			};
 		}, []);
 
@@ -724,30 +656,25 @@ const LayoutProxy: ExtendedLayoutModule = {
 			return initialHookRef.current(options);
 		}
 
-		const updateShell = async (
-			patch: Partial<{ shellLayout: ShellLayoutId; userShellLayout: ShellLayoutId | ''; sidebarCollapsed: boolean }>,
-			layout: ShellLayoutId,
-			collapsed: boolean,
-			payload: Record<string, unknown>
-		): Promise<boolean> => {
+		const setSidebarCollapsed = async (collapsed: boolean): Promise<boolean> => {
 			const prev = fallbackStateRef.current;
-			const optimistic = { ...prev, ...patch, layoutPending: true };
+			const optimistic = { sidebarCollapsed: collapsed, sidebarPending: true };
 			fallbackStateRef.current = optimistic;
 			setFallbackState(optimistic);
-			syncDomShellState(layout, collapsed);
+			syncDomSidebarCollapsed(collapsed);
 			try {
 				if (options?.syncToServer === false) {
 					return true;
 				}
 				const updated = await LayoutProxy.postWorkspacePreferenceAction(
 					options?.prefsEndpoint || '/_react/workspace-prefs',
-					payload
+					{ action: 'set_sidebar_collapsed', collapsed }
 				);
 				if (!updated) {
-					const reverted = { ...prev, layoutPending: false };
+					const reverted = { sidebarCollapsed: prev.sidebarCollapsed, sidebarPending: false };
 					fallbackStateRef.current = reverted;
 					setFallbackState(reverted);
-					syncDomShellState(prev.shellLayout, prev.sidebarCollapsed);
+					syncDomSidebarCollapsed(prev.sidebarCollapsed);
 					return false;
 				}
 				if (isInertiaAppActive()) {
@@ -755,45 +682,16 @@ const LayoutProxy: ExtendedLayoutModule = {
 				}
 				return true;
 			} finally {
-				setFallbackState((cur) => ({ ...cur, layoutPending: false }));
+				setFallbackState((cur) => ({ ...cur, sidebarPending: false }));
 			}
-		};
-
-		const setSidebarCollapsed = (collapsed: boolean) => {
-			const cur = fallbackStateRef.current;
-			return updateShell(
-				{ sidebarCollapsed: collapsed },
-				cur.shellLayout,
-				collapsed,
-				{ action: 'set_sidebar_collapsed', collapsed }
-			);
 		};
 
 		return {
 			...fallbackState,
-			setShellLayout: async (next: ShellLayoutId | '' | 'default') => {
-				const trimmed = typeof next === 'string' ? next.trim().toLowerCase() : '';
-				const isClearing = trimmed === '' || trimmed === 'default';
-				const normalized = isClearing ? '' : normalizeShellLayoutId(trimmed);
-				if (!isClearing && !normalized) {
-					return false;
-				}
-				const cur = fallbackStateRef.current;
-				const resolvedNext = isClearing ? cur.siteDefaultShellLayout : normalized;
-				return updateShell(
-					{
-						shellLayout: resolvedNext,
-						userShellLayout: normalized,
-					},
-					resolvedNext,
-					cur.sidebarCollapsed,
-					{ action: 'set_shell_layout', shellLayout: normalized }
-				);
-			},
 			setSidebarCollapsed,
 			toggleSidebarCollapsed: () => setSidebarCollapsed(!fallbackStateRef.current.sidebarCollapsed),
 		};
-	}) as typeof useShellLayoutType,
+	}) as typeof useSidebarCollapsedType,
 };
 
 /* ============================================================================

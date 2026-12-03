@@ -50,19 +50,6 @@ export type WorkspaceWidgetSize =
 	| '12'
 	| string;
 
-export type ShellLayoutId = 'topbar' | 'sidebar' | (string & {});
-
-export interface ShellLayoutDescriptorDto {
-	id: ShellLayoutId;
-	label: string;
-	labelKey?: string;
-	description?: string;
-	descriptionKey?: string;
-	icon?: string;
-	supportsCollapse?: boolean;
-	order?: number;
-}
-
 export interface WorkspacePreferencesDto {
 	userId?: number;
 	favorites: string[];
@@ -71,7 +58,6 @@ export interface WorkspacePreferencesDto {
 	widgetSizes: Record<string, WorkspaceWidgetSize>;
 	themeMode?: string;
 	themePreset?: string;
-	shellLayout?: string;
 	sidebarCollapsed?: boolean;
 	updatedAt?: string;
 }
@@ -151,11 +137,7 @@ export interface WorkspaceSharedContext {
 	userThemePreset?: string;
 	siteDefaultThemePreset?: ThemePresetId;
 	hasCustomThemeTokens?: boolean;
-	shellLayout?: ShellLayoutId;
-	userShellLayout?: string;
-	siteDefaultShellLayout?: ShellLayoutId;
 	sidebarCollapsed?: boolean;
-	availableShellLayouts?: ShellLayoutDescriptorDto[];
 	useInputFocus?: boolean;
 	enableKeyboardShortcuts?: boolean;
 	mainColor?: string;
@@ -230,7 +212,6 @@ export interface AppShellRecordHeaderProps {
 
 export interface AppShellProps {
 	workspace?: WorkspaceSharedContext;
-	layout?: ShellLayoutId;
 	title: string;
 	subtitle?: string;
 	icon?: string;

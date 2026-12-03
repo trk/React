@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
 	isInertiaAppActive,
 	SafeHead as Head,
@@ -21,34 +21,23 @@ import { buildCommandPaletteItems, CommandPaletteModal } from './CommandPaletteM
 import { DirtyNavigationConfirmDialog, useShellDirtyNavigationGuard } from './DirtyNavigationGuard';
 import { KeyboardShortcutsDialog } from './KeyboardShortcutsDialog';
 import { isRecordHeaderSpec } from './RecordHeader';
-import {
-	listShellLayouts,
-	resolveShellLayoutDefinition,
-	type ShellLayoutDefinition,
-	type ShellLayoutRendererProps,
-} from './shellRegistry';
-import { SIDEBAR_SHELL_LAYOUT } from './SidebarShellLayout';
-import { TOPBAR_SHELL_LAYOUT } from './TopbarShellLayout';
+import { SidebarShellLayout, type SidebarShellLayoutProps } from './SidebarShellLayout';
 import type {
 	ActionFeedbackDto,
 	AppShellNavItem,
 	AppShellProps,
 	CommandPaletteItem,
-	ShellLayoutDescriptorDto,
-	ShellLayoutId,
 	WorkspaceDefinitionDto,
 	WorkspacePreferencesDto,
 	WorkspaceSharedContext,
 } from './types';
 import { useShellKeyboardShortcuts } from './useShellKeyboardShortcuts';
-import { useShellLayout } from './useShellLayout';
+import { useSidebarCollapsed } from './useSidebarCollapsed';
 
 export type {
 	WorkspaceStatItem,
 	WorkspaceDefinitionDto,
 	WorkspaceWidgetSize,
-	ShellLayoutId,
-	ShellLayoutDescriptorDto,
 	WorkspacePreferencesDto,
 	WorkspaceWidgetMetricDto,
 	WorkspaceWidgetItemDto,
@@ -63,42 +52,9 @@ export type {
 	AppShellProps,
 	CommandPaletteItem,
 } from './types';
-export type { ShellLayoutDefinition, ShellLayoutRendererProps } from './shellRegistry';
+export type { SidebarShellLayoutProps } from './SidebarShellLayout';
 export { renderNoticeMarkup } from './noticeMarkup';
 export { RecordHeader } from './RecordHeader';
-
-const MAX_INLINE_WORKSPACES = 5;
-const BUILTIN_SHELL_LAYOUT_DEFS: ShellLayoutDefinition[] = [TOPBAR_SHELL_LAYOUT, SIDEBAR_SHELL_LAYOUT];
-
-function toLayoutDescriptor(def: ShellLayoutDefinition): ShellLayoutDescriptorDto {
-	return {
-		id: def.id,
-		label: def.label,
-		labelKey: def.labelKey,
-		description: def.description,
-		descriptionKey: def.descriptionKey,
-		icon: def.icon,
-		supportsCollapse: def.supportsCollapse,
-		order: def.order,
-	};
-}
-
-function mergeAvailableShellLayouts(
-	serverLayouts: ShellLayoutDescriptorDto[] | undefined
-): ShellLayoutDescriptorDto[] {
-	const base =
-		Array.isArray(serverLayouts) && serverLayouts.length > 0
-			? [...serverLayouts]
-			: BUILTIN_SHELL_LAYOUT_DEFS.map(toLayoutDescriptor);
-	const seen = new Set(base.map((item) => item.id.toLowerCase()));
-	for (const def of listShellLayouts()) {
-		if (!seen.has(def.id.toLowerCase())) {
-			seen.add(def.id.toLowerCase());
-			base.push(toLayoutDescriptor(def));
-		}
-	}
-	return base.sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.id.localeCompare(b.id));
-}
 
 function sortWorkspacesByFavorites(
 	rawWorkspaces: WorkspaceSharedContext['workspaces'] | undefined,
@@ -129,12 +85,21 @@ export async function postWorkspacePreferenceAction(
 		targetEndpoint,
 		{ method: 'POST', payload }
 	);
-	return result.ok && result.data?.preferences ? result.data.preferences : null;
+	if (result.ok && result.data?.preferences) {
+		if (typeof window !== 'undefined') {
+			window.dispatchEvent(
+				new CustomEvent<WorkspacePreferencesDto>('rw:workspace-prefs-updated', {
+					detail: result.data.preferences,
+				})
+			);
+		}
+		return result.data.preferences;
+	}
+	return null;
 }
 
 export function AppShell({
 	workspace: propWorkspace,
-	layout: propLayout,
 	title,
 	subtitle,
 	icon,
@@ -186,6 +151,20 @@ export function AppShell({
 		}
 	}, [workspace?.preferences?.favorites]);
 
+	useEffect(() => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+		const onPrefsUpdated = (ev: Event) => {
+			const detail = (ev as CustomEvent<WorkspacePreferencesDto | undefined>).detail;
+			if (detail && Array.isArray(detail.favorites)) {
+				setFavorites(detail.favorites.map((id) => String(id).toLowerCase()));
+			}
+		};
+		window.addEventListener('rw:workspace-prefs-updated', onPrefsUpdated);
+		return () => window.removeEventListener('rw:workspace-prefs-updated', onPrefsUpdated);
+	}, []);
+
 	const toggleFavoriteWorkspace = async (workspaceId: string, e?: React.MouseEvent) => {
 		if (e) {
 			e.preventDefault();
@@ -232,30 +211,12 @@ export function AppShell({
 	const activePresetMeta =
 		availableThemePresets.find((item) => item.id === theme.themePreset) ?? THEME_PRESETS[0];
 
-	const registeredLayoutsSignature = listShellLayouts()
-		.map((def) => `${def.id}:${def.order ?? 100}:${def.supportsCollapse ? '1' : '0'}`)
-		.join('|');
-
-	const availableShellLayouts = useMemo<ShellLayoutDescriptorDto[]>(
-		() => mergeAvailableShellLayouts(workspace?.availableShellLayouts),
-		[workspace?.availableShellLayouts, registeredLayoutsSignature]
-	);
-
-	const layoutCtrl = useShellLayout({
-		initialLayout: propLayout ?? workspace?.shellLayout,
-		initialUserLayout: workspace?.userShellLayout,
-		siteDefaultLayout: workspace?.siteDefaultShellLayout,
+	const sidebarCtrl = useSidebarCollapsed({
 		initialSidebarCollapsed: workspace?.sidebarCollapsed,
-		availableLayouts: availableShellLayouts,
 		prefsEndpoint,
 		csrfSource: pageCsrf ? { csrf: pageCsrf } : undefined,
 		syncToServer: Boolean(workspace),
 	});
-
-	const activeLayoutDef =
-		resolveShellLayoutDefinition(propLayout ?? layoutCtrl.shellLayout, layoutCtrl.siteDefaultShellLayout) ??
-		BUILTIN_SHELL_LAYOUT_DEFS[0]!;
-	const effectiveShellLayout = activeLayoutDef.id;
 
 	const workspaces = useMemo(
 		() => sortWorkspacesByFavorites(workspace?.workspaces, favorites),
@@ -269,27 +230,6 @@ export function AppShell({
 		return activeWorkspace?.id === ws.id || (Boolean(wsProcess) && activeProcess === wsProcess);
 	};
 
-	const { primaryWorkspaces, overflowWorkspaces } = useMemo(() => {
-		if (workspaces.length <= MAX_INLINE_WORKSPACES) {
-			return { primaryWorkspaces: workspaces, overflowWorkspaces: [] as WorkspaceDefinitionDto[] };
-		}
-		const primary = workspaces.slice(0, MAX_INLINE_WORKSPACES);
-		const overflow = workspaces.slice(MAX_INLINE_WORKSPACES);
-		const activeInOverflowIdx = overflow.findIndex((ws) => isWorkspaceActive(ws));
-		if (activeInOverflowIdx >= 0 && primary.length > 0) {
-			const activeItem = overflow[activeInOverflowIdx];
-			const swappedOut = primary[primary.length - 1];
-			if (activeItem && swappedOut) {
-				primary[primary.length - 1] = activeItem;
-				overflow[activeInOverflowIdx] = swappedOut;
-			}
-		}
-		return { primaryWorkspaces: primary, overflowWorkspaces: overflow };
-	}, [workspaces, activeWorkspace]);
-
-	const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-	const [moreFilter, setMoreFilter] = useState('');
-	const moreMenuRef = useRef<HTMLDivElement | null>(null);
 	const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 	const [commandOpen, setCommandOpen] = useState(false);
 	const [commandQuery, setCommandQuery] = useState('');
@@ -297,17 +237,6 @@ export function AppShell({
 	const [remoteCommandItems, setRemoteCommandItems] = useState<CommandPaletteItem[]>([]);
 	const [commandSearching, setCommandSearching] = useState(false);
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
-
-	useEffect(() => {
-		if (!moreMenuOpen) return;
-		const handleClickOutside = (ev: MouseEvent) => {
-			if (moreMenuRef.current && !moreMenuRef.current.contains(ev.target as Node)) {
-				setMoreMenuOpen(false);
-			}
-		};
-		document.addEventListener('mousedown', handleClickOutside);
-		return () => document.removeEventListener('mousedown', handleClickOutside);
-	}, [moreMenuOpen]);
 
 	const isEmbeddedIsland = !workspace && !isInertiaAppActive();
 	const shellMode: 'workspace' | 'admin' =
@@ -322,40 +251,28 @@ export function AppShell({
 	const isClassicAdminShell = !isEmbeddedIsland && shellMode === 'admin';
 	const showGlobalWorkspaceBar = !isEmbeddedIsland && !isClassicAdminShell;
 	const enableShortcuts = !isEmbeddedIsland && workspace?.enableKeyboardShortcuts !== false;
-	const supportsSidebarCollapse = !isEmbeddedIsland && Boolean(activeLayoutDef.supportsCollapse);
 
 	const recordHeaderSpec = isRecordHeaderSpec(recordHeader) ? recordHeader : null;
 	useShellKeyboardShortcuts({
 		enableShortcuts,
 		commandOpen,
 		shortcutsOpen,
-		moreMenuOpen,
 		showGlobalWorkspaceBar,
-		supportsSidebarCollapse,
 		workspace,
 		resolvedNavItems,
 		recordHeaderSpec,
 		onToggleCommandPalette: () => {
-			setMoreMenuOpen(false);
 			setShortcutsOpen(false);
 			setCommandOpen((prev) => !prev);
 			setCommandQuery('');
 			setCommandActiveIndex(0);
 		},
 		onToggleShortcutsDialog: () => {
-			setMoreMenuOpen(false);
 			setCommandOpen(false);
 			setShortcutsOpen((prev) => !prev);
 		},
-		onCloseMoreMenu: () => setMoreMenuOpen(false),
-		onToggleSidebar: () => void layoutCtrl.toggleSidebarCollapsed(),
+		onToggleSidebar: () => void sidebarCtrl.toggleSidebarCollapsed(),
 	});
-
-	const filteredOverflow = useMemo(() => {
-		const q = moreFilter.trim().toLowerCase();
-		if (!q) return overflowWorkspaces;
-		return workspaces.filter((ws) => `${ws.title} ${ws.category} ${ws.description}`.toLowerCase().includes(q));
-	}, [overflowWorkspaces, workspaces, moreFilter]);
 
 	const commandSearchEndpoint = enableShortcuts ? workspace?.commandSearchEndpoint : undefined;
 	useEffect(() => {
@@ -390,19 +307,14 @@ export function AppShell({
 				commandQuery,
 				showGlobalWorkspaceBar,
 				remoteItems: remoteCommandItems,
-				availableShellLayouts,
-				supportsSidebarCollapse,
-				sidebarCollapsed: layoutCtrl.sidebarCollapsed,
+				sidebarCollapsed: sidebarCtrl.sidebarCollapsed,
 				availableThemePresets,
 				onSetThemeMode: workspace ? theme.setThemeMode : undefined,
 				onSetThemePreset: workspace
 					? (presetId: ThemePresetId | '') => void theme.setThemePreset(presetId)
 					: undefined,
-				onSetShellLayout: workspace
-					? (layoutId: ShellLayoutId | '') => void layoutCtrl.setShellLayout(layoutId)
-					: undefined,
-				onToggleSidebarCollapsed: supportsSidebarCollapse
-					? () => void layoutCtrl.toggleSidebarCollapsed()
+				onToggleSidebarCollapsed: !isEmbeddedIsland
+					? () => void sidebarCtrl.toggleSidebarCollapsed()
 					: undefined,
 				onOpenShortcuts: enableShortcuts ? () => setShortcutsOpen(true) : undefined,
 			}),
@@ -415,11 +327,9 @@ export function AppShell({
 			commandQuery,
 			showGlobalWorkspaceBar,
 			remoteCommandItems,
-			availableShellLayouts,
-			supportsSidebarCollapse,
-			layoutCtrl.sidebarCollapsed,
-			layoutCtrl.setShellLayout,
-			layoutCtrl.toggleSidebarCollapsed,
+			isEmbeddedIsland,
+			sidebarCtrl.sidebarCollapsed,
+			sidebarCtrl.toggleSidebarCollapsed,
 			availableThemePresets,
 			theme.setThemeMode,
 			theme.setThemePreset,
@@ -488,18 +398,38 @@ export function AppShell({
 			: isClassicAdminShell && Boolean(document.getElementById('app')?.closest('main')));
 	const MainContainer: 'main' | 'div' = hasAncestorMain ? 'div' : 'main';
 
-	const rendererProps: ShellLayoutRendererProps = {
-		workspace, title, subtitle, icon, pills, navItems, sections, resolvedNavItems, resolvedActiveNav,
-		recordHeader, hasRecordHeader, recordHeaderSpec, hasDirtySchemaForm, resolvedHeaderActions,
+	const sidebarProps: SidebarShellLayoutProps = {
+		workspace,
+		title,
+		subtitle,
+		icon,
+		pills,
+		sections,
+		resolvedNavItems,
+		resolvedActiveNav,
+		recordHeader,
+		hasRecordHeader,
+		hasDirtySchemaForm,
+		resolvedHeaderActions,
 		activeFeedback,
 		onDismissFeedback: () => (onDismissFeedback ? onDismissFeedback() : setDismissedFeedback(true)),
-		flash, dismissedFlash,
+		flash,
+		dismissedFlash,
 		onDismissFlash: (bucket) => setDismissedFlash((prev) => ({ ...prev, [bucket]: true })),
-		isEmbeddedIsland, shellMode, isClassicAdminShell, showGlobalWorkspaceBar, enableShortcuts,
-		openInWorkspaceHref, MainContainer, returnLabel, workspaces, primaryWorkspaces, overflowWorkspaces,
-		filteredOverflow, activeWorkspace, favorites, isWorkspaceActive, toggleFavoriteWorkspace,
-		moreMenuOpen, setMoreMenuOpen, moreFilter, setMoreFilter, moreMenuRef,
-		mobileDrawerOpen, setMobileDrawerOpen,
+		isEmbeddedIsland,
+		isClassicAdminShell,
+		showGlobalWorkspaceBar,
+		enableShortcuts,
+		openInWorkspaceHref,
+		MainContainer,
+		returnLabel,
+		workspaces,
+		activeWorkspace,
+		favorites,
+		isWorkspaceActive,
+		toggleFavoriteWorkspace,
+		mobileDrawerOpen,
+		setMobileDrawerOpen,
 		onOpenMobileDrawer: () => setMobileDrawerOpen(true),
 		onOpenCommandPalette: () => {
 			setCommandQuery('');
@@ -507,15 +437,19 @@ export function AppShell({
 			setCommandOpen(true);
 		},
 		onOpenShortcuts: () => setShortcutsOpen(true),
-		themeMode: theme.themeMode, resolvedDark: theme.resolvedDark, themePreset: theme.themePreset,
-		userThemePreset: theme.userThemePreset, siteDefaultThemePreset: theme.siteDefaultThemePreset,
-		presetPending: theme.presetPending, availableThemePresets, activePresetMeta,
-		setThemeMode: theme.setThemeMode, setThemePreset: theme.setThemePreset,
-		shellLayout: effectiveShellLayout, userShellLayout: layoutCtrl.userShellLayout,
-		siteDefaultShellLayout: layoutCtrl.siteDefaultShellLayout, availableShellLayouts,
-		sidebarCollapsed: layoutCtrl.sidebarCollapsed, layoutPending: layoutCtrl.layoutPending,
-		setShellLayout: layoutCtrl.setShellLayout, setSidebarCollapsed: layoutCtrl.setSidebarCollapsed,
-		toggleSidebarCollapsed: layoutCtrl.toggleSidebarCollapsed,
+		themeMode: theme.themeMode,
+		resolvedDark: theme.resolvedDark,
+		themePreset: theme.themePreset,
+		userThemePreset: theme.userThemePreset,
+		siteDefaultThemePreset: theme.siteDefaultThemePreset,
+		presetPending: theme.presetPending,
+		availableThemePresets,
+		activePresetMeta,
+		setThemeMode: theme.setThemeMode,
+		setThemePreset: theme.setThemePreset,
+		sidebarCollapsed: sidebarCtrl.sidebarCollapsed,
+		setSidebarCollapsed: sidebarCtrl.setSidebarCollapsed,
+		toggleSidebarCollapsed: sidebarCtrl.toggleSidebarCollapsed,
 		children,
 	};
 
@@ -524,17 +458,12 @@ export function AppShell({
 			<KeyboardShortcutsProvider enabled={enableShortcuts}>
 				<div
 					data-rw-app-shell={isEmbeddedIsland ? undefined : isClassicAdminShell ? 'admin' : ''}
-					data-rw-shell-layout={isEmbeddedIsland ? undefined : effectiveShellLayout}
+					data-rw-shell-layout={isEmbeddedIsland ? undefined : 'sidebar'}
 					data-rw-sidebar-collapsed={
-						!isEmbeddedIsland && activeLayoutDef.supportsCollapse
-							? layoutCtrl.sidebarCollapsed
-								? 'true'
-								: 'false'
-							: undefined
+						isEmbeddedIsland ? undefined : sidebarCtrl.sidebarCollapsed ? 'true' : 'false'
 					}
 					className={cn(
-						showGlobalWorkspaceBar ? 'min-h-screen' : 'min-h-0 flex-1',
-						effectiveShellLayout === 'sidebar' && showGlobalWorkspaceBar ? 'bg-sidebar' : 'bg-background',
+						showGlobalWorkspaceBar ? 'min-h-screen bg-sidebar' : 'min-h-0 flex-1 bg-background',
 						'text-foreground flex flex-col'
 					)}
 				>
@@ -564,7 +493,7 @@ export function AppShell({
 						onConfirmLeave={confirmLeavePage}
 					/>
 
-					{activeLayoutDef.render(rendererProps)}
+					<SidebarShellLayout {...sidebarProps} />
 				</div>
 			</KeyboardShortcutsProvider>
 		</TooltipProvider>

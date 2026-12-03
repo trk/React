@@ -7,8 +7,6 @@ import type { ThemeMode, ThemePresetId, ThemePresetMeta } from '../hooks';
 import type {
 	AppShellNavItem,
 	CommandPaletteItem,
-	ShellLayoutDescriptorDto,
-	ShellLayoutId,
 	WorkspaceDefinitionDto,
 	WorkspaceSharedContext,
 } from './types';
@@ -22,13 +20,10 @@ export interface BuildCommandPaletteItemsOptions {
 	commandQuery: string;
 	showGlobalWorkspaceBar: boolean;
 	remoteItems?: CommandPaletteItem[];
-	availableShellLayouts?: ShellLayoutDescriptorDto[];
-	supportsSidebarCollapse?: boolean;
 	sidebarCollapsed?: boolean;
 	availableThemePresets?: readonly ThemePresetMeta[];
 	onSetThemeMode?: (mode: ThemeMode) => void;
 	onSetThemePreset?: (preset: ThemePresetId | '') => void;
-	onSetShellLayout?: (layout: ShellLayoutId | '') => void;
 	onToggleSidebarCollapsed?: () => void;
 	onOpenShortcuts?: () => void;
 }
@@ -136,13 +131,10 @@ export function buildCommandPaletteItems({
 	commandQuery,
 	showGlobalWorkspaceBar,
 	remoteItems = [],
-	availableShellLayouts = [],
-	supportsSidebarCollapse = false,
 	sidebarCollapsed = false,
 	availableThemePresets = [],
 	onSetThemeMode,
 	onSetThemePreset,
-	onSetShellLayout,
 	onToggleSidebarCollapsed,
 	onOpenShortcuts,
 }: BuildCommandPaletteItemsOptions): CommandPaletteItem[] {
@@ -231,28 +223,11 @@ export function buildCommandPaletteItems({
 		});
 	}
 
-	if (onSetShellLayout && availableShellLayouts.length > 0) {
-		for (const layout of availableShellLayouts) {
-			const layoutLabel = layout.labelKey ? t(layout.labelKey, layout.label) : layout.label;
-			const layoutDesc = layout.descriptionKey
-				? t(layout.descriptionKey, layout.description || layoutLabel)
-				: layout.description;
-			localItems.push({
-				id: `layout-shell-${layout.id}`,
-				label: t('shell.layoutOption', { layout: layoutLabel }, 'Layout: {layout}'),
-				subtitle: layoutDesc || t('shell.panelLayout', 'Panel Layout'),
-				group: appearanceGroup,
-				icon: layout.icon || (layout.id === 'sidebar' ? 'layout-sidebar' : 'layout-navbar'),
-				onClick: () => onSetShellLayout(layout.id),
-			});
-		}
-	}
-
-	if (supportsSidebarCollapse && onToggleSidebarCollapsed) {
+	if (onToggleSidebarCollapsed) {
 		localItems.push({
 			id: 'layout-toggle-sidebar',
 			label: t('shell.toggleSidebarShortcut', 'Toggle sidebar'),
-			subtitle: t('shell.panelLayout', 'Panel Layout'),
+			subtitle: t('shell.navigation', 'Navigation'),
 			group: appearanceGroup,
 			icon: sidebarCollapsed ? 'layout-sidebar-left-expand' : 'layout-sidebar-left-collapse',
 			onClick: () => onToggleSidebarCollapsed(),
@@ -597,6 +572,29 @@ export function CommandPaletteContent({
 					))}
 				</div>
 			)}
+			<div
+				data-rw-command-footer=""
+				className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-muted/30 px-3.5 py-2 text-[11px] text-muted-foreground"
+			>
+				<span className="inline-flex items-center gap-1.5">
+					<kbd className="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px] leading-none text-foreground">
+						↑↓
+					</kbd>
+					<span>{t('shell.paletteHintNavigate', 'Navigate')}</span>
+				</span>
+				<span className="inline-flex items-center gap-1.5">
+					<kbd className="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px] leading-none text-foreground">
+						↵
+					</kbd>
+					<span>{t('common.open', 'Open')}</span>
+				</span>
+				<span className="inline-flex items-center gap-1.5">
+					<kbd className="rounded border border-border bg-background px-1 py-0.5 font-mono text-[10px] leading-none text-foreground">
+						Esc
+					</kbd>
+					<span>{t('common.close', 'Close')}</span>
+				</span>
+			</div>
 		</>
 	);
 }

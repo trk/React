@@ -1,8 +1,7 @@
 import React from 'react';
-import { t } from '../lib/i18n';
-import { DynamicIcon } from '../lib/utils';
+import { SafeLink as Link } from '../lib/inertia-bridge';
+import { cn, DynamicIcon, sanitizeHref } from '../lib/utils';
 import { Badge } from '../ui';
-import { ModuleSectionNav } from './ModuleSectionNav';
 import type { AppShellNavItem, AppShellProps } from './types';
 
 export interface ModuleHeaderBarProps {
@@ -10,16 +9,8 @@ export interface ModuleHeaderBarProps {
 	subtitle?: string;
 	icon?: string;
 	pills: NonNullable<AppShellProps['pills']>;
-	isEmbeddedIsland: boolean;
 	hasRecordHeader: boolean;
 	resolvedHeaderActions?: React.ReactNode;
-	isClassicAdminShell: boolean;
-	enableShortcuts: boolean;
-	openInWorkspaceHref: string;
-	onOpenCommandPalette: () => void;
-	sidebarSwitchLabel?: string;
-	layoutPending?: boolean;
-	onSwitchToSidebar?: () => void;
 	resolvedNavItems: AppShellNavItem[];
 	resolvedActiveNav?: string;
 }
@@ -29,21 +20,11 @@ export function ModuleHeaderBar({
 	subtitle,
 	icon,
 	pills,
-	isEmbeddedIsland,
 	hasRecordHeader,
 	resolvedHeaderActions,
-	isClassicAdminShell,
-	enableShortcuts,
-	openInWorkspaceHref,
-	onOpenCommandPalette,
-	sidebarSwitchLabel,
-	layoutPending = false,
-	onSwitchToSidebar,
 	resolvedNavItems,
 	resolvedActiveNav,
 }: ModuleHeaderBarProps): React.ReactElement {
-	const ModuleHeadingTag: 'h1' | 'h2' = isEmbeddedIsland ? 'h2' : 'h1';
-
 	return (
 		<div data-rw-module-header="" className="border-b border-border bg-card">
 			<div className="mx-auto max-w-[1600px] px-4 pt-4 pb-0 sm:px-6 sm:pt-5">
@@ -55,9 +36,9 @@ export function ModuleHeaderBar({
 									<DynamicIcon name={icon} className="size-4" />
 								</span>
 							) : null}
-							<ModuleHeadingTag className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+							<h2 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl">
 								{title}
-							</ModuleHeadingTag>
+							</h2>
 							{pills.map((pill, idx) => {
 								const label = typeof pill === 'string' ? pill : pill.label;
 								const variant = typeof pill === 'string' ? 'secondary' : pill.variant || 'secondary';
@@ -73,61 +54,77 @@ export function ModuleHeaderBar({
 						) : null}
 					</div>
 
-					{(!hasRecordHeader && resolvedHeaderActions) ||
-					openInWorkspaceHref ||
-					(isClassicAdminShell && (enableShortcuts || Boolean(onSwitchToSidebar))) ? (
+					{!hasRecordHeader && resolvedHeaderActions ? (
 						<div
 							data-rw-header-actions=""
 							className="flex min-w-0 max-w-full flex-wrap items-center gap-2 md:justify-end"
 						>
-							{!hasRecordHeader ? resolvedHeaderActions : null}
-							{isClassicAdminShell && onSwitchToSidebar ? (
-								<button
-									type="button"
-									disabled={layoutPending}
-									onClick={onSwitchToSidebar}
-									data-rw-shell-layout-option="sidebar"
-									title={sidebarSwitchLabel || t('shell.layoutSidebar', 'Sidebar')}
-									className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-input-surface px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 shrink-0 cursor-pointer"
-								>
-									<DynamicIcon name="layout-sidebar" className="size-3.5" aria-hidden="true" />
-									<span>{sidebarSwitchLabel || t('shell.layoutSidebar', 'Sidebar')}</span>
-								</button>
-							) : null}
-							{isClassicAdminShell && enableShortcuts ? (
-								<button
-									type="button"
-									onClick={onOpenCommandPalette}
-									data-rw-command-trigger=""
-									title={t('shell.quickSwitcherShortcut', 'Quick Switcher (Cmd/Ctrl+K)')}
-									className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-input-surface px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 cursor-pointer"
-								>
-									<DynamicIcon name="search" className="size-3.5" aria-hidden="true" />
-									<span className="sr-only">{t('shell.quickSwitcher', 'Quick Switcher')} </span>
-									<kbd className="font-mono text-[10px]">⌘K</kbd>
-								</button>
-							) : null}
-							{openInWorkspaceHref ? (
-								<a
-									href={openInWorkspaceHref}
-									data-rw-open-in-workspace
-									title={t('shell.openInWorkspaceTooltip', 'Switch to full-screen Workspace view')}
-									className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-input-surface px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
-								>
-									<DynamicIcon name="layout-grid" className="size-3.5 text-primary" />
-									<span>{t('shell.openInWorkspace', 'Open in Workspace')}</span>
-								</a>
-							) : null}
+							{resolvedHeaderActions}
 						</div>
 					) : null}
 				</div>
 
 				{resolvedNavItems.length > 0 ? (
-					<ModuleSectionNav
-						title={title}
-						items={resolvedNavItems}
-						activeNav={resolvedActiveNav}
-					/>
+					<nav
+						aria-label={title}
+						data-rw-module-nav=""
+						className="-mb-px flex flex-wrap items-center gap-1"
+					>
+						{resolvedNavItems.map((item) => {
+							const itemKey = String(item.key ?? item.id ?? item.label);
+							const isActive =
+								item.active ?? (resolvedActiveNav !== undefined && itemKey === resolvedActiveNav);
+							const safeHref = item.href ? sanitizeHref(item.href) : '';
+							const cls = cn(
+								'inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+								isActive
+									? 'border-primary text-foreground'
+									: 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
+							);
+							const inner = (
+								<>
+									{item.icon ? <DynamicIcon name={item.icon} className="size-3.5 shrink-0" aria-hidden="true" /> : null}
+									<span>{item.label}</span>
+									{item.badge !== undefined && item.badge !== null && item.badge !== '' ? (
+										<Badge variant={item.badgeVariant || 'secondary'} className="text-[10px]">
+											{String(item.badge)}
+										</Badge>
+									) : null}
+								</>
+							);
+
+							if (item.onClick) {
+								return (
+									<button
+										key={itemKey}
+										type="button"
+										onClick={item.onClick}
+										aria-current={isActive ? 'page' : undefined}
+										className={cn(cls, 'cursor-pointer')}
+									>
+										{inner}
+									</button>
+								);
+							}
+							if (safeHref) {
+								return (
+									<Link
+										key={itemKey}
+										href={safeHref}
+										aria-current={isActive ? 'page' : undefined}
+										className={cls}
+									>
+										{inner}
+									</Link>
+								);
+							}
+							return (
+								<span key={itemKey} className={cls}>
+									{inner}
+								</span>
+							);
+						})}
+					</nav>
 				) : null}
 			</div>
 		</div>

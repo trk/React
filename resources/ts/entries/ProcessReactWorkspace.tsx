@@ -162,6 +162,26 @@ export function WorkspaceLauncher({
 		});
 	}, [rawPreferences, workspace?.preferences]);
 
+	useEffect(() => {
+		if (typeof window === 'undefined') {
+			return;
+		}
+		const onPrefsUpdated = (ev: Event) => {
+			const detail = (ev as CustomEvent<WorkspacePreferencesDto | undefined>).detail;
+			if (!detail) {
+				return;
+			}
+			setPrefs({
+				favorites: Array.isArray(detail.favorites) ? detail.favorites : [],
+				widgetOrder: Array.isArray(detail.widgetOrder) ? detail.widgetOrder : [],
+				hiddenWidgets: Array.isArray(detail.hiddenWidgets) ? detail.hiddenWidgets : [],
+				widgetSizes: detail.widgetSizes && typeof detail.widgetSizes === 'object' ? detail.widgetSizes : {},
+			});
+		};
+		window.addEventListener('rw:workspace-prefs-updated', onPrefsUpdated);
+		return () => window.removeEventListener('rw:workspace-prefs-updated', onPrefsUpdated);
+	}, []);
+
 	const workspaces = useMemo<WorkspaceDefinitionDto[]>(() => {
 		const source = rawWorkspaces ?? workspace?.workspaces ?? [];
 		if (Array.isArray(source)) {
@@ -463,7 +483,7 @@ export function WorkspaceLauncher({
 			// Clipboard write is optional when download succeeds
 		}
 
-		setExportFeedback('Layout exported');
+		setExportFeedback(t('launcher.layoutExported', 'Layout exported'));
 		window.setTimeout(() => setExportFeedback(''), 2500);
 	};
 
@@ -487,7 +507,7 @@ export function WorkspaceLauncher({
 		setImportError('');
 		const trimmed = importJsonText.trim();
 		if (!trimmed) {
-			setImportError('Paste a layout preset JSON object or choose a .json file first.');
+			setImportError(t('launcher.importEmptyError', 'Paste a layout preset JSON object or choose a .json file first.'));
 			return;
 		}
 
@@ -495,12 +515,12 @@ export function WorkspaceLauncher({
 		try {
 			const raw = JSON.parse(trimmed);
 			if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-				setImportError('Layout preset must be a valid JSON object.');
+				setImportError(t('launcher.importInvalidObjectError', 'Layout preset must be a valid JSON object.'));
 				return;
 			}
 			parsed = raw;
 		} catch {
-			setImportError('Invalid JSON syntax. Please check the preset contents and try again.');
+			setImportError(t('launcher.importInvalidJsonError', 'Invalid JSON syntax. Please check the preset contents and try again.'));
 			return;
 		}
 
@@ -519,16 +539,23 @@ export function WorkspaceLauncher({
 			});
 			const json = res.data;
 			if (!res.ok || !json?.ok) {
-				setImportError(res.error || json?.error || 'Could not import layout preset.');
+				setImportError(res.error || json?.error || t('launcher.importFailedError', 'Could not import layout preset.'));
 				return;
 			}
 			if (json.preferences) {
 				setPrefs(json.preferences as WorkspacePreferencesDto);
+				if (typeof window !== 'undefined') {
+					window.dispatchEvent(
+						new CustomEvent<WorkspacePreferencesDto>('rw:workspace-prefs-updated', {
+							detail: json.preferences as WorkspacePreferencesDto,
+						})
+					);
+				}
 			}
 			setImportDialogOpen(false);
 			setImportJsonText('');
 		} catch {
-			setImportError('Network error while importing layout preset.');
+			setImportError(t('launcher.importNetworkError', 'Network error while importing layout preset.'));
 		} finally {
 			setSavingPrefs(false);
 		}
@@ -590,13 +617,11 @@ export function WorkspaceLauncher({
 				},
 			]}
 			activeNav={activeSection}
-			pills={[
-				{ label: `${workspaces.length} Modules`, variant: 'primary' },
-				{ label: `${visibleWidgets.length}/${allWidgets.length} Widgets`, variant: 'secondary' },
-				...(favoriteWorkspaces.length > 0
+			pills={
+				favoriteWorkspaces.length > 0
 					? [{ label: `${favoriteWorkspaces.length} ${t('launcher.pinned', 'Pinned')}`, variant: 'success' as const }]
-					: []),
-			]}
+					: []
+			}
 			headerActions={
 				<div
 					data-rw-workspace-header-actions=""
@@ -682,7 +707,7 @@ export function WorkspaceLauncher({
 
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<span className="text-xs text-muted-foreground">
-							Upload a <code>.json</code> file or paste preset JSON below:
+							{t('launcher.importFileHint', 'Upload a .json file or paste preset JSON below:')}
 						</span>
 						<input
 							ref={fileInputRef}
@@ -768,8 +793,8 @@ export function WorkspaceLauncher({
 									<button
 										type="button"
 										onClick={() => handleToggleFavorite(ws.id)}
-										title={`Unpin ${ws.title}`}
-										aria-label={`Remove ${ws.title} from favorites`}
+										title={t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')}
+										aria-label={t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')}
 										className="inline-flex size-6 pointer-coarse:size-9 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
 									>
 										<DynamicIcon name="x" className="size-3" />
@@ -787,11 +812,11 @@ export function WorkspaceLauncher({
 									<div className="flex items-center gap-2">
 										<DynamicIcon name="sliders" className="size-4 text-primary" />
 										<h2 className="text-sm font-semibold text-foreground">
-											Customize Dashboard Layout
+											{t('launcher.customizeDashboardTitle', 'Customize Dashboard Layout')}
 										</h2>
 										{savingPrefs ? (
 											<Badge variant="secondary" className="text-[10px]">
-												Saving...
+												{t('common.saving', 'Saving...')}
 											</Badge>
 										) : null}
 										{exportFeedback ? (
@@ -801,7 +826,10 @@ export function WorkspaceLauncher({
 										) : null}
 									</div>
 									<p className="mt-0.5 text-xs text-muted-foreground">
-										Drag or reorder widgets, toggle standard or wide spans, or export/import layout JSON presets across environments.
+										{t(
+											'launcher.customizeDashboardDescription',
+											'Drag or reorder widgets, toggle standard or wide spans, or export/import layout JSON presets across environments.'
+										)}
 									</p>
 								</div>
 								<div className="flex flex-wrap items-center gap-2">
@@ -899,7 +927,7 @@ export function WorkspaceLauncher({
 														max={12}
 														compact
 														showTrackPreview={false}
-														ariaLabel={`${widget.title} column width`}
+														ariaLabel={t('launcher.widgetColumnWidth', { title: widget.title }, '{title} column width')}
 														onChange={(nextSpan) => handleSetWidgetSpan(widget, nextSpan)}
 													/>
 												</div>
@@ -1241,6 +1269,7 @@ export function WorkspaceLauncher({
 						<div className="flex flex-wrap items-center gap-1.5">
 							<button
 								type="button"
+								aria-pressed={selectedCategory === 'all'}
 								onClick={() => setSelectedCategory('all')}
 								className={cn(
 									'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
@@ -1255,6 +1284,7 @@ export function WorkspaceLauncher({
 							{favoriteWorkspaces.length > 0 ? (
 								<button
 									type="button"
+									aria-pressed={selectedCategory === 'favorites'}
 									onClick={() => setSelectedCategory('favorites')}
 									className={cn(
 										'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
@@ -1272,6 +1302,7 @@ export function WorkspaceLauncher({
 								<button
 									key={cat}
 									type="button"
+									aria-pressed={selectedCategory === cat}
 									onClick={() => setSelectedCategory(cat)}
 									className={cn(
 										'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer capitalize',
@@ -1395,7 +1426,7 @@ export function WorkspaceLauncher({
 														type="button"
 														data-rw-favorite-toggle={ws.id}
 														onClick={() => handleToggleFavorite(ws.id)}
-														title={isFav ? t('launcher.unpinFromTopBar', 'Unpin from top bar') : t('launcher.pinToTopBar', 'Pin to top bar')}
+														title={isFav ? t('launcher.unpinFromSidebar', 'Unpin from sidebar') : t('launcher.pinToSidebar', 'Pin to sidebar')}
 														aria-label={isFav ? t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}') : t('launcher.pinWorkspace', { title: ws.title }, 'Pin {title}')}
 														className={cn(
 															'inline-flex size-8 items-center justify-center rounded-md border transition-colors cursor-pointer',

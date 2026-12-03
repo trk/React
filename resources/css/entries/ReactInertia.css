@@ -199,16 +199,17 @@ body:has([data-rw-app-shell="admin"]) :is(#content, #content > .pw-container, #p
 	--rw-shell-sticky-top: 0px;
 }
 
+[data-rw-app-shell="admin"] {
+	--rw-shell-sticky-top: 2.75rem;
+	--rw-admin-chrome-offset: 3.5rem;
+}
+
 [data-rw-app-shell=""] {
 	--rw-shell-sticky-top: 3.25rem;
 }
 
-[data-rw-app-shell=""][data-rw-shell-layout="sidebar"] {
-	--rw-shell-sticky-top: 3.25rem;
-}
-
 @media (min-width: 1024px) {
-	[data-rw-app-shell=""][data-rw-shell-layout="sidebar"] {
+	[data-rw-app-shell=""] {
 		--rw-shell-sticky-top: 3rem;
 	}
 }
@@ -871,7 +872,7 @@ dialog[data-rw-modal-dialog] {
 	padding: 0;
 	inline-size: calc(100vw - 2rem);
 	max-block-size: calc(100dvh - 2.5rem);
-	overflow: hidden;
+	overflow: clip;
 	border: 1px solid light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.13));
 	border-radius: var(--radius-xl);
 	background: var(--card);
@@ -917,7 +918,7 @@ dialog[data-rw-command-dialog] {
 		inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.05)),
 		0 24px 56px -12px light-dark(rgb(15 23 42 / 0.24), rgb(0 0 0 / 0.56)),
 		0 8px 20px -6px light-dark(rgb(15 23 42 / 0.12), rgb(0 0 0 / 0.32));
-	overflow: hidden;
+	overflow: clip;
 }
 
 dialog[data-rw-sheet-dialog] {
@@ -929,6 +930,7 @@ dialog[data-rw-sheet-dialog] {
 	max-inline-size: 100vw;
 	block-size: 100dvh;
 	max-block-size: 100dvh;
+	overflow: clip;
 	background: var(--card);
 	color: var(--card-foreground);
 	border-inline-start: 1px solid var(--border);
@@ -952,6 +954,7 @@ dialog[data-rw-drawer-dialog] {
 	max-inline-size: 85vw;
 	block-size: 100dvh;
 	max-block-size: 100dvh;
+	overflow: clip;
 	background: var(--card);
 	color: var(--card-foreground);
 	border-inline-end: 1px solid var(--border);
