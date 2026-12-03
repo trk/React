@@ -239,6 +239,7 @@ Attributes,Атрибуты,,site/modules/React/InputfieldTiptap.module.php,2872
 "Relationship of the link to this document.","Связь ссылки с этим документом.",,site/modules/React/InputfieldTiptap.module.php,0426d5f31f5255a5d1ff1cd28673e7ca
 "CSS classes",CSS-классы,,site/modules/React/InputfieldTiptap.module.php,bd4f409b3e6cabcbc96272193a3995bc
 "Update Link","Обновить ссылку",,site/modules/React/InputfieldTiptap.module.php,979a1af731a79241ec0937f557676d1a
+"Failed to load pages.","Не удалось загрузить страницы.",,site/modules/React/InputfieldTiptap.module.php,dbbb2f0df49ee6cf1061f8a7f9730953
 "Image URL","URL изображения",,site/modules/React/InputfieldTiptap.module.php,427b6d816d7fdd86cabe48d8180a3cc9
 "/site/assets/files/... or https://...","/site/assets/files/... или https://...",,site/modules/React/InputfieldTiptap.module.php,d5f733e8b5dd72b4fb76c5d2dc411628
 "Image alt text","Альтернативный текст изображения",,site/modules/React/InputfieldTiptap.module.php,390c85457d882307445484d4813faf0e
@@ -284,6 +285,8 @@ Crop,Обрезать,,site/modules/React/InputfieldTiptap.module.php,d388632d05
 "Update Image","Обновить изображение",,site/modules/React/InputfieldTiptap.module.php,9e3c5f97717a2e0757845fefe0ffcfd1
 "Edit image settings","Изменить настройки изображения",,site/modules/React/InputfieldTiptap.module.php,6452e82f027b43f8884bb0f65771512c
 "Remove image","Удалить изображение",,site/modules/React/InputfieldTiptap.module.php,f4701af4852c350444ecdca3fe3ecfc5
+"Failed to load images.","Не удалось загрузить изображения.",,site/modules/React/InputfieldTiptap.module.php,7388270bee03ae6728de023f3c9a8ba4
+"Crop region (use arrow keys to move)","Область обрезки (перемещайте стрелками)",,site/modules/React/InputfieldTiptap.module.php,4dc04daf5a3b42fa5e377aab5ca016da
 "Drag to resize image","Перетащите для изменения размера изображения",,site/modules/React/InputfieldTiptap.module.php,e5e05476cc73f52a1a98cfedad41dc46
 "Table controls","Управление таблицей",,site/modules/React/InputfieldTiptap.module.php,4799f2bcbb614f86b00e53b60a45a78f
 Table:,Таблица:,,site/modules/React/InputfieldTiptap.module.php,4e77d096b16a8f7fd1658f9768e5d7c8
@@ -412,8 +415,6 @@ Teal,Бирюза,,site/modules/React/React.module.php,e20385a2b41df1743f787ebef
 "Custom Theme Tokens (CSS)","Пользовательские переменные темы (CSS)",,site/modules/React/React.module.php,72c18f2bfda2c0faf7618ec2c6eff66b
 "Paste Tailwind CSS v4 theme variables (`:root { ... }` for light mode and `.dark { ... }` for dark mode). Only recognized color, radius, font, and shadow tokens with safe values are applied; everything else is ignored.","Вставьте переменные темы Tailwind CSS v4 (`:root { ... }` для светлого режима и `.dark { ... }` для тёмного). Применяются только распознанные переменные цвета, скругления, шрифта и тени с безопасными значениями; всё остальное игнорируется.",,site/modules/React/React.module.php,96eaf33ba9bf3f58cdcad2cffe6a0dd6
 "Custom theme tokens must define at least --background, --foreground, --primary, and --primary-foreground. The native admin theme is used until they are valid.","Пользовательские переменные темы должны определять как минимум --background, --foreground, --primary и --primary-foreground. Пока они недействительны, используется стандартная тема админки.",,site/modules/React/React.module.php,5be5495e394bc3269980fd6e45366ab3
-"Default Shell Layout","Макет оболочки по умолчанию",,site/modules/React/React.module.php,ce23662c1364a72a13c4ffaa38fc496e
-"Default workspace navigation shell layout applied across React workspaces when a user has not selected a personal layout override in their account menu.","Макет навигационной оболочки по умолчанию для пространств React, применяемый, если пользователь не выбрал собственный вариант в меню учётной записи.",,site/modules/React/React.module.php,9f9c62f3f73017405cae6673b9577b74
 "Enable Keyboard Shortcuts","Включить горячие клавиши",,site/modules/React/React.module.php,b6a366ab30c40f2933bcb2376a180f6b
 "Enable Cmd/Ctrl+K command palette, shortcut help dialog (?), form save shortcuts, viewport shortcuts, and keyboard navigation inside React workspaces.","Включает палитру команд Cmd/Ctrl+K, окно справки по сочетаниям клавиш (?), горячие клавиши сохранения форм, списков и навигацию с клавиатуры в пространствах React.",,site/modules/React/React.module.php,52f1d5c6958ab6d91889b4216e55ec24
 "Admin Return Button Label","Текст кнопки возврата в админ-панель",,site/modules/React/React.module.php,0e6a93844e1ec5ebdf37abee7dbb4687
@@ -592,7 +593,6 @@ Preview,Предпросмотр,,site/modules/React/src/Form/ReactControlRegist
 "Dashboard layout preset must be a JSON object.","Макет панели управления должен быть объектом JSON.",,site/modules/React/src/Http/ReactGatewayRouter.php,3d6fc3f033e070b78f34645db61bf8d4
 "Invalid themeMode value.","Недопустимое значение themeMode.",,site/modules/React/src/Http/ReactGatewayRouter.php,723dff1fae6fa5b524dcd7d8b284ee9e
 "Invalid themePreset value.","Недопустимое значение themePreset.",,site/modules/React/src/Http/ReactGatewayRouter.php,8c4f6e94d0d9036535c452bd0df7e56c
-"Invalid shellLayout value.","Недопустимое значение shellLayout.",,site/modules/React/src/Http/ReactGatewayRouter.php,c778ffef88f2a41dacbe5af9e9353457
 "Invalid collapsed value.","Недопустимое значение collapsed.",,site/modules/React/src/Http/ReactGatewayRouter.php,462db6b403d7fe8ac57221deef5288a2
 "Workspace access required.","Требуется доступ к рабочему пространству.",,site/modules/React/src/Http/ReactGatewayRouter.php,3bb65ffefd5b2186a15bf8b2395fe304
 "Presence request failed.","Ошибка запроса присутствия.",,site/modules/React/src/Http/ReactGatewayRouter.php,5c945067325958bfd7bf132116b2fed9
@@ -671,6 +671,7 @@ Change,Изменить,,site/modules/React/src/I18n/TranslationCatalogService.p
 Expand,Развернуть,,site/modules/React/src/I18n/TranslationCatalogService.php,8098b34f582537833b36b58273c3545b
 Collapse,Свернуть,,site/modules/React/src/I18n/TranslationCatalogService.php,2b31634e3cfef1bfdd7d0d2cdfdc3f9d
 Unavailable,Недоступно,,site/modules/React/src/I18n/TranslationCatalogService.php,453e6aa38d87b28ccae545967c53004f
+Completed,Завершено,,site/modules/React/src/I18n/TranslationCatalogService.php,07ca5050e697392c9ed47e6453f1453f
 Workspace,"Рабочее пространство",,site/modules/React/src/I18n/TranslationCatalogService.php,03a21915504df93cf5dba0636080f62e
 Workspaces,"Рабочие пространства",,site/modules/React/src/I18n/TranslationCatalogService.php,d5e92609cf510f5f97ac326e907a0540
 "Workspace Dashboard","Панель рабочего пространства",,site/modules/React/src/I18n/TranslationCatalogService.php,9ed7329637f544d772bdba0d61398d04
@@ -722,11 +723,6 @@ Logout,Выйти,,site/modules/React/src/I18n/TranslationCatalogService.php,032
 "Dismiss errors","Скрыть ошибки",,site/modules/React/src/I18n/TranslationCatalogService.php,ef12db18801e484d0d785f73cd9604b4
 "Dismiss warnings","Скрыть предупреждения",,site/modules/React/src/I18n/TranslationCatalogService.php,990f649a83a3fbbee1d350a1ebf60a06
 "Dismiss notices","Скрыть уведомления",,site/modules/React/src/I18n/TranslationCatalogService.php,b4c60e29e6ea44ad2d45ba8ed6b7d594
-"Panel Layout","Макет панели",,site/modules/React/src/I18n/TranslationCatalogService.php,cae2d139868de803545b90eda31bcf8d
-"Top Bar","Верхняя панель",,site/modules/React/src/I18n/TranslationCatalogService.php,81d28a65c5a0fcbf57efb1c4d9c0f6eb
-"Horizontal top navigation bar with inline workspace links and section tabs.","Горизонтальная верхняя панель навигации со ссылками на пространства и вкладками разделов.",,site/modules/React/src/I18n/TranslationCatalogService.php,84f4d4f94cb5cde49626d0d4e19d2a27
-Sidebar,"Боковая панель",,site/modules/React/src/I18n/TranslationCatalogService.php,219ff7705d67d0c798779951dcf82e95
-"Collapsible left navigation sidebar with module switcher and account footer.","Сворачиваемая левая боковая панель с переключателем модулей и блоком учётной записи.",,site/modules/React/src/I18n/TranslationCatalogService.php,5af5cba992901f1b822ddcdcfec60788
 "Switch module","Сменить модуль",,site/modules/React/src/I18n/TranslationCatalogService.php,e0e37c794a263fc2a1b6c020247a6882
 "Filter modules...","Фильтр модулей...",,site/modules/React/src/I18n/TranslationCatalogService.php,a5890e32a8540ab39c6b78153f4a8d12
 "No matching modules","Подходящие модули не найдены",,site/modules/React/src/I18n/TranslationCatalogService.php,a7a016b5319a5f1f709538f0a9b66255
@@ -744,8 +740,9 @@ Standard,Стандартный,,site/modules/React/src/I18n/TranslationCatalogS
 "Layout & Appearance","Макет и внешний вид",,site/modules/React/src/I18n/TranslationCatalogService.php,95656af251374c9d29ba12269a7b6f5e
 "Searching records...","Поиск записей...",,site/modules/React/src/I18n/TranslationCatalogService.php,eba71c34fa9d198ced5bae477a8b7136
 "Jump to workspace, section, or record...","Перейти к пространству, разделу или записи...",,site/modules/React/src/I18n/TranslationCatalogService.php,d001920de577a60c28672ae68a9661fd
-"Layout: {layout}","Макет: {layout}",,site/modules/React/src/I18n/TranslationCatalogService.php,af25ac292368a061ee5af1c300ef4491
 "Color Scheme: {preset}","Цветовая схема: {preset}",,site/modules/React/src/I18n/TranslationCatalogService.php,b6d396532398be09ca29c79ca0e03897
+Navigate,Навигация,,site/modules/React/src/I18n/TranslationCatalogService.php,49af5acafa8ec4a1c521b63ee46891c7
+Commands,Команды,,site/modules/React/src/I18n/TranslationCatalogService.php,c441ee50c88f6e5e3a7c69fc69dad8b8
 "Quick overview, live status cards, and all admin workspaces.","Быстрый обзор, карточки состояния и все рабочие пространства администратора.",,site/modules/React/src/I18n/TranslationCatalogService.php,52c2b43875b6d96f10a81b71b16b145a
 Overview,Обзор,,site/modules/React/src/I18n/TranslationCatalogService.php,3b878279a04dc47d60932cb294d96259
 "Operational Overview","Операционный обзор",,site/modules/React/src/I18n/TranslationCatalogService.php,46966912240d4bc4c19fc9389727943b
@@ -754,8 +751,8 @@ Overview,Обзор,,site/modules/React/src/I18n/TranslationCatalogService.php,3
 Module,Модуль,,site/modules/React/src/I18n/TranslationCatalogService.php,e55f75a29310d7b60f7ac1d390c8ae42
 Favorites,Избранное,,site/modules/React/src/I18n/TranslationCatalogService.php,d78986947356ddd37b43d57df289dee9
 "Pinned Shortcuts","Закреплённые ярлыки",,site/modules/React/src/I18n/TranslationCatalogService.php,8f1f46957a9aa8224c8e93f56d57a598
-"Pin to top bar","Закрепить на верхней панели",,site/modules/React/src/I18n/TranslationCatalogService.php,2fa2c585863a83a9024a0ec877848d73
-"Unpin from top bar","Открепить с верхней панели",,site/modules/React/src/I18n/TranslationCatalogService.php,da80cbcfd56f935cfb9a329f43498112
+"Pin to sidebar","Закрепить на боковой панели",,site/modules/React/src/I18n/TranslationCatalogService.php,40b15f7f8ece8fba40df7f60dc65e978
+"Unpin from sidebar","Открепить от боковой панели",,site/modules/React/src/I18n/TranslationCatalogService.php,f58f0843456cee04c829855c8b840fe8
 "Pin {title}","Закрепить {title}",,site/modules/React/src/I18n/TranslationCatalogService.php,ab6cdb7b7a64b4c924c47bd793c2efb4
 "Unpin {title}","Открепить {title}",,site/modules/React/src/I18n/TranslationCatalogService.php,08775dfb2eeb84f0daf59a8cd3306b4b
 Customize,Настроить,,site/modules/React/src/I18n/TranslationCatalogService.php,63a78ed4647f7c63c2929e35ec1c95e3
@@ -793,6 +790,16 @@ Customize,Настроить,,site/modules/React/src/I18n/TranslationCatalogServ
 "No workspaces available","Нет доступных рабочих пространств",,site/modules/React/src/I18n/TranslationCatalogService.php,5ec633fc43306fc36c3cf968b9428a80
 "Install or enable a workspace module to access it here.","Установите или включите модуль рабочего пространства для доступа к нему здесь.",,site/modules/React/src/I18n/TranslationCatalogService.php,92829baaf46a7f41b1201d8cb5ec2c4c
 "Reset Filter","Сбросить фильтр",,site/modules/React/src/I18n/TranslationCatalogService.php,831b1cff02a12da1b010f8cb39147c8d
+"Layout exported","Макет экспортирован",,site/modules/React/src/I18n/TranslationCatalogService.php,67ea996b89914e27db5fefb245cce2d3
+"Paste a layout preset JSON object or choose a .json file first.","Сначала вставьте JSON-объект пресета макета или выберите файл .json.",,site/modules/React/src/I18n/TranslationCatalogService.php,fb2f03caef61c2e6635b1618af058b3a
+"Layout preset must be a valid JSON object.","Пресет макета должен быть корректным JSON-объектом.",,site/modules/React/src/I18n/TranslationCatalogService.php,94a2c87b446587291ede4e1cf32ef817
+"Invalid JSON syntax. Please check the preset contents and try again.","Неверный синтаксис JSON. Проверьте содержимое пресета и повторите попытку.",,site/modules/React/src/I18n/TranslationCatalogService.php,fd944c96300284e998bb1a661cdfe223
+"Could not import layout preset.","Не удалось импортировать пресет макета.",,site/modules/React/src/I18n/TranslationCatalogService.php,d3b9564f36662d80b7a936f65b45cdfe
+"Network error while importing layout preset.","Сетевая ошибка при импорте пресета макета.",,site/modules/React/src/I18n/TranslationCatalogService.php,afad7f19e0de4b12e6710f5f1133ef3c
+"Upload a .json file or paste preset JSON below:","Загрузите файл .json или вставьте JSON пресета ниже:",,site/modules/React/src/I18n/TranslationCatalogService.php,0eea2b173546b6f5f9f67a1c9a1cc5e5
+"Customize Dashboard Layout","Настроить макет панели",,site/modules/React/src/I18n/TranslationCatalogService.php,9ffebbe5d9259860a6ef092964ac6b9c
+"Drag or reorder widgets, toggle standard or wide spans, or export/import layout JSON presets across environments.","Перетаскивайте и упорядочивайте виджеты, настраивайте ширину колонок или экспортируйте/импортируйте JSON-пресеты между средами.",,site/modules/React/src/I18n/TranslationCatalogService.php,c9749c67cee0119fffbcb685ecef16af
+"{title} column width","Ширина колонки {title}",,site/modules/React/src/I18n/TranslationCatalogService.php,0193fc474e9c4d1ca52bb6e00965294f
 "just now","только что",,site/modules/React/src/I18n/TranslationCatalogService.php,2654992d78afbd40bad349302a6f2b6a
 "{seconds}s ago","{seconds} сек. назад",,site/modules/React/src/I18n/TranslationCatalogService.php,b0f776690c4ba484158a8d04bc119e1d
 "{minutes}m ago","{minutes} мин. назад",,site/modules/React/src/I18n/TranslationCatalogService.php,6c0cef977fba600c9517c8a0c8dff73d
@@ -855,6 +862,7 @@ Locked,Заблокировано,,site/modules/React/src/I18n/TranslationCatalo
 "Card {number}","Карточка {number}",,site/modules/React/src/I18n/TranslationCatalogService.php,1bcd04ad5f5e374bc8bf2ea6e95c1482
 Table,Таблица,,site/modules/React/src/I18n/TranslationCatalogService.php,51c45b795d5d18a3e4e0c37e8b20a141
 Title,Заголовок,,site/modules/React/src/I18n/TranslationCatalogService.php,b78a3223503896721cca1303f776159b
+Pagination,"Постраничная навигация",,site/modules/React/src/I18n/TranslationCatalogService.php,cbb81506a7fe3ef03f7a89c76c52131a
 Required,Обязательно,,site/modules/React/src/I18n/TranslationCatalogService.php,b651efdb98a5d6bd2b3935d0c3f4a5e2
 "You have unsaved changes.","У вас есть несохранённые изменения.",,site/modules/React/src/I18n/TranslationCatalogService.php,604a9a8f13d447df5c82b824ef2de820
 "Unsaved changes","Несохраненные изменения",,site/modules/React/src/I18n/TranslationCatalogService.php,c227ad77f168e7fd3e21583b324eddf4
@@ -886,6 +894,28 @@ Generate,Создать,,site/modules/React/src/I18n/TranslationCatalogService.p
 "Phone number","Номер телефона",,site/modules/React/src/I18n/TranslationCatalogService.php,1f8261d17452a959e013666c5df45e07
 "{count} more tabs","Ещё вкладок: {count}",,site/modules/React/src/I18n/TranslationCatalogService.php,cf39675243a9d8f9a614e0bcff118bc7
 Language,Язык,,site/modules/React/src/I18n/TranslationCatalogService.php,4994a8ffeba4ac3140beb89e8d41f174
+Sections,Разделы,,site/modules/React/src/I18n/TranslationCatalogService.php,855c3eca6c7aaef477b4f03e4699944d
+"{count} validation errors","{count} ошибок валидации",,site/modules/React/src/I18n/TranslationCatalogService.php,12cf18e738a1650ec03fb8e13de41212
+Half,Половина,,site/modules/React/src/I18n/TranslationCatalogService.php,c48615a1bc4197056d522af276aa5a85
+Full,Полная,,site/modules/React/src/I18n/TranslationCatalogService.php,bbd47109890259c0127154db1af26c75
+"{span} of 12 columns ({percent}%, {hint})","{span} из 12 колонок ({percent}%, {hint})",,site/modules/React/src/I18n/TranslationCatalogService.php,26396e515fb03643494e1ed6ad4e55b1
+"Column span (out of 12 columns)","Ширина колонки (из 12 колонок)",,site/modules/React/src/I18n/TranslationCatalogService.php,6f5d8bd487caec667fb26eaa07a9a38e
+"+ Add item...","+ Добавить элемент...",,site/modules/React/src/I18n/TranslationCatalogService.php,3130baec3340653ba52c25235c4cb25a
+"Computed value","Вычисляемое значение",,site/modules/React/src/I18n/TranslationCatalogService.php,81c31dac32f7d42fcb81ad955a3de88a
+Field,Поле,,site/modules/React/src/I18n/TranslationCatalogService.php,6f16a5f8ff5d75ab84c018adacdfcbb7
+Format,Формат,,site/modules/React/src/I18n/TranslationCatalogService.php,520d0db389f362bf79ef56ca0af3dcab
+"Invalid JSON","Неверный JSON",,site/modules/React/src/I18n/TranslationCatalogService.php,5724c17391eaa0349bb92b22816f3d0f
+"Mask secret","Скрыть секрет",,site/modules/React/src/I18n/TranslationCatalogService.php,0b4efaf10ee3bc3872c82f56f1d28d93
+"No options available","Нет доступных вариантов",,site/modules/React/src/I18n/TranslationCatalogService.php,62cc1fbf2d2ca5d78ef436e1f823c941
+"Rate {star} out of {max}","Оценить {star} из {max}",,site/modules/React/src/I18n/TranslationCatalogService.php,9b5375af828ac40db9fca2b059d5706a
+Rating,Оценка,,site/modules/React/src/I18n/TranslationCatalogService.php,dda9c06f33071c9b6fc237ee164109d8
+"Reveal secret","Показать секрет",,site/modules/React/src/I18n/TranslationCatalogService.php,6a659f7a6e87e1089966b6edf1c1494f
+Auto,Авто,,site/modules/React/src/I18n/TranslationCatalogService.php,06b9281e396db002010bde1de57262eb
+"Slug auto-syncs from source field. Click to lock.","Slug синхронизируется с исходным полем. Нажмите, чтобы заблокировать.",,site/modules/React/src/I18n/TranslationCatalogService.php,9e18db8e9260001711771da4693ca7b9
+"Slug is locked. Click to auto-sync from source field.","Slug заблокирован. Нажмите для автосинхронизации.",,site/modules/React/src/I18n/TranslationCatalogService.php,607b653206ade1f4379f7877dec37984
+"Step {number}","Шаг {number}",,site/modules/React/src/I18n/TranslationCatalogService.php,ce5bca129266edf24397a7172e2adffd
+Submit,Отправить,,site/modules/React/src/I18n/TranslationCatalogService.php,a4d3b161ce1309df1c4e25df28694b7b
+"Valid JSON","Корректный JSON",,site/modules/React/src/I18n/TranslationCatalogService.php,cc4bf3e36714c7ce1b5c2d64c51d4c9b
 "Hex / CSS color","Цвет Hex / CSS",,site/modules/React/src/I18n/TranslationCatalogService.php,b5a5c7380cdca373e0b8995bd52b455c
 Inherit,Наследовать,,site/modules/React/src/I18n/TranslationCatalogService.php,c49484faf79e2388b580e49444d6ac11
 Opacity,Непрозрачность,,site/modules/React/src/I18n/TranslationCatalogService.php,bad6a5dd8c28e6b14f8e986615e3dc98
@@ -910,6 +940,11 @@ Split,Раздельно,,site/modules/React/src/I18n/TranslationCatalogService.
 "Markdown mode","Режим Markdown",,site/modules/React/src/I18n/TranslationCatalogService.php,d606631fdb693450b0a41b5d10c96987
 words,слов,,site/modules/React/src/I18n/TranslationCatalogService.php,89759e1284e2479b991d2669de104942
 Write,Редактор,,site/modules/React/src/I18n/TranslationCatalogService.php,1129c0e4d43f2d121652a7302712cff6
+"bold text","жирный текст",,site/modules/React/src/I18n/TranslationCatalogService.php,fb57786b34d35ff26fcbe758a6692af9
+"italic text","курсивный текст",,site/modules/React/src/I18n/TranslationCatalogService.php,6f4ff98e44a64907ad19156d1261a6aa
+"link text","текст ссылки",,site/modules/React/src/I18n/TranslationCatalogService.php,1cc8c5f64ba3fc996265831e57f828c1
+"List item","Элемент списка",,site/modules/React/src/I18n/TranslationCatalogService.php,8e0bf63d17efdd34d586e7d1b5ff78c6
+"Quoted line",Цитата,,site/modules/React/src/I18n/TranslationCatalogService.php,9289bf41d36ac41bba12e1042e7c6259
 "Decrease value","Уменьшить значение",,site/modules/React/src/I18n/TranslationCatalogService.php,1e92caff77f3873aeb668c8d23882ac3
 "Increase value","Увеличить значение",,site/modules/React/src/I18n/TranslationCatalogService.php,beb2a5287c88ea29389f02bb177ebf96
 Unit,Единица,,site/modules/React/src/I18n/TranslationCatalogService.php,19c562a36aeb455d09534f93b4f5236f
@@ -928,6 +963,11 @@ Unit,Единица,,site/modules/React/src/I18n/TranslationCatalogService.php,1
 Strength,Надежность,,site/modules/React/src/I18n/TranslationCatalogService.php,5a455a612047a34ede7a6c564fa67c0a
 "Symbol (!@#$…)","Символ (!@#$…)",,site/modules/React/src/I18n/TranslationCatalogService.php,c5c7ed79b29a186c33d15a33e0e68ef7
 "Uppercase letter (A-Z)","Заглавная буква (A-Z)",,site/modules/React/src/I18n/TranslationCatalogService.php,21f76eb8c91fc543171de4e1a122781d
+Empty,Пусто,,site/modules/React/src/I18n/TranslationCatalogService.php,ce2c8aed9c2fa0cfbed56cbda4d8bf07
+Weak,Слабый,,site/modules/React/src/I18n/TranslationCatalogService.php,7324e3727807d95037eb19d304fd91ec
+Fair,Средний,,site/modules/React/src/I18n/TranslationCatalogService.php,f7f20cf0671906e9c4f2011283904e99
+Good,Хороший,,site/modules/React/src/I18n/TranslationCatalogService.php,0c6ad70beb3a7e76c3fc7adab7c46acc
+Strong,Надёжный,,site/modules/React/src/I18n/TranslationCatalogService.php,c43e0fd449c758dab8f891d8e19eb1a9
 "Maximum {label}","Максимум {label}",,site/modules/React/src/I18n/TranslationCatalogService.php,0a6d4871e406214d8b251423a30e9550
 "Minimum {label}","Минимум {label}",,site/modules/React/src/I18n/TranslationCatalogService.php,daf901075ce0c4581e136be2c72e5a02
 Range,Диапазон,,site/modules/React/src/I18n/TranslationCatalogService.php,87ba2ecc8b6915e8bd6f5089918229fd
@@ -1019,6 +1059,16 @@ Unpub,"Не опубл.",,site/modules/React/src/I18n/TranslationCatalogService.
 "Hide Page Tree","Скрыть дерево страниц",,site/modules/React/src/I18n/TranslationCatalogService.php,30c995fbc9e38c2ffffe0a2b52693e02
 "Browse Tree...","Обзор дерева...",,site/modules/React/src/I18n/TranslationCatalogService.php,b027293cf1b5413c7f6fe599c0164474
 "Select from Page Tree...","Выбрать из дерева страниц...",,site/modules/React/src/I18n/TranslationCatalogService.php,7c2ff6afcbc94108c60fb69d5e883051
+"Invalid server response.","Некорректный ответ сервера.",,site/modules/React/src/I18n/TranslationCatalogService.php,6c26eacdcdee08b2c5d93c3d953096e8
+"Could not link record.","Не удалось связать запись.",,site/modules/React/src/I18n/TranslationCatalogService.php,babb601fd6d70b1365b94d7d7913697c
+"Could not load records.","Не удалось загрузить записи.",,site/modules/React/src/I18n/TranslationCatalogService.php,6adf3ab4423c6ce02104f936679dfbba
+"Loading children...","Загрузка дочерних элементов...",,site/modules/React/src/I18n/TranslationCatalogService.php,5152540f15090ff67276792e08cb16aa
+New,Новый,,site/modules/React/src/I18n/TranslationCatalogService.php,03c2e7e41ffc181a4e84080b4710e81e
+"Request failed.","Ошибка запроса.",,site/modules/React/src/I18n/TranslationCatalogService.php,52c1432f44aebb8c91042d5403ef378b
+"Select all","Выбрать все",,site/modules/React/src/I18n/TranslationCatalogService.php,4c41e0bd957698b58100a5c687d757d9
+auto-generated-from-title,avto-generatsiya-iz-zagolovka,,site/modules/React/src/I18n/TranslationCatalogService.php,cc4b58ad3bcdc359fff6181f3abf85b4
+"Could not unlink record.","Не удалось отвязать запись.",,site/modules/React/src/I18n/TranslationCatalogService.php,cd1b664262fd730b76d3109cbe162f62
+Library,Библиотека,,site/modules/React/src/I18n/TranslationCatalogService.php,4d70254b3a8e2bc38b6147fa6ee813be
 "Click to choose images, paste, or drag and drop","Нажмите для выбора изображений, вставьте или перетащите сюда",,site/modules/React/src/I18n/TranslationCatalogService.php,03e3ef1655ba17ad045259b94555a2d9
 "Click to choose files, paste, or drag and drop","Нажмите для выбора файлов, вставьте или перетащите сюда",,site/modules/React/src/I18n/TranslationCatalogService.php,79427c5a78e6e0275a50f59ea1619728
 "Choose image","Выбрать изображение",,site/modules/React/src/I18n/TranslationCatalogService.php,5a31ca938eff79f9dd79786b57b19173
@@ -1082,7 +1132,6 @@ Original,Оригинал,,site/modules/React/src/I18n/TranslationCatalogService
 "Drag on the image to select a crop area, or use quick rotate and flip actions.","Выделите область обрезки перетаскиванием по изображению или используйте быстрый поворот и отражение.",,site/modules/React/src/I18n/TranslationCatalogService.php,b65b7eaa6acece3048f0248fd245273f
 Dimensions,Размеры,,site/modules/React/src/I18n/TranslationCatalogService.php,f4843c1c797abf1a256c8802b6cd9f51
 "File size","Размер файла",,site/modules/React/src/I18n/TranslationCatalogService.php,1908624a0bca678cd26b99bfd405324e
-Format,Формат,,site/modules/React/src/I18n/TranslationCatalogService.php,520d0db389f362bf79ef56ca0af3dcab
 "Extracted palette","Извлечённая палитра",,site/modules/React/src/I18n/TranslationCatalogService.php,b6b8492978a983cd73b24953f65bf6e4
 "Extract colors","Извлечь цвета",,site/modules/React/src/I18n/TranslationCatalogService.php,941cf87e001156906fd9cbe73c40f9c4
 "Copied {hex}","Скопировано: {hex}",,site/modules/React/src/I18n/TranslationCatalogService.php,8f3c87ddda603f0268ced2da81cb4d43
@@ -1106,6 +1155,8 @@ File,Файл,,site/modules/React/src/I18n/TranslationCatalogService.php,0b27918
 Info,Инфо,,site/modules/React/src/I18n/TranslationCatalogService.php,4059b0251f66a18cb56f544728796875
 "Image upload is locked.","Загрузка изображений заблокирована.",,site/modules/React/src/I18n/TranslationCatalogService.php,ce4ea9eeb46fc8f25014eeca6961cc72
 "File upload is locked.","Загрузка файлов заблокирована.",,site/modules/React/src/I18n/TranslationCatalogService.php,0d74c2e05c1d054ba1fa67b37ba0dd55
+!Alt,!Alt,,site/modules/React/src/I18n/TranslationCatalogService.php,2074d19b2d8d60ba33dfe4d7bc0b7022
+"Failed to extract colors.","Не удалось извлечь цвета.",,site/modules/React/src/I18n/TranslationCatalogService.php,319e765e01852a2173e3d93b3eee5483
 "Link type","Тип ссылки",,site/modules/React/src/I18n/TranslationCatalogService.php,e40e5cf7707c8efd70e8c220cb692b5e
 "Choose video","Выбрать видео",,site/modules/React/src/I18n/TranslationCatalogService.php,cbe18bc3cdf4dba823a85578f261ae14
 Drop,Перетащить,,site/modules/React/src/I18n/TranslationCatalogService.php,3e679cff5b3a6f6f8f32aead541a0a12
@@ -1205,6 +1256,21 @@ Circle,Круг,,site/modules/React/src/I18n/TranslationCatalogService.php,30954
 Hr,Ч,,site/modules/React/src/I18n/TranslationCatalogService.php,08ee99e4c183670239a50ae73fcd39d6
 Sec,Сек,,site/modules/React/src/I18n/TranslationCatalogService.php,2d5cc554c126edb041901fa7d79b558b
 AM/PM,AM/PM,,site/modules/React/src/I18n/TranslationCatalogService.php,194a919001a5a2044b9f3716bb21591b
+{count}d,{count}д,,site/modules/React/src/I18n/TranslationCatalogService.php,f420207da1dbfb8a0a7cccde7ffe0799
+Time,Время,,site/modules/React/src/I18n/TranslationCatalogService.php,a76d4ef5f3f6a672bbfab2865563e530
+"Drag or press Space to reorder","Перетащите или нажмите Пробел для изменения порядка",,site/modules/React/src/I18n/TranslationCatalogService.php,2a150f5225ce2c8402b920b988c4dc6a
+"Arrows move · Space drop · Esc cancel","Стрелки переместить · Пробел отпустить · Esc отмена",,site/modules/React/src/I18n/TranslationCatalogService.php,0fe0f6c7086b0350e9f3855482460f3f
+"Reorder cancelled.","Изменение порядка отменено.",,site/modules/React/src/I18n/TranslationCatalogService.php,d699aff8ef649fc79d8ec5210d0a9ce7
+"Item {index}","Элемент {index}",,site/modules/React/src/I18n/TranslationCatalogService.php,787eae5bb8a9e8e9df16d73a88f93fd1
+"{label} moved to position {position} of {total}, level {level}.","{label} перемещён на позицию {position} из {total}, уровень {level}.",,site/modules/React/src/I18n/TranslationCatalogService.php,31ca81234a0e5c7775e27aa9b4bfc49b
+"{label} moved to position {position} of {total}.","{label} перемещён на позицию {position} из {total}.",,site/modules/React/src/I18n/TranslationCatalogService.php,2586b1d313b6b14cd1985374e6d5b67e
+"{label} dropped at position {position} of {total}.","{label} размещён на позиции {position} из {total}.",,site/modules/React/src/I18n/TranslationCatalogService.php,e3a27cedd05e2b02568bbfc528699194
+"{label} grabbed, position {position} of {total}. Use arrow keys to move, Space to drop, Escape to cancel.","{label} захвачен, позиция {position} из {total}. Стрелки для перемещения, Пробел для размещения, Escape для отмены.",,site/modules/React/src/I18n/TranslationCatalogService.php,4e664d6baaf0b33858a5833e55d79f49
+"Reorder cancelled. {label} restored.","Изменение порядка отменено. {label} восстановлен.",,site/modules/React/src/I18n/TranslationCatalogService.php,2d9c1e50b51964db2996ae43f6c3cc3d
+"{label}, level {level}.","{label}, уровень {level}.",,site/modules/React/src/I18n/TranslationCatalogService.php,a3d436db7169ebdd9882013a419cc240
+"{label}, position {position} of {total}, level {level}.","{label}, позиция {position} из {total}, уровень {level}.",,site/modules/React/src/I18n/TranslationCatalogService.php,8d6c4e4f81e8275abfd1fbe47d6a2778
+"{label}, position {position} of {total}.","{label}, позиция {position} из {total}.",,site/modules/React/src/I18n/TranslationCatalogService.php,37397a8a7d4c951794c1fdc5b1d79e79
+"Reorder {label}","Изменить порядок {label}",,site/modules/React/src/I18n/TranslationCatalogService.php,a87e6f6af4de26fd89e85a1b4d04ac62
 "Picked up {label}","{label} захвачен для перемещения",,site/modules/React/src/I18n/TranslationCatalogService.php,ce93e3720beea6b49d923d43987919b0
 "Drag cancelled","Перетаскивание отменено",,site/modules/React/src/I18n/TranslationCatalogService.php,66b83d3db0619bb076ecae33fdd109dd
 "Moved {label} to position {position} of {total}","Элемент {label} перемещён на позицию {position} из {total}",,site/modules/React/src/I18n/TranslationCatalogService.php,ae569efa68481552cbe5e33923d19c9c
@@ -1247,7 +1313,6 @@ rules,правил,,site/modules/React/src/I18n/TranslationCatalogService.php,a4
 "Add rule","Добавить правило",,site/modules/React/src/I18n/TranslationCatalogService.php,9b5e7fc14b157afb268b71b01d397eef
 "Remove condition group {index}","Удалить группу условий {index}",,site/modules/React/src/I18n/TranslationCatalogService.php,b2b68771c115c8cb2a45b668a1aa55df
 "No rules in this group yet.","В этой группе пока нет правил.",,site/modules/React/src/I18n/TranslationCatalogService.php,cff56b288abbfb0a74b8f0d316842812
-Field,Поле,,site/modules/React/src/I18n/TranslationCatalogService.php,6f16a5f8ff5d75ab84c018adacdfcbb7
 Operator,Оператор,,site/modules/React/src/I18n/TranslationCatalogService.php,e1b3ec89ead7f83a9245ed5c9cacfdbf
 "Remove rule {rule} in group {group}","Удалить правило {rule} в группе {group}",,site/modules/React/src/I18n/TranslationCatalogService.php,127703eb5c85901704d8fa1bd8d74908
 "No comparison value required","Значение для сравнения не требуется",,site/modules/React/src/I18n/TranslationCatalogService.php,7c304653fb1055cbf0dac61b8e014cd1
@@ -1366,6 +1431,11 @@ Min,Мин,"Context: minimum",site/modules/React/src/I18n/TranslationCatalogServ
 "Invalid image dimensions.","Недопустимые размеры изображения.",,site/modules/React/src/Media/MediaGateway.php,ad236873b8e6a03a14c4c217560895a8
 "Image (%dx%d) does not meet minimum size requirements (%dx%d).","Изображение (%dx%d) не соответствует минимальным требованиям к размеру (%dx%d).",,site/modules/React/src/Media/MediaGateway.php,9c454c8f8befc57c47bba7331ea7b563
 "Image resolution exceeds maximum safe pixel limit.","Разрешение изображения превышает максимально безопасный предел пикселей.",,site/modules/React/src/Media/MediaGateway.php,ad53542ddcbff32755883947caf0766e
+"Library selection is not enabled for this field.","Выбор из библиотеки не включён для этого поля.",,site/modules/React/src/Media/MediaGateway.php,3d11338903c030cd6e5f30b706616ec1
+"Media library provider is not available.","Провайдер медиабиблиотеки недоступен.",,site/modules/React/src/Media/MediaGateway.php,10135b0e952fdc0e1f3577f664003fa8
+"Missing media library item identifier.","Отсутствует идентификатор элемента медиабиблиотеки.",,site/modules/React/src/Media/MediaGateway.php,900c9991fcd8b2cfd812016580b6f069
+"Media library item not found.","Элемент медиабиблиотеки не найден.",,site/modules/React/src/Media/MediaGateway.php,05dd4a00f113ae83e14f2c1c25ea6cac
+"Library item does not have a local file available for attachment.","У элемента библиотеки нет локального файла для вложения.",,site/modules/React/src/Media/MediaGateway.php,cc7968fa6cdc08be930161dcbf2bf1d7
 "Invalid page link media identifier.","Недопустимый идентификатор медиа ссылки страницы.",,site/modules/React/src/Media/PageLinkMediaHostAdapter.php,d0662f56d95c67cb6e6663e58057cfe7
 "Target page link field not found.","Целевое поле ссылки страницы не найдено.",,site/modules/React/src/Media/PageLinkMediaHostAdapter.php,32520c9554c10ccfbcb049ada646b456
 "You do not have permission to modify this link media field.","У вас нет прав для изменения этого медиа-поля ссылки.",,site/modules/React/src/Media/PageLinkMediaHostAdapter.php,cd9d5ea980837bc70e94cdcbe7be9098
@@ -1557,6 +1627,10 @@ User,Пользователь,,site/modules/React/src/Relation/Resource/UserReso
 "Temporary upload directory is unavailable.","Временная директория загрузки недоступна.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,8323b7d2177c5fdd2580494d826c8c7f
 "Uploaded image was rejected by security validation.","Загруженное изображение отклонено проверкой безопасности.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,6d04f9af2abbc878f29f57ef50f53229
 "Uploaded image could not be saved to the page field.","Не удалось сохранить загруженное изображение в поле страницы.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,037660c79aadf4d49018f946c2ebd59b
+"Media library provider is not available.","Провайдер медиабиблиотеки недоступен.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,10135b0e952fdc0e1f3577f664003fa8
+"Missing media library item identifier.","Отсутствует идентификатор элемента медиабиблиотеки.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,900c9991fcd8b2cfd812016580b6f069
+"Media library item not found.","Элемент медиабиблиотеки не найден.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,05dd4a00f113ae83e14f2c1c25ea6cac
+"No uploaded files received.","Загруженные файлы не получены.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,8a6b65fb98fe3c23aa890fec73c3db44
 "Emptied trash.","Корзина очищена.",,site/modules/React/src/Viewport/MarkupReactViewport.php,8758e1979803e88020ed42aca37210f4
 "Updated %d record(s).","Обновлено записей: %d.",,site/modules/React/src/Viewport/MarkupReactViewport.php,2ef993b35328d6a5e000e0908a84a10f
 Publish,Опубликовать,,site/modules/React/src/Viewport/MarkupReactViewport.php,110a4b01beabd53b661a47d4b44bd7a8
@@ -1593,10 +1667,6 @@ Title,Заголовок,,site/modules/React/src/Viewport/MarkupReactViewport.ph
 "New Item","Новый элемент",,site/modules/React/src/Viewport/MarkupReactViewport.php,0534f4f9b4506ce58165489e030886fb
 Records,Записи,,site/modules/React/src/Workspace/CommandSearchRegistry.php,db231ec39f2ce4d5ad1de0abfc8970d9
 Pages,Страницы,,site/modules/React/src/Workspace/CommandSearchRegistry.php,453aceb005ceaf54a47da15fee8b2a26
-"Top Bar","Верхняя панель",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,81d28a65c5a0fcbf57efb1c4d9c0f6eb
-"Horizontal top navigation bar with inline workspace links and section tabs.","Горизонтальная верхняя панель навигации со ссылками на пространства и вкладками разделов.",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,84f4d4f94cb5cde49626d0d4e19d2a27
-Sidebar,"Боковая панель",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,219ff7705d67d0c798779951dcf82e95
-"Collapsible left navigation sidebar with module switcher and account footer.","Сворачиваемая левая боковая панель с переключателем модулей и блоком учётной записи.",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,5af5cba992901f1b822ddcdcfec60788
 Workspace,"Рабочее пространство",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,03a21915504df93cf5dba0636080f62e
 "Access your registered workspaces, widgets, and administrative tools from one unified dashboard.","Получите доступ к зарегистрированным рабочим областям, виджетам и инструментам администрирования с единой панели.",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,b30ee6c7992496dcfa7be0cbe5ea3741
 "UI Showcase","Витрина UI",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,6670953443b48f1a034c35c795d1189f

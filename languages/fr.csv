@@ -239,6 +239,7 @@ Attributes,Attributs,,site/modules/React/InputfieldTiptap.module.php,287234a1ff3
 "Relationship of the link to this document.","Relation du lien avec ce document.",,site/modules/React/InputfieldTiptap.module.php,0426d5f31f5255a5d1ff1cd28673e7ca
 "CSS classes","Classes CSS",,site/modules/React/InputfieldTiptap.module.php,bd4f409b3e6cabcbc96272193a3995bc
 "Update Link","Mettre à jour le lien",,site/modules/React/InputfieldTiptap.module.php,979a1af731a79241ec0937f557676d1a
+"Failed to load pages.","Impossible de charger les pages.",,site/modules/React/InputfieldTiptap.module.php,dbbb2f0df49ee6cf1061f8a7f9730953
 "Image URL","URL de l’image",,site/modules/React/InputfieldTiptap.module.php,427b6d816d7fdd86cabe48d8180a3cc9
 "/site/assets/files/... or https://...","/site/assets/files/... ou https://...",,site/modules/React/InputfieldTiptap.module.php,d5f733e8b5dd72b4fb76c5d2dc411628
 "Image alt text","Texte alternatif de l’image",,site/modules/React/InputfieldTiptap.module.php,390c85457d882307445484d4813faf0e
@@ -284,6 +285,8 @@ Crop,Recadrer,,site/modules/React/InputfieldTiptap.module.php,d388632d05e8826abe
 "Update Image","Mettre à jour l’image",,site/modules/React/InputfieldTiptap.module.php,9e3c5f97717a2e0757845fefe0ffcfd1
 "Edit image settings","Modifier les paramètres de l’image",,site/modules/React/InputfieldTiptap.module.php,6452e82f027b43f8884bb0f65771512c
 "Remove image","Supprimer l’image",,site/modules/React/InputfieldTiptap.module.php,f4701af4852c350444ecdca3fe3ecfc5
+"Failed to load images.","Impossible de charger les images.",,site/modules/React/InputfieldTiptap.module.php,7388270bee03ae6728de023f3c9a8ba4
+"Crop region (use arrow keys to move)","Zone de recadrage (utilisez les flèches pour déplacer)",,site/modules/React/InputfieldTiptap.module.php,4dc04daf5a3b42fa5e377aab5ca016da
 "Drag to resize image","Faire glisser pour redimensionner l’image",,site/modules/React/InputfieldTiptap.module.php,e5e05476cc73f52a1a98cfedad41dc46
 "Table controls","Contrôles du tableau",,site/modules/React/InputfieldTiptap.module.php,4799f2bcbb614f86b00e53b60a45a78f
 Table:,"Tableau :",,site/modules/React/InputfieldTiptap.module.php,4e77d096b16a8f7fd1658f9768e5d7c8
@@ -412,8 +415,6 @@ Teal,Sarcelle,,site/modules/React/React.module.php,e20385a2b41df1743f787ebef1822
 "Custom Theme Tokens (CSS)","Variables de thème personnalisées (CSS)",,site/modules/React/React.module.php,72c18f2bfda2c0faf7618ec2c6eff66b
 "Paste Tailwind CSS v4 theme variables (`:root { ... }` for light mode and `.dark { ... }` for dark mode). Only recognized color, radius, font, and shadow tokens with safe values are applied; everything else is ignored.","Collez les variables de thème Tailwind CSS v4 (`:root { ... }` pour le mode clair et `.dark { ... }` pour le mode sombre). Seules les variables reconnues de couleur, de rayon, de police et d’ombre avec des valeurs sûres sont appliquées ; tout le reste est ignoré.",,site/modules/React/React.module.php,96eaf33ba9bf3f58cdcad2cffe6a0dd6
 "Custom theme tokens must define at least --background, --foreground, --primary, and --primary-foreground. The native admin theme is used until they are valid.","Les variables de thème personnalisées doivent définir au minimum --background, --foreground, --primary et --primary-foreground. Le thème natif de l’administration est utilisé tant qu’elles ne sont pas valides.",,site/modules/React/React.module.php,5be5495e394bc3269980fd6e45366ab3
-"Default Shell Layout","Disposition d’interface par défaut",,site/modules/React/React.module.php,ce23662c1364a72a13c4ffaa38fc496e
-"Default workspace navigation shell layout applied across React workspaces when a user has not selected a personal layout override in their account menu.","Disposition de navigation par défaut appliquée aux espaces React lorsqu’un utilisateur n’a pas choisi de disposition personnelle dans le menu du compte.",,site/modules/React/React.module.php,9f9c62f3f73017405cae6673b9577b74
 "Enable Keyboard Shortcuts","Activer les raccourcis clavier",,site/modules/React/React.module.php,b6a366ab30c40f2933bcb2376a180f6b
 "Enable Cmd/Ctrl+K command palette, shortcut help dialog (?), form save shortcuts, viewport shortcuts, and keyboard navigation inside React workspaces.","Active la palette de commandes Cmd/Ctrl+K, l'aide des raccourcis clavier (?), les raccourcis d'enregistrement de formulaire, les raccourcis de vue et la navigation clavier dans les espaces React.",,site/modules/React/React.module.php,52f1d5c6958ab6d91889b4216e55ec24
 "Admin Return Button Label","Libellé du bouton de retour à l’administration",,site/modules/React/React.module.php,0e6a93844e1ec5ebdf37abee7dbb4687
@@ -592,7 +593,6 @@ Preview,Aperçu,,site/modules/React/src/Form/ReactControlRegistry.php,31fde7b05a
 "Dashboard layout preset must be a JSON object.","Le préréglage de disposition du tableau de bord doit être un objet JSON.",,site/modules/React/src/Http/ReactGatewayRouter.php,3d6fc3f033e070b78f34645db61bf8d4
 "Invalid themeMode value.","Valeur themeMode invalide.",,site/modules/React/src/Http/ReactGatewayRouter.php,723dff1fae6fa5b524dcd7d8b284ee9e
 "Invalid themePreset value.","Valeur themePreset invalide.",,site/modules/React/src/Http/ReactGatewayRouter.php,8c4f6e94d0d9036535c452bd0df7e56c
-"Invalid shellLayout value.","Valeur shellLayout invalide.",,site/modules/React/src/Http/ReactGatewayRouter.php,c778ffef88f2a41dacbe5af9e9353457
 "Invalid collapsed value.","Valeur collapsed invalide.",,site/modules/React/src/Http/ReactGatewayRouter.php,462db6b403d7fe8ac57221deef5288a2
 "Workspace access required.","Accès à l'espace de travail requis.",,site/modules/React/src/Http/ReactGatewayRouter.php,3bb65ffefd5b2186a15bf8b2395fe304
 "Presence request failed.","Échec de la requête de présence.",,site/modules/React/src/Http/ReactGatewayRouter.php,5c945067325958bfd7bf132116b2fed9
@@ -671,6 +671,7 @@ Change,Modifier,,site/modules/React/src/I18n/TranslationCatalogService.php,f4ec5
 Expand,Développer,,site/modules/React/src/I18n/TranslationCatalogService.php,8098b34f582537833b36b58273c3545b
 Collapse,Réduire,,site/modules/React/src/I18n/TranslationCatalogService.php,2b31634e3cfef1bfdd7d0d2cdfdc3f9d
 Unavailable,Indisponible,,site/modules/React/src/I18n/TranslationCatalogService.php,453e6aa38d87b28ccae545967c53004f
+Completed,Terminé,,site/modules/React/src/I18n/TranslationCatalogService.php,07ca5050e697392c9ed47e6453f1453f
 Workspace,"Espace de travail",,site/modules/React/src/I18n/TranslationCatalogService.php,03a21915504df93cf5dba0636080f62e
 Workspaces,"Espaces de travail",,site/modules/React/src/I18n/TranslationCatalogService.php,d5e92609cf510f5f97ac326e907a0540
 "Workspace Dashboard","Tableau de bord de l’espace de travail",,site/modules/React/src/I18n/TranslationCatalogService.php,9ed7329637f544d772bdba0d61398d04
@@ -722,11 +723,6 @@ Logout,Déconnexion,,site/modules/React/src/I18n/TranslationCatalogService.php,0
 "Dismiss errors","Fermer les erreurs",,site/modules/React/src/I18n/TranslationCatalogService.php,ef12db18801e484d0d785f73cd9604b4
 "Dismiss warnings","Fermer les avertissements",,site/modules/React/src/I18n/TranslationCatalogService.php,990f649a83a3fbbee1d350a1ebf60a06
 "Dismiss notices","Fermer les notifications",,site/modules/React/src/I18n/TranslationCatalogService.php,b4c60e29e6ea44ad2d45ba8ed6b7d594
-"Panel Layout","Disposition du panneau",,site/modules/React/src/I18n/TranslationCatalogService.php,cae2d139868de803545b90eda31bcf8d
-"Top Bar","Barre supérieure",,site/modules/React/src/I18n/TranslationCatalogService.php,81d28a65c5a0fcbf57efb1c4d9c0f6eb
-"Horizontal top navigation bar with inline workspace links and section tabs.","Barre de navigation horizontale supérieure avec liens d’espace et onglets de section.",,site/modules/React/src/I18n/TranslationCatalogService.php,84f4d4f94cb5cde49626d0d4e19d2a27
-Sidebar,"Barre latérale",,site/modules/React/src/I18n/TranslationCatalogService.php,219ff7705d67d0c798779951dcf82e95
-"Collapsible left navigation sidebar with module switcher and account footer.","Barre latérale gauche rétractable avec sélecteur de module et pied de compte.",,site/modules/React/src/I18n/TranslationCatalogService.php,5af5cba992901f1b822ddcdcfec60788
 "Switch module","Changer de module",,site/modules/React/src/I18n/TranslationCatalogService.php,e0e37c794a263fc2a1b6c020247a6882
 "Filter modules...","Filtrer les modules...",,site/modules/React/src/I18n/TranslationCatalogService.php,a5890e32a8540ab39c6b78153f4a8d12
 "No matching modules","Aucun module correspondant",,site/modules/React/src/I18n/TranslationCatalogService.php,a7a016b5319a5f1f709538f0a9b66255
@@ -744,8 +740,9 @@ Standard,Standard,,site/modules/React/src/I18n/TranslationCatalogService.php,eb6
 "Layout & Appearance","Disposition et apparence",,site/modules/React/src/I18n/TranslationCatalogService.php,95656af251374c9d29ba12269a7b6f5e
 "Searching records...","Recherche d’enregistrements...",,site/modules/React/src/I18n/TranslationCatalogService.php,eba71c34fa9d198ced5bae477a8b7136
 "Jump to workspace, section, or record...","Aller à un espace, une section ou un enregistrement...",,site/modules/React/src/I18n/TranslationCatalogService.php,d001920de577a60c28672ae68a9661fd
-"Layout: {layout}","Disposition : {layout}",,site/modules/React/src/I18n/TranslationCatalogService.php,af25ac292368a061ee5af1c300ef4491
 "Color Scheme: {preset}","Schéma de couleurs : {preset}",,site/modules/React/src/I18n/TranslationCatalogService.php,b6d396532398be09ca29c79ca0e03897
+Navigate,Naviguer,,site/modules/React/src/I18n/TranslationCatalogService.php,49af5acafa8ec4a1c521b63ee46891c7
+Commands,Commandes,,site/modules/React/src/I18n/TranslationCatalogService.php,c441ee50c88f6e5e3a7c69fc69dad8b8
 "Quick overview, live status cards, and all admin workspaces.","Vue d’ensemble rapide, cartes d’état en direct et tous les espaces d’administration.",,site/modules/React/src/I18n/TranslationCatalogService.php,52c2b43875b6d96f10a81b71b16b145a
 Overview,"Vue d’ensemble",,site/modules/React/src/I18n/TranslationCatalogService.php,3b878279a04dc47d60932cb294d96259
 "Operational Overview","Vue d’ensemble opérationnelle",,site/modules/React/src/I18n/TranslationCatalogService.php,46966912240d4bc4c19fc9389727943b
@@ -754,8 +751,8 @@ Overview,"Vue d’ensemble",,site/modules/React/src/I18n/TranslationCatalogServi
 Module,Module,,site/modules/React/src/I18n/TranslationCatalogService.php,e55f75a29310d7b60f7ac1d390c8ae42
 Favorites,Favoris,,site/modules/React/src/I18n/TranslationCatalogService.php,d78986947356ddd37b43d57df289dee9
 "Pinned Shortcuts","Raccourcis épinglés",,site/modules/React/src/I18n/TranslationCatalogService.php,8f1f46957a9aa8224c8e93f56d57a598
-"Pin to top bar","Épingler à la barre supérieure",,site/modules/React/src/I18n/TranslationCatalogService.php,2fa2c585863a83a9024a0ec877848d73
-"Unpin from top bar","Désépingler de la barre supérieure",,site/modules/React/src/I18n/TranslationCatalogService.php,da80cbcfd56f935cfb9a329f43498112
+"Pin to sidebar","Épingler à la barre latérale",,site/modules/React/src/I18n/TranslationCatalogService.php,40b15f7f8ece8fba40df7f60dc65e978
+"Unpin from sidebar","Détacher de la barre latérale",,site/modules/React/src/I18n/TranslationCatalogService.php,f58f0843456cee04c829855c8b840fe8
 "Pin {title}","Épingler {title}",,site/modules/React/src/I18n/TranslationCatalogService.php,ab6cdb7b7a64b4c924c47bd793c2efb4
 "Unpin {title}","Désépingler {title}",,site/modules/React/src/I18n/TranslationCatalogService.php,08775dfb2eeb84f0daf59a8cd3306b4b
 Customize,Personnaliser,,site/modules/React/src/I18n/TranslationCatalogService.php,63a78ed4647f7c63c2929e35ec1c95e3
@@ -793,6 +790,16 @@ Customize,Personnaliser,,site/modules/React/src/I18n/TranslationCatalogService.p
 "No workspaces available","Aucun espace de travail disponible",,site/modules/React/src/I18n/TranslationCatalogService.php,5ec633fc43306fc36c3cf968b9428a80
 "Install or enable a workspace module to access it here.","Installez ou activez un module d’espace de travail pour y accéder ici.",,site/modules/React/src/I18n/TranslationCatalogService.php,92829baaf46a7f41b1201d8cb5ec2c4c
 "Reset Filter","Réinitialiser le filtre",,site/modules/React/src/I18n/TranslationCatalogService.php,831b1cff02a12da1b010f8cb39147c8d
+"Layout exported","Disposition exportée",,site/modules/React/src/I18n/TranslationCatalogService.php,67ea996b89914e27db5fefb245cce2d3
+"Paste a layout preset JSON object or choose a .json file first.","Collez d’abord un objet JSON de préréglage de disposition ou choisissez un fichier .json.",,site/modules/React/src/I18n/TranslationCatalogService.php,fb2f03caef61c2e6635b1618af058b3a
+"Layout preset must be a valid JSON object.","Le préréglage de disposition doit être un objet JSON valide.",,site/modules/React/src/I18n/TranslationCatalogService.php,94a2c87b446587291ede4e1cf32ef817
+"Invalid JSON syntax. Please check the preset contents and try again.","Syntaxe JSON invalide. Veuillez vérifier le contenu du préréglage et réessayer.",,site/modules/React/src/I18n/TranslationCatalogService.php,fd944c96300284e998bb1a661cdfe223
+"Could not import layout preset.","Impossible d’importer le préréglage de disposition.",,site/modules/React/src/I18n/TranslationCatalogService.php,d3b9564f36662d80b7a936f65b45cdfe
+"Network error while importing layout preset.","Erreur réseau lors de l’importation du préréglage de disposition.",,site/modules/React/src/I18n/TranslationCatalogService.php,afad7f19e0de4b12e6710f5f1133ef3c
+"Upload a .json file or paste preset JSON below:","Téléversez un fichier .json ou collez le JSON du préréglage ci-dessous :",,site/modules/React/src/I18n/TranslationCatalogService.php,0eea2b173546b6f5f9f67a1c9a1cc5e5
+"Customize Dashboard Layout","Personnaliser la disposition du tableau de bord",,site/modules/React/src/I18n/TranslationCatalogService.php,9ffebbe5d9259860a6ef092964ac6b9c
+"Drag or reorder widgets, toggle standard or wide spans, or export/import layout JSON presets across environments.","Glissez ou réorganisez les widgets, ajustez les largeurs de colonnes ou exportez/importez des préréglages JSON entre environnements.",,site/modules/React/src/I18n/TranslationCatalogService.php,c9749c67cee0119fffbcb685ecef16af
+"{title} column width","Largeur de colonne de {title}",,site/modules/React/src/I18n/TranslationCatalogService.php,0193fc474e9c4d1ca52bb6e00965294f
 "just now","à l’instant",,site/modules/React/src/I18n/TranslationCatalogService.php,2654992d78afbd40bad349302a6f2b6a
 "{seconds}s ago","il y a {seconds}s",,site/modules/React/src/I18n/TranslationCatalogService.php,b0f776690c4ba484158a8d04bc119e1d
 "{minutes}m ago","il y a {minutes} min",,site/modules/React/src/I18n/TranslationCatalogService.php,6c0cef977fba600c9517c8a0c8dff73d
@@ -855,6 +862,7 @@ Locked,Verrouillé,,site/modules/React/src/I18n/TranslationCatalogService.php,d0
 "Card {number}","Carte {number}",,site/modules/React/src/I18n/TranslationCatalogService.php,1bcd04ad5f5e374bc8bf2ea6e95c1482
 Table,Tableau,,site/modules/React/src/I18n/TranslationCatalogService.php,51c45b795d5d18a3e4e0c37e8b20a141
 Title,Titre,,site/modules/React/src/I18n/TranslationCatalogService.php,b78a3223503896721cca1303f776159b
+Pagination,Pagination,,site/modules/React/src/I18n/TranslationCatalogService.php,cbb81506a7fe3ef03f7a89c76c52131a
 Required,Obligatoire,,site/modules/React/src/I18n/TranslationCatalogService.php,b651efdb98a5d6bd2b3935d0c3f4a5e2
 "You have unsaved changes.","Vous avez des modifications non enregistrées.",,site/modules/React/src/I18n/TranslationCatalogService.php,604a9a8f13d447df5c82b824ef2de820
 "Unsaved changes","Modifications non enregistrées",,site/modules/React/src/I18n/TranslationCatalogService.php,c227ad77f168e7fd3e21583b324eddf4
@@ -886,6 +894,28 @@ Generate,Générer,,site/modules/React/src/I18n/TranslationCatalogService.php,32
 "Phone number","Numéro de téléphone",,site/modules/React/src/I18n/TranslationCatalogService.php,1f8261d17452a959e013666c5df45e07
 "{count} more tabs","{count} autres onglets",,site/modules/React/src/I18n/TranslationCatalogService.php,cf39675243a9d8f9a614e0bcff118bc7
 Language,Langue,,site/modules/React/src/I18n/TranslationCatalogService.php,4994a8ffeba4ac3140beb89e8d41f174
+Sections,Sections,,site/modules/React/src/I18n/TranslationCatalogService.php,855c3eca6c7aaef477b4f03e4699944d
+"{count} validation errors","{count} erreurs de validation",,site/modules/React/src/I18n/TranslationCatalogService.php,12cf18e738a1650ec03fb8e13de41212
+Half,Moitié,,site/modules/React/src/I18n/TranslationCatalogService.php,c48615a1bc4197056d522af276aa5a85
+Full,Complet,,site/modules/React/src/I18n/TranslationCatalogService.php,bbd47109890259c0127154db1af26c75
+"{span} of 12 columns ({percent}%, {hint})","{span} sur 12 colonnes ({percent}%, {hint})",,site/modules/React/src/I18n/TranslationCatalogService.php,26396e515fb03643494e1ed6ad4e55b1
+"Column span (out of 12 columns)","Largeur de colonne (sur 12 colonnes)",,site/modules/React/src/I18n/TranslationCatalogService.php,6f5d8bd487caec667fb26eaa07a9a38e
+"+ Add item...","+ Ajouter un élément...",,site/modules/React/src/I18n/TranslationCatalogService.php,3130baec3340653ba52c25235c4cb25a
+"Computed value","Valeur calculée",,site/modules/React/src/I18n/TranslationCatalogService.php,81c31dac32f7d42fcb81ad955a3de88a
+Field,Champ,,site/modules/React/src/I18n/TranslationCatalogService.php,6f16a5f8ff5d75ab84c018adacdfcbb7
+Format,Format,,site/modules/React/src/I18n/TranslationCatalogService.php,520d0db389f362bf79ef56ca0af3dcab
+"Invalid JSON","JSON invalide",,site/modules/React/src/I18n/TranslationCatalogService.php,5724c17391eaa0349bb92b22816f3d0f
+"Mask secret","Masquer le secret",,site/modules/React/src/I18n/TranslationCatalogService.php,0b4efaf10ee3bc3872c82f56f1d28d93
+"No options available","Aucune option disponible",,site/modules/React/src/I18n/TranslationCatalogService.php,62cc1fbf2d2ca5d78ef436e1f823c941
+"Rate {star} out of {max}","Noter {star} sur {max}",,site/modules/React/src/I18n/TranslationCatalogService.php,9b5375af828ac40db9fca2b059d5706a
+Rating,Évaluation,,site/modules/React/src/I18n/TranslationCatalogService.php,dda9c06f33071c9b6fc237ee164109d8
+"Reveal secret","Afficher le secret",,site/modules/React/src/I18n/TranslationCatalogService.php,6a659f7a6e87e1089966b6edf1c1494f
+Auto,Auto,,site/modules/React/src/I18n/TranslationCatalogService.php,06b9281e396db002010bde1de57262eb
+"Slug auto-syncs from source field. Click to lock.","Le slug se synchronise automatiquement depuis le champ source. Cliquez pour verrouiller.",,site/modules/React/src/I18n/TranslationCatalogService.php,9e18db8e9260001711771da4693ca7b9
+"Slug is locked. Click to auto-sync from source field.","Le slug est verrouillé. Cliquez pour synchroniser automatiquement.",,site/modules/React/src/I18n/TranslationCatalogService.php,607b653206ade1f4379f7877dec37984
+"Step {number}","Étape {number}",,site/modules/React/src/I18n/TranslationCatalogService.php,ce5bca129266edf24397a7172e2adffd
+Submit,Envoyer,,site/modules/React/src/I18n/TranslationCatalogService.php,a4d3b161ce1309df1c4e25df28694b7b
+"Valid JSON","JSON valide",,site/modules/React/src/I18n/TranslationCatalogService.php,cc4bf3e36714c7ce1b5c2d64c51d4c9b
 "Hex / CSS color","Couleur Hex / CSS",,site/modules/React/src/I18n/TranslationCatalogService.php,b5a5c7380cdca373e0b8995bd52b455c
 Inherit,Hériter,,site/modules/React/src/I18n/TranslationCatalogService.php,c49484faf79e2388b580e49444d6ac11
 Opacity,Opacité,,site/modules/React/src/I18n/TranslationCatalogService.php,bad6a5dd8c28e6b14f8e986615e3dc98
@@ -910,6 +940,11 @@ Split,Divisé,,site/modules/React/src/I18n/TranslationCatalogService.php,8a9e64d
 "Markdown mode","Mode Markdown",,site/modules/React/src/I18n/TranslationCatalogService.php,d606631fdb693450b0a41b5d10c96987
 words,mots,,site/modules/React/src/I18n/TranslationCatalogService.php,89759e1284e2479b991d2669de104942
 Write,Rédaction,,site/modules/React/src/I18n/TranslationCatalogService.php,1129c0e4d43f2d121652a7302712cff6
+"bold text","texte en gras",,site/modules/React/src/I18n/TranslationCatalogService.php,fb57786b34d35ff26fcbe758a6692af9
+"italic text","texte en italique",,site/modules/React/src/I18n/TranslationCatalogService.php,6f4ff98e44a64907ad19156d1261a6aa
+"link text","texte du lien",,site/modules/React/src/I18n/TranslationCatalogService.php,1cc8c5f64ba3fc996265831e57f828c1
+"List item","Élément de liste",,site/modules/React/src/I18n/TranslationCatalogService.php,8e0bf63d17efdd34d586e7d1b5ff78c6
+"Quoted line","Ligne citée",,site/modules/React/src/I18n/TranslationCatalogService.php,9289bf41d36ac41bba12e1042e7c6259
 "Decrease value","Diminuer la valeur",,site/modules/React/src/I18n/TranslationCatalogService.php,1e92caff77f3873aeb668c8d23882ac3
 "Increase value","Augmenter la valeur",,site/modules/React/src/I18n/TranslationCatalogService.php,beb2a5287c88ea29389f02bb177ebf96
 Unit,Unité,,site/modules/React/src/I18n/TranslationCatalogService.php,19c562a36aeb455d09534f93b4f5236f
@@ -928,6 +963,11 @@ Unit,Unité,,site/modules/React/src/I18n/TranslationCatalogService.php,19c562a36
 Strength,Force,,site/modules/React/src/I18n/TranslationCatalogService.php,5a455a612047a34ede7a6c564fa67c0a
 "Symbol (!@#$…)","Symbole (!@#$…)",,site/modules/React/src/I18n/TranslationCatalogService.php,c5c7ed79b29a186c33d15a33e0e68ef7
 "Uppercase letter (A-Z)","Majuscule (A-Z)",,site/modules/React/src/I18n/TranslationCatalogService.php,21f76eb8c91fc543171de4e1a122781d
+Empty,Vide,,site/modules/React/src/I18n/TranslationCatalogService.php,ce2c8aed9c2fa0cfbed56cbda4d8bf07
+Weak,Faible,,site/modules/React/src/I18n/TranslationCatalogService.php,7324e3727807d95037eb19d304fd91ec
+Fair,Moyen,,site/modules/React/src/I18n/TranslationCatalogService.php,f7f20cf0671906e9c4f2011283904e99
+Good,Bon,,site/modules/React/src/I18n/TranslationCatalogService.php,0c6ad70beb3a7e76c3fc7adab7c46acc
+Strong,Fort,,site/modules/React/src/I18n/TranslationCatalogService.php,c43e0fd449c758dab8f891d8e19eb1a9
 "Maximum {label}","Maximum {label}",,site/modules/React/src/I18n/TranslationCatalogService.php,0a6d4871e406214d8b251423a30e9550
 "Minimum {label}","Minimum {label}",,site/modules/React/src/I18n/TranslationCatalogService.php,daf901075ce0c4581e136be2c72e5a02
 Range,Plage,,site/modules/React/src/I18n/TranslationCatalogService.php,87ba2ecc8b6915e8bd6f5089918229fd
@@ -1019,6 +1059,16 @@ Unpub,"Non pub.",,site/modules/React/src/I18n/TranslationCatalogService.php,f402
 "Hide Page Tree","Masquer l'arborescence",,site/modules/React/src/I18n/TranslationCatalogService.php,30c995fbc9e38c2ffffe0a2b52693e02
 "Browse Tree...","Parcourir l'arborescence...",,site/modules/React/src/I18n/TranslationCatalogService.php,b027293cf1b5413c7f6fe599c0164474
 "Select from Page Tree...","Sélectionner dans l'arborescence...",,site/modules/React/src/I18n/TranslationCatalogService.php,7c2ff6afcbc94108c60fb69d5e883051
+"Invalid server response.","Réponse serveur invalide.",,site/modules/React/src/I18n/TranslationCatalogService.php,6c26eacdcdee08b2c5d93c3d953096e8
+"Could not link record.","Impossible de lier l’enregistrement.",,site/modules/React/src/I18n/TranslationCatalogService.php,babb601fd6d70b1365b94d7d7913697c
+"Could not load records.","Impossible de charger les enregistrements.",,site/modules/React/src/I18n/TranslationCatalogService.php,6adf3ab4423c6ce02104f936679dfbba
+"Loading children...","Chargement des enfants...",,site/modules/React/src/I18n/TranslationCatalogService.php,5152540f15090ff67276792e08cb16aa
+New,Nouveau,,site/modules/React/src/I18n/TranslationCatalogService.php,03c2e7e41ffc181a4e84080b4710e81e
+"Request failed.","La requête a échoué.",,site/modules/React/src/I18n/TranslationCatalogService.php,52c1432f44aebb8c91042d5403ef378b
+"Select all","Tout sélectionner",,site/modules/React/src/I18n/TranslationCatalogService.php,4c41e0bd957698b58100a5c687d757d9
+auto-generated-from-title,genere-automatiquement-du-titre,,site/modules/React/src/I18n/TranslationCatalogService.php,cc4b58ad3bcdc359fff6181f3abf85b4
+"Could not unlink record.","Impossible de dissocier l’enregistrement.",,site/modules/React/src/I18n/TranslationCatalogService.php,cd1b664262fd730b76d3109cbe162f62
+Library,Bibliothèque,,site/modules/React/src/I18n/TranslationCatalogService.php,4d70254b3a8e2bc38b6147fa6ee813be
 "Click to choose images, paste, or drag and drop","Cliquez pour choisir des images, collez ou glissez-déposez",,site/modules/React/src/I18n/TranslationCatalogService.php,03e3ef1655ba17ad045259b94555a2d9
 "Click to choose files, paste, or drag and drop","Cliquez pour choisir des fichiers, collez ou glissez-déposez",,site/modules/React/src/I18n/TranslationCatalogService.php,79427c5a78e6e0275a50f59ea1619728
 "Choose image","Choisir une image",,site/modules/React/src/I18n/TranslationCatalogService.php,5a31ca938eff79f9dd79786b57b19173
@@ -1082,7 +1132,6 @@ Original,Original,,site/modules/React/src/I18n/TranslationCatalogService.php,0a5
 "Drag on the image to select a crop area, or use quick rotate and flip actions.","Faites glisser sur l’image pour sélectionner une zone à recadrer, ou utilisez les actions de rotation et de retournement.",,site/modules/React/src/I18n/TranslationCatalogService.php,b65b7eaa6acece3048f0248fd245273f
 Dimensions,Dimensions,,site/modules/React/src/I18n/TranslationCatalogService.php,f4843c1c797abf1a256c8802b6cd9f51
 "File size","Taille du fichier",,site/modules/React/src/I18n/TranslationCatalogService.php,1908624a0bca678cd26b99bfd405324e
-Format,Format,,site/modules/React/src/I18n/TranslationCatalogService.php,520d0db389f362bf79ef56ca0af3dcab
 "Extracted palette","Palette extraite",,site/modules/React/src/I18n/TranslationCatalogService.php,b6b8492978a983cd73b24953f65bf6e4
 "Extract colors","Extraire les couleurs",,site/modules/React/src/I18n/TranslationCatalogService.php,941cf87e001156906fd9cbe73c40f9c4
 "Copied {hex}","{hex} copié",,site/modules/React/src/I18n/TranslationCatalogService.php,8f3c87ddda603f0268ced2da81cb4d43
@@ -1106,6 +1155,8 @@ File,Fichier,,site/modules/React/src/I18n/TranslationCatalogService.php,0b279182
 Info,Infos,,site/modules/React/src/I18n/TranslationCatalogService.php,4059b0251f66a18cb56f544728796875
 "Image upload is locked.","Le téléversement d’images est verrouillé.",,site/modules/React/src/I18n/TranslationCatalogService.php,ce4ea9eeb46fc8f25014eeca6961cc72
 "File upload is locked.","Le téléversement de fichiers est verrouillé.",,site/modules/React/src/I18n/TranslationCatalogService.php,0d74c2e05c1d054ba1fa67b37ba0dd55
+!Alt,!Alt,,site/modules/React/src/I18n/TranslationCatalogService.php,2074d19b2d8d60ba33dfe4d7bc0b7022
+"Failed to extract colors.","Impossible d’extraire les couleurs.",,site/modules/React/src/I18n/TranslationCatalogService.php,319e765e01852a2173e3d93b3eee5483
 "Link type","Type de lien",,site/modules/React/src/I18n/TranslationCatalogService.php,e40e5cf7707c8efd70e8c220cb692b5e
 "Choose video","Choisir une vidéo",,site/modules/React/src/I18n/TranslationCatalogService.php,cbe18bc3cdf4dba823a85578f261ae14
 Drop,Déposer,,site/modules/React/src/I18n/TranslationCatalogService.php,3e679cff5b3a6f6f8f32aead541a0a12
@@ -1205,6 +1256,21 @@ Circle,Cercle,,site/modules/React/src/I18n/TranslationCatalogService.php,30954d9
 Hr,H,,site/modules/React/src/I18n/TranslationCatalogService.php,08ee99e4c183670239a50ae73fcd39d6
 Sec,Sec,,site/modules/React/src/I18n/TranslationCatalogService.php,2d5cc554c126edb041901fa7d79b558b
 AM/PM,AM/PM,,site/modules/React/src/I18n/TranslationCatalogService.php,194a919001a5a2044b9f3716bb21591b
+{count}d,{count}j,,site/modules/React/src/I18n/TranslationCatalogService.php,f420207da1dbfb8a0a7cccde7ffe0799
+Time,Heure,,site/modules/React/src/I18n/TranslationCatalogService.php,a76d4ef5f3f6a672bbfab2865563e530
+"Drag or press Space to reorder","Glissez ou appuyez sur Espace pour réorganiser",,site/modules/React/src/I18n/TranslationCatalogService.php,2a150f5225ce2c8402b920b988c4dc6a
+"Arrows move · Space drop · Esc cancel","Flèches déplacer · Espace déposer · Échap annuler",,site/modules/React/src/I18n/TranslationCatalogService.php,0fe0f6c7086b0350e9f3855482460f3f
+"Reorder cancelled.","Réorganisation annulée.",,site/modules/React/src/I18n/TranslationCatalogService.php,d699aff8ef649fc79d8ec5210d0a9ce7
+"Item {index}","Élément {index}",,site/modules/React/src/I18n/TranslationCatalogService.php,787eae5bb8a9e8e9df16d73a88f93fd1
+"{label} moved to position {position} of {total}, level {level}.","{label} déplacé en position {position} sur {total}, niveau {level}.",,site/modules/React/src/I18n/TranslationCatalogService.php,31ca81234a0e5c7775e27aa9b4bfc49b
+"{label} moved to position {position} of {total}.","{label} déplacé en position {position} sur {total}.",,site/modules/React/src/I18n/TranslationCatalogService.php,2586b1d313b6b14cd1985374e6d5b67e
+"{label} dropped at position {position} of {total}.","{label} déposé en position {position} sur {total}.",,site/modules/React/src/I18n/TranslationCatalogService.php,e3a27cedd05e2b02568bbfc528699194
+"{label} grabbed, position {position} of {total}. Use arrow keys to move, Space to drop, Escape to cancel.","{label} saisi, position {position} sur {total}. Flèches pour déplacer, Espace pour déposer, Échap pour annuler.",,site/modules/React/src/I18n/TranslationCatalogService.php,4e664d6baaf0b33858a5833e55d79f49
+"Reorder cancelled. {label} restored.","Réorganisation annulée. {label} restauré.",,site/modules/React/src/I18n/TranslationCatalogService.php,2d9c1e50b51964db2996ae43f6c3cc3d
+"{label}, level {level}.","{label}, niveau {level}.",,site/modules/React/src/I18n/TranslationCatalogService.php,a3d436db7169ebdd9882013a419cc240
+"{label}, position {position} of {total}, level {level}.","{label}, position {position} sur {total}, niveau {level}.",,site/modules/React/src/I18n/TranslationCatalogService.php,8d6c4e4f81e8275abfd1fbe47d6a2778
+"{label}, position {position} of {total}.","{label}, position {position} sur {total}.",,site/modules/React/src/I18n/TranslationCatalogService.php,37397a8a7d4c951794c1fdc5b1d79e79
+"Reorder {label}","Réorganiser {label}",,site/modules/React/src/I18n/TranslationCatalogService.php,a87e6f6af4de26fd89e85a1b4d04ac62
 "Picked up {label}","{label} sélectionné pour déplacement",,site/modules/React/src/I18n/TranslationCatalogService.php,ce93e3720beea6b49d923d43987919b0
 "Drag cancelled","Déplacement annulé",,site/modules/React/src/I18n/TranslationCatalogService.php,66b83d3db0619bb076ecae33fdd109dd
 "Moved {label} to position {position} of {total}","{label} déplacé à la position {position} sur {total}",,site/modules/React/src/I18n/TranslationCatalogService.php,ae569efa68481552cbe5e33923d19c9c
@@ -1247,7 +1313,6 @@ rules,règles,,site/modules/React/src/I18n/TranslationCatalogService.php,a4f86f7
 "Add rule","Ajouter une règle",,site/modules/React/src/I18n/TranslationCatalogService.php,9b5e7fc14b157afb268b71b01d397eef
 "Remove condition group {index}","Supprimer le groupe de conditions {index}",,site/modules/React/src/I18n/TranslationCatalogService.php,b2b68771c115c8cb2a45b668a1aa55df
 "No rules in this group yet.","Aucune règle dans ce groupe pour le moment.",,site/modules/React/src/I18n/TranslationCatalogService.php,cff56b288abbfb0a74b8f0d316842812
-Field,Champ,,site/modules/React/src/I18n/TranslationCatalogService.php,6f16a5f8ff5d75ab84c018adacdfcbb7
 Operator,Opérateur,,site/modules/React/src/I18n/TranslationCatalogService.php,e1b3ec89ead7f83a9245ed5c9cacfdbf
 "Remove rule {rule} in group {group}","Supprimer la règle {rule} du groupe {group}",,site/modules/React/src/I18n/TranslationCatalogService.php,127703eb5c85901704d8fa1bd8d74908
 "No comparison value required","Aucune valeur de comparaison requise",,site/modules/React/src/I18n/TranslationCatalogService.php,7c304653fb1055cbf0dac61b8e014cd1
@@ -1366,6 +1431,11 @@ Min,Min,"Context: minimum",site/modules/React/src/I18n/TranslationCatalogService
 "Invalid image dimensions.","Dimensions d’image invalides.",,site/modules/React/src/Media/MediaGateway.php,ad236873b8e6a03a14c4c217560895a8
 "Image (%dx%d) does not meet minimum size requirements (%dx%d).","L’image (%dx%d) ne respecte pas les dimensions minimales requises (%dx%d).",,site/modules/React/src/Media/MediaGateway.php,9c454c8f8befc57c47bba7331ea7b563
 "Image resolution exceeds maximum safe pixel limit.","La résolution de l’image dépasse la limite maximale sécurisée de pixels.",,site/modules/React/src/Media/MediaGateway.php,ad53542ddcbff32755883947caf0766e
+"Library selection is not enabled for this field.","La sélection depuis la bibliothèque n'est pas activée pour ce champ.",,site/modules/React/src/Media/MediaGateway.php,3d11338903c030cd6e5f30b706616ec1
+"Media library provider is not available.","Le fournisseur de médiathèque n'est pas disponible.",,site/modules/React/src/Media/MediaGateway.php,10135b0e952fdc0e1f3577f664003fa8
+"Missing media library item identifier.","Identifiant d'élément de médiathèque manquant.",,site/modules/React/src/Media/MediaGateway.php,900c9991fcd8b2cfd812016580b6f069
+"Media library item not found.","Élément de médiathèque introuvable.",,site/modules/React/src/Media/MediaGateway.php,05dd4a00f113ae83e14f2c1c25ea6cac
+"Library item does not have a local file available for attachment.","L'élément de bibliothèque ne dispose pas d'un fichier local à joindre.",,site/modules/React/src/Media/MediaGateway.php,cc7968fa6cdc08be930161dcbf2bf1d7
 "Invalid page link media identifier.","Identifiant média de lien de page invalide.",,site/modules/React/src/Media/PageLinkMediaHostAdapter.php,d0662f56d95c67cb6e6663e58057cfe7
 "Target page link field not found.","Champ de lien de page cible introuvable.",,site/modules/React/src/Media/PageLinkMediaHostAdapter.php,32520c9554c10ccfbcb049ada646b456
 "You do not have permission to modify this link media field.","Vous n’avez pas l’autorisation de modifier ce champ média de lien.",,site/modules/React/src/Media/PageLinkMediaHostAdapter.php,cd9d5ea980837bc70e94cdcbe7be9098
@@ -1557,6 +1627,10 @@ User,Utilisateur,,site/modules/React/src/Relation/Resource/UserResourceAdapter.p
 "Temporary upload directory is unavailable.","Le répertoire temporaire de téléversement est indisponible.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,8323b7d2177c5fdd2580494d826c8c7f
 "Uploaded image was rejected by security validation.","L’image téléversée a été rejetée par la validation de sécurité.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,6d04f9af2abbc878f29f57ef50f53229
 "Uploaded image could not be saved to the page field.","L'image téléversée n'a pas pu être enregistrée dans le champ de la page.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,037660c79aadf4d49018f946c2ebd59b
+"Media library provider is not available.","Le fournisseur de médiathèque n'est pas disponible.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,10135b0e952fdc0e1f3577f664003fa8
+"Missing media library item identifier.","Identifiant d'élément de médiathèque manquant.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,900c9991fcd8b2cfd812016580b6f069
+"Media library item not found.","Élément de médiathèque introuvable.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,05dd4a00f113ae83e14f2c1c25ea6cac
+"No uploaded files received.","Aucun fichier téléversé reçu.",,site/modules/React/src/Tiptap/TiptapMediaLinkGateway.php,8a6b65fb98fe3c23aa890fec73c3db44
 "Emptied trash.","Corbeille vidée.",,site/modules/React/src/Viewport/MarkupReactViewport.php,8758e1979803e88020ed42aca37210f4
 "Updated %d record(s).","%d enregistrement(s) mis à jour.",,site/modules/React/src/Viewport/MarkupReactViewport.php,2ef993b35328d6a5e000e0908a84a10f
 Publish,Publier,,site/modules/React/src/Viewport/MarkupReactViewport.php,110a4b01beabd53b661a47d4b44bd7a8
@@ -1593,10 +1667,6 @@ Title,Titre,,site/modules/React/src/Viewport/MarkupReactViewport.php,b78a3223503
 "New Item","Nouvel élément",,site/modules/React/src/Viewport/MarkupReactViewport.php,0534f4f9b4506ce58165489e030886fb
 Records,Enregistrements,,site/modules/React/src/Workspace/CommandSearchRegistry.php,db231ec39f2ce4d5ad1de0abfc8970d9
 Pages,Pages,,site/modules/React/src/Workspace/CommandSearchRegistry.php,453aceb005ceaf54a47da15fee8b2a26
-"Top Bar","Barre supérieure",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,81d28a65c5a0fcbf57efb1c4d9c0f6eb
-"Horizontal top navigation bar with inline workspace links and section tabs.","Barre de navigation horizontale supérieure avec liens d’espace et onglets de section.",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,84f4d4f94cb5cde49626d0d4e19d2a27
-Sidebar,"Barre latérale",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,219ff7705d67d0c798779951dcf82e95
-"Collapsible left navigation sidebar with module switcher and account footer.","Barre latérale gauche rétractable avec sélecteur de module et pied de compte.",,site/modules/React/src/Workspace/ShellLayoutRegistry.php,5af5cba992901f1b822ddcdcfec60788
 Workspace,"Espace de travail",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,03a21915504df93cf5dba0636080f62e
 "Access your registered workspaces, widgets, and administrative tools from one unified dashboard.","Accédez à vos espaces de travail enregistrés, widgets et outils d'administration depuis un tableau de bord unifié.",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,b30ee6c7992496dcfa7be0cbe5ea3741
 "UI Showcase","Vitrine UI",,site/modules/React/src/Workspace/WorkspaceLauncherProcess.php,6670953443b48f1a034c35c795d1189f
