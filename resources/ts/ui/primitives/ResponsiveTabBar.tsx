@@ -161,6 +161,7 @@ export function ResponsiveTabBar({
 
 	if (variant === 'vertical') {
 		const hasActive = items.some((item) => item.id === activeId);
+		const firstEnabledVerticalIdx = items.findIndex((it) => !it.disabled);
 		const firstConfirmDeleteIndex = formLayout
 			? items.findIndex((item) => item.confirmDelete)
 			: -1;
@@ -189,7 +190,7 @@ export function ResponsiveTabBar({
 							role="tab"
 							aria-selected={isActive}
 							aria-controls={item.controlsId}
-							tabIndex={isActive || (!hasActive && idx === 0) ? 0 : -1}
+							tabIndex={isActive || (!hasActive && idx === firstEnabledVerticalIdx) ? 0 : -1}
 							disabled={item.disabled}
 							data-rw-confirm-delete-tab={item.confirmDelete ? '1' : undefined}
 							data-rw-delete-divider={isDeleteDivider ? '1' : undefined}
@@ -252,6 +253,7 @@ export function ResponsiveTabBar({
 	const overflowItems = items.slice(clampedVisible);
 	const activeItem = items.find((item) => item.id === activeId);
 	const hasVisibleActive = visibleItems.some((item) => item.id === activeId);
+	const firstEnabledIdx = visibleItems.findIndex((it) => !it.disabled);
 	const activeOverflowItem = overflowItems.find((item) => item.id === activeId);
 	const overflowErrorCount = overflowItems.reduce((sum, item) => sum + (item.errorCount ?? 0), 0);
 	const hasAnyErrors = items.some((item) => (item.errorCount ?? 0) > 0);
@@ -397,7 +399,7 @@ export function ResponsiveTabBar({
 								role="tab"
 								aria-selected={isActive}
 								aria-controls={item.controlsId}
-								tabIndex={isActive || (!hasVisibleActive && idx === 0) ? 0 : -1}
+								tabIndex={isActive || (!hasVisibleActive && idx === firstEnabledIdx) ? 0 : -1}
 								disabled={item.disabled}
 								data-rw-confirm-delete-tab={item.confirmDelete ? '1' : undefined}
 								{...(item.dataAttrs ?? {})}

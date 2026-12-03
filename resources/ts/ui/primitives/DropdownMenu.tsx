@@ -105,11 +105,11 @@ export function MenuContent({
 
 	return (
 		<BaseMenu.Portal container={getPortalContainer(triggerEl)}>
-			<BaseMenu.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+			<BaseMenu.Positioner positionMethod="fixed" side={side} align={align} sideOffset={sideOffset} className="z-50">
 				<BaseMenu.Popup
 					data-rw-portal-overlay=""
 					className={cn(
-						'z-50 min-w-44 max-w-64 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none transition-[opacity,transform] duration-120 motion-reduce:transition-none data-[starting-style]:scale-97 data-[starting-style]:opacity-0 data-[ending-style]:scale-97 data-[ending-style]:opacity-0',
+						'z-50 min-w-44 max-w-64 max-h-[min(24rem,calc(100dvh-2rem))] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none transition-[opacity,transform] duration-120 motion-reduce:transition-none data-[starting-style]:scale-97 data-[starting-style]:opacity-0 data-[ending-style]:scale-97 data-[ending-style]:opacity-0',
 						className
 					)}
 					{...(props as Record<string, unknown>)}

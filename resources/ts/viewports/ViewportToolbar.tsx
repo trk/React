@@ -1,6 +1,6 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { t } from '../lib/i18n';
-import { cn, DynamicIcon, sanitizeHref, shouldIgnoreEscapeEvent } from '../lib/utils';
+import { cn, DynamicIcon, sanitizeHref } from '../lib/utils';
 import { Badge, Button, Input, Popover, PopoverContent, PopoverTrigger, Select } from '../ui';
 import type { ViewportFilter, ViewportPillOption, ViewportState } from './types';
 import { ViewportPillStrip } from './ViewportPillStrip';
@@ -47,36 +47,7 @@ export function ViewportToolbar({
 	const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
 	const [newViewLabel, setNewViewLabel] = useState('');
 	const [showSaveViewInput, setShowSaveViewInput] = useState(false);
-	const columnPickerRef = useRef<HTMLDivElement | null>(null);
-	const columnPickerTriggerRef = useRef<HTMLButtonElement | null>(null);
-	const columnPickerId = useId();
 	const filterPopoverBaseId = useId();
-
-	useEffect(() => {
-		if (!showColumnPicker || typeof document === 'undefined') {
-			return;
-		}
-		const onMouseDown = (e: MouseEvent) => {
-			if (columnPickerRef.current && !columnPickerRef.current.contains(e.target as Node)) {
-				setShowColumnPicker(false);
-			}
-		};
-		const onKeyDown = (e: KeyboardEvent) => {
-			if (shouldIgnoreEscapeEvent(e, columnPickerRef.current)) {
-				return;
-			}
-			e.preventDefault();
-			e.stopPropagation();
-			setShowColumnPicker(false);
-			columnPickerTriggerRef.current?.focus();
-		};
-		document.addEventListener('mousedown', onMouseDown);
-		window.addEventListener('keydown', onKeyDown, true);
-		return () => {
-			document.removeEventListener('mousedown', onMouseDown);
-			window.removeEventListener('keydown', onKeyDown, true);
-		};
-	}, [showColumnPicker]);
 
 	const viewsEntries = Object.entries(state.views || {});
 	const savedViewsEntries = Object.entries(state.savedViews || {});
@@ -433,6 +404,17 @@ export function ViewportToolbar({
 								aria-label={state.searchPlaceholder || t('viewport.searchPlaceholder', 'Search records...')}
 								value={searchInput}
 								onChange={(e) => onSearchInputChange(e.target.value)}
+								onKeyDown={(e) => {
+									if (e.key === 'Escape') {
+										if (searchInput) {
+											e.preventDefault();
+											e.stopPropagation();
+											onSubmitSearch('');
+										} else {
+											e.currentTarget.blur();
+										}
+									}
+								}}
 								placeholder={state.searchPlaceholder || t('viewport.searchPlaceholderShort', 'Search...')}
 								className="h-8 pl-8 pr-7 text-xs [&::-webkit-search-cancel-button]:hidden"
 							/>
@@ -508,55 +490,57 @@ export function ViewportToolbar({
 						{state.columnPickerEnabled !== false &&
 							(!state.viewMode || state.viewMode === 'table' || state.viewMode === 'cards') &&
 							Object.keys(state.columns || {}).length > 1 && (
-							<div ref={columnPickerRef} className="relative shrink-0">
-								<Button
-									ref={columnPickerTriggerRef}
-									variant="outline"
-									size="sm"
-									icon="sliders-horizontal"
-									aria-expanded={showColumnPicker}
-									aria-controls={showColumnPicker ? columnPickerId : undefined}
-									onClick={() => setShowColumnPicker((v) => !v)}
+							<Popover open={showColumnPicker} onOpenChange={setShowColumnPicker}>
+								<PopoverTrigger
+									render={
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											icon="sliders-horizontal"
+											data-rw-viewport-columns-trigger=""
+											className="shrink-0"
+										>
+											{t('viewport.columns', 'Columns')}
+										</Button>
+									}
+								/>
+								<PopoverContent
+									align="end"
+									data-rw-viewport-columns-popover=""
+									className="w-52 p-2"
 								>
-									{t('viewport.columns', 'Columns')}
-								</Button>
-								{showColumnPicker && (
-									<div
-										id={columnPickerId}
-										className="absolute right-0 z-30 mt-1.5 w-52 rounded-lg border border-border bg-popover p-2 shadow-lg"
-									>
-										<div className="mb-1.5 flex items-center justify-between px-1 text-[11px] font-semibold uppercase text-muted-foreground">
-											<span>{t('viewport.toggleColumns', 'Toggle Columns')}</span>
-											<button
-												type="button"
-												onClick={() => dispatch('reset_columns')}
-												className="rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-											>
-												{t('common.reset', 'Reset')}
-											</button>
-										</div>
-										<div className="space-y-1">
-											{Object.entries(state.columns || {}).map(([colKey, colDef]) => {
-												const isHidden = (state.hiddenColumns || []).includes(colKey);
-												return (
-													<label
-														key={colKey}
-														className="flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-muted cursor-pointer"
-													>
-														<input
-															type="checkbox"
-															checked={!isHidden}
-															onChange={() => dispatch('toggle_column', { column: colKey })}
-															className="size-3.5 rounded border-border accent-primary"
-														/>
-														<span className="truncate">{colDef.label}</span>
-													</label>
-												);
-											})}
-										</div>
+									<div className="mb-1.5 flex items-center justify-between px-1 text-[11px] font-semibold uppercase text-muted-foreground">
+										<span>{t('viewport.toggleColumns', 'Toggle Columns')}</span>
+										<button
+											type="button"
+											onClick={() => dispatch('reset_columns')}
+											className="rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+										>
+											{t('common.reset', 'Reset')}
+										</button>
 									</div>
-								)}
-							</div>
+									<div className="space-y-1">
+										{Object.entries(state.columns || {}).map(([colKey, colDef]) => {
+											const isHidden = (state.hiddenColumns || []).includes(colKey);
+											return (
+												<label
+													key={colKey}
+													className="flex items-center gap-2 rounded px-1.5 py-1 text-xs hover:bg-muted cursor-pointer"
+												>
+													<input
+														type="checkbox"
+														checked={!isHidden}
+														onChange={() => dispatch('toggle_column', { column: colKey })}
+														className="size-3.5 rounded border-border accent-primary"
+													/>
+													<span className="truncate">{colDef.label}</span>
+												</label>
+											);
+										})}
+									</div>
+								</PopoverContent>
+							</Popover>
 						)}
 
 						{state.exportEnabled && selectedCount === 0 && (

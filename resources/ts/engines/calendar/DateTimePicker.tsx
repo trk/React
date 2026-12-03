@@ -7,6 +7,7 @@ import { Calendar } from './Calendar';
 import { TimePickerPanel } from './TimePicker';
 import {
 	buildDateDisabledMatcher,
+	compareTimeStrings,
 	formatDisplayDate,
 	formatIsoDateTime,
 	formatIsoTime,
@@ -70,6 +71,23 @@ function clampLocalDateBounds(
 	return candidate;
 }
 
+function clampTimeBounds(
+	candidate: ParsedTime,
+	minTime?: string,
+	maxTime?: string,
+	showSeconds = false,
+): ParsedTime {
+	const minIso = minTime ? formatIsoTime(minTime, true) : '';
+	const maxIso = maxTime ? formatIsoTime(maxTime, showSeconds) : '';
+	if (minIso !== '' && compareTimeStrings(formatIsoTime(candidate, true), minIso) < 0) {
+		return parseTimeString(minIso) ?? candidate;
+	}
+	if (maxIso !== '' && compareTimeStrings(formatIsoTime(candidate, showSeconds), maxIso) > 0) {
+		return parseTimeString(maxIso) ?? candidate;
+	}
+	return candidate;
+}
+
 /**
  * Responsive combined date + time popover body (`Calendar` stacked over `TimePickerPanel` on <640px, side-by-side on >=640px).
  */
@@ -125,11 +143,16 @@ export function DateTimePickerPanel({
 	const handleNow = () => {
 		const now = new Date();
 		const boundedDate = clampLocalDateBounds(now, minDate, maxDate);
-		const timePart: ParsedTime = {
-			hours: now.getHours(),
-			minutes: now.getMinutes(),
-			seconds: showSeconds ? now.getSeconds() : 0,
-		};
+		const timePart = clampTimeBounds(
+			{
+				hours: now.getHours(),
+				minutes: now.getMinutes(),
+				seconds: showSeconds ? now.getSeconds() : 0,
+			},
+			minTime,
+			maxTime,
+			showSeconds,
+		);
 		emitCombined(boundedDate, timePart);
 	};
 
@@ -148,7 +171,9 @@ export function DateTimePickerPanel({
 							emitCombined(undefined, undefined);
 							return;
 						}
-						const baseTime = parsed?.time ?? { hours: 9, minutes: 0, seconds: 0 };
+						const baseTime =
+							parsed?.time ??
+							clampTimeBounds({ hours: 9, minutes: 0, seconds: 0 }, minTime, maxTime, showSeconds);
 						emitCombined(pickedDate, baseTime);
 					}}
 				/>

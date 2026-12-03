@@ -34,6 +34,7 @@ export const DataTableCanvas: React.FC<ViewportCanvasProps> = ({
 	const selectedIds = state.selectedIds || [];
 	const allIds = records.map((r) => String(r.id ?? ''));
 	const allSelected = allIds.length > 0 && allIds.every((id) => selectedIds.includes(id));
+	const someSelected = allIds.length > 0 && !allSelected && allIds.some((id) => selectedIds.includes(id));
 	const canReorder = Boolean(
 		state.reorderEnabled &&
 			!state.locked &&
@@ -106,9 +107,15 @@ export const DataTableCanvas: React.FC<ViewportCanvasProps> = ({
 						{state.selectable !== false && (
 							<th scope="col" className="w-10 px-3 py-2 text-center align-middle">
 								<input
+									ref={(el) => {
+										if (el) {
+											el.indeterminate = someSelected;
+										}
+									}}
 									type="checkbox"
 									className="size-4 rounded border-border accent-primary cursor-pointer align-middle"
 									checked={allSelected}
+									aria-checked={allSelected ? 'true' : someSelected ? 'mixed' : 'false'}
 									onChange={() =>
 										dispatch(allSelected ? 'clear_selection' : 'select_all', {
 											ids: allSelected ? [] : allIds,

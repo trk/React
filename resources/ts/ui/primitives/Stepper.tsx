@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '../../lib/i18n';
 import { cn, DynamicIcon } from '../../lib/utils';
 
 export interface StepperStep {
@@ -69,6 +70,11 @@ export function Stepper({
 								)}
 							>
 								{step.title}
+								{resolvedStatus === 'completed' ? (
+									<span className="sr-only"> ({t('common.completed', 'Completed')})</span>
+								) : resolvedStatus === 'error' ? (
+									<span className="sr-only"> ({t('common.error', 'Error')})</span>
+								) : null}
 							</div>
 							{step.description ? (
 								<div className="truncate text-[11px] text-muted-foreground">{step.description}</div>

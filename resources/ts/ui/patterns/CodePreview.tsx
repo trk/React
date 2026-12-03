@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { t } from '../../lib/i18n';
 import { DynamicIcon } from '../../lib/utils';
 import { Badge } from '../primitives/Badge';
 import { Button } from '../primitives/Button';
@@ -24,14 +25,36 @@ export function CodePreview({
 	onClose,
 }: CodePreviewProps): React.ReactElement {
 	const [copied, setCopied] = useState(false);
+	const timerRef = useRef<number | null>(null);
 	const resolvedContent = content ?? code ?? '';
 
-	const handleCopy = () => {
-		if (typeof navigator !== 'undefined' && navigator.clipboard) {
-			navigator.clipboard.writeText(resolvedContent).catch(() => {});
+	useEffect(() => {
+		return () => {
+			if (timerRef.current !== null && typeof window !== 'undefined') {
+				window.clearTimeout(timerRef.current);
+			}
+		};
+	}, []);
+
+	const handleCopy = async () => {
+		if (typeof navigator === 'undefined' || !navigator.clipboard) {
+			return;
 		}
-		setCopied(true);
-		setTimeout(() => setCopied(false), 1600);
+		try {
+			await navigator.clipboard.writeText(resolvedContent);
+			setCopied(true);
+			if (typeof window !== 'undefined') {
+				if (timerRef.current !== null) {
+					window.clearTimeout(timerRef.current);
+				}
+				timerRef.current = window.setTimeout(() => {
+					setCopied(false);
+					timerRef.current = null;
+				}, 1600);
+			}
+		} catch {
+			// Ignore clipboard failure
+		}
 	};
 
 	return (
@@ -49,11 +72,11 @@ export function CodePreview({
 				</div>
 				<div className="flex items-center gap-1.5">
 					<Button variant="outline" size="xs" icon={copied ? 'check' : 'copy'} onClick={handleCopy}>
-						{copied ? 'Copied' : 'Copy'}
+						{copied ? t('common.copied', 'Copied') : t('common.copy', 'Copy')}
 					</Button>
 					{onClose ? (
 						<Button variant="ghost" size="xs" icon="x" onClick={onClose}>
-							Close
+							{t('common.close', 'Close')}
 						</Button>
 					) : null}
 				</div>

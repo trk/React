@@ -157,7 +157,7 @@ export function Combobox({
 			</div>
 
 			<BaseCombobox.Portal container={getPortalContainer(anchorEl)}>
-				<BaseCombobox.Positioner sideOffset={4} className="z-50">
+				<BaseCombobox.Positioner positionMethod="fixed" sideOffset={4} className="z-50">
 					<BaseCombobox.Popup
 						data-rw-portal-overlay=""
 						className={cn(

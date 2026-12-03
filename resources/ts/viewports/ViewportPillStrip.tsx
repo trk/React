@@ -25,7 +25,16 @@ export const ViewportPillStrip: React.FC<ViewportPillStripProps> = ({
 	const [visibleCount, setVisibleCount] = useState<number>(() => Math.min(5, items.length));
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [menuSearch, setMenuSearch] = useState('');
-	const [menuPos, setMenuPos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+	const [menuPos, setMenuPos] = useState<{ top?: number; bottom?: number; left: number; maxHeight: number }>({
+		top: 0,
+		left: 0,
+		maxHeight: 280,
+	});
+
+	const inlineItems = items.slice(0, visibleCount);
+	const overflowItems = items.slice(visibleCount);
+	const activeOverflowItem = overflowItems.find((item) => item.key === activeKey);
+	const activeOverflowKey = activeOverflowItem?.key;
 
 	const recomputeLayout = useCallback(() => {
 		const container = stripRef.current;
@@ -73,7 +82,7 @@ export const ViewportPillStrip: React.FC<ViewportPillStripProps> = ({
 		}
 		const nextCount = count;
 		setVisibleCount((prev) => (prev === nextCount ? prev : nextCount));
-	}, [items, activeKey]);
+	}, [items, activeKey, activeOverflowKey]);
 
 	useEffect(() => {
 		recomputeLayout();
@@ -90,10 +99,6 @@ export const ViewportPillStrip: React.FC<ViewportPillStripProps> = ({
 		};
 	}, [recomputeLayout]);
 
-	const inlineItems = items.slice(0, visibleCount);
-	const overflowItems = items.slice(visibleCount);
-	const activeOverflowItem = overflowItems.find((item) => item.key === activeKey);
-
 	useEffect(() => {
 		if (overflowItems.length === 0 && menuOpen) {
 			setMenuOpen(false);
@@ -108,9 +113,16 @@ export const ViewportPillStrip: React.FC<ViewportPillStripProps> = ({
 		const rect = trigger.getBoundingClientRect();
 		const menuWidth = 224;
 		const maxLeft = Math.max(8, window.innerWidth - menuWidth - 8);
+		const spaceBelow = window.innerHeight - rect.bottom - 12;
+		const spaceAbove = rect.top - 12;
+		const flipUp = spaceBelow < 240 && spaceAbove > spaceBelow;
+		const available = flipUp ? spaceAbove : spaceBelow;
+		const maxHeight = Math.max(120, Math.min(280, Math.floor(available)));
 		setMenuPos({
-			top: Math.round(rect.bottom + 6),
+			top: flipUp ? undefined : Math.round(rect.bottom + 6),
+			bottom: flipUp ? Math.round(window.innerHeight - rect.top + 6) : undefined,
 			left: Math.max(8, Math.min(Math.round(rect.left), maxLeft)),
+			maxHeight,
 		});
 	}, []);
 
@@ -349,11 +361,17 @@ export const ViewportPillStrip: React.FC<ViewportPillStripProps> = ({
 						ref={menuRef}
 						data-rw-viewport-pill-menu=""
 						data-rw-portal-overlay=""
-						style={{ position: 'fixed', top: `${menuPos.top}px`, left: `${menuPos.left}px` }}
-						className="z-[140] w-56 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+						style={{
+							position: 'fixed',
+							top: menuPos.top !== undefined ? `${menuPos.top}px` : undefined,
+							bottom: menuPos.bottom !== undefined ? `${menuPos.bottom}px` : undefined,
+							left: `${menuPos.left}px`,
+							maxHeight: `${menuPos.maxHeight}px`,
+						}}
+						className="z-[140] flex w-56 flex-col overflow-hidden rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
 					>
 						{overflowItems.length >= 5 && (
-							<div className="mb-1 px-1 pt-0.5">
+							<div className="mb-1 shrink-0 px-1 pt-0.5">
 								<Input
 									aria-label={t('viewport.filterOptions', 'Filter options...')}
 									value={menuSearch}
@@ -373,7 +391,7 @@ export const ViewportPillStrip: React.FC<ViewportPillStripProps> = ({
 								id={overflowMenuId}
 								role="menu"
 								aria-label={ariaLabel}
-								className="max-h-64 space-y-0.5 overflow-y-auto"
+								className="min-h-0 flex-1 space-y-0.5 overflow-y-auto"
 							>
 								{filteredOverflow.map((item) => {
 									const isActive = item.key === activeKey;
@@ -390,6 +408,11 @@ export const ViewportPillStrip: React.FC<ViewportPillStripProps> = ({
 														: item.key
 												);
 												setMenuOpen(false);
+												if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+													window.requestAnimationFrame(() => triggerRef.current?.focus());
+												} else {
+													triggerRef.current?.focus();
+												}
 											}}
 											className={cn(
 												'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',

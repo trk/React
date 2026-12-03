@@ -39,7 +39,7 @@ export function ToastViewport({ className }: { className?: string }): React.Reac
 			<BaseToast.Viewport
 				aria-label={t('common.notifications', 'Notifications')}
 				className={cn(
-					'fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 outline-none',
+					'fixed bottom-4 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2 outline-none',
 					className
 				)}
 			>

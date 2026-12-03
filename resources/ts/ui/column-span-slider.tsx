@@ -65,6 +65,12 @@ export function percentToColSpan(width: unknown, fallback = 12): number {
 
 export function formatColSpanHint(span: number): string {
 	const clean = clampColSpan(span, 12);
+	if (clean === 6) {
+		return t('form.colSpanHalf', 'Half');
+	}
+	if (clean === 12) {
+		return t('form.colSpanFull', 'Full');
+	}
 	return COL_SPAN_HINTS[clean] || `${colSpanToPercent(clean)}%`;
 }
 
@@ -110,7 +116,11 @@ export function ColumnSpanSlider({
 	const span = clampColSpan(value, hi, lo, hi);
 	const pct = colSpanToPercent(span);
 	const hint = formatColSpanHint(span);
-	const valueText = `${span} of 12 columns (${pct}%, ${hint})`;
+	const valueText = t(
+		'form.colSpanValueText',
+		{ span, percent: pct, hint },
+		'{span} of 12 columns ({percent}%, {hint})'
+	);
 	const visiblePresets = showPresets ? presets.filter((p) => p >= lo && p <= hi) : [];
 
 	const sliderVars = {
@@ -165,7 +175,7 @@ export function ColumnSpanSlider({
 				step={1}
 				value={span}
 				disabled={disabled}
-				aria-label={!label ? (ariaLabel || 'Column span (out of 12 columns)') : undefined}
+				aria-label={!label ? (ariaLabel || t('form.colSpanLabel', 'Column span (out of 12 columns)')) : undefined}
 				aria-valuetext={valueText}
 				style={sliderVars}
 				onChange={(e) => {

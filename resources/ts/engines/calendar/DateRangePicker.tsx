@@ -56,15 +56,15 @@ function useIsNarrowViewport(): boolean {
 		if (typeof window === 'undefined') {
 			return false;
 		}
-		return window.innerWidth <= 639;
+		return window.innerWidth <= 767;
 	});
 
 	useEffect(() => {
 		if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
 			return;
 		}
-		const mql = window.matchMedia('(max-width: 639px)');
-		const update = () => setIsNarrow(mql.matches || window.innerWidth <= 639);
+		const mql = window.matchMedia('(max-width: 767px)');
+		const update = () => setIsNarrow(mql.matches || window.innerWidth <= 767);
 		update();
 		mql.addEventListener('change', update);
 		return () => mql.removeEventListener('change', update);
@@ -75,7 +75,7 @@ function useIsNarrowViewport(): boolean {
 
 /**
  * Date-range popover picker backed by `Calendar` (`react-day-picker` range mode) and Base UI `Popover`.
- * Automatically collapses to 1 month on viewports below `640px` and supports quick presets.
+ * Automatically collapses to 1 month on viewports below `768px` and supports quick presets.
  */
 export function DateRangePicker({
 	value,
@@ -219,14 +219,14 @@ export function DateRangePicker({
 							</span>
 							{daySpanCount !== null ? (
 								<Badge variant="secondary" mono className="shrink-0 text-[10px]">
-									{daySpanCount}d
+									{t('calendar.daysShort', { count: daySpanCount }, '{count}d')}
 								</Badge>
 							) : null}
 						</Button>
 					}
 				/>
 				<PopoverContent align={align} side={side} className="w-auto max-w-[calc(100vw-1.5rem)] p-0">
-					<div className="flex flex-col max-w-full">
+					<div className="flex flex-col max-w-full max-h-[min(80dvh,32rem)] overflow-y-auto overflow-x-auto">
 						<div className="flex flex-col sm:flex-row">
 							{presetItems.length > 0 ? (
 								<div

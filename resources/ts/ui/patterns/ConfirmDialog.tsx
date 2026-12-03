@@ -85,10 +85,7 @@ export function ConfirmDialog({
 						size="sm"
 						disabled={!canProceed || loading}
 						data-rw-confirm-accept=""
-						onClick={() => {
-							onConfirm();
-							setAcknowledged(false);
-						}}
+						onClick={onConfirm}
 					>
 						{loading ? t('common.executing', 'Executing...') : resolvedConfirmLabel}
 					</Button>

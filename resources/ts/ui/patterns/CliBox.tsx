@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { t } from '../../lib/i18n';
 import { cn, DynamicIcon } from '../../lib/utils';
 
@@ -12,14 +12,36 @@ export interface CliBoxProps {
 
 export function CliBox({ command, caption, label, wrap = false, className }: CliBoxProps): React.ReactElement {
 	const [copied, setCopied] = useState(false);
+	const timerRef = useRef<number | null>(null);
 	const resolvedCaption = caption ?? label;
 
-	const handleCopy = () => {
-		if (typeof navigator !== 'undefined' && navigator.clipboard) {
-			navigator.clipboard.writeText(command).catch(() => {});
+	useEffect(() => {
+		return () => {
+			if (timerRef.current !== null && typeof window !== 'undefined') {
+				window.clearTimeout(timerRef.current);
+			}
+		};
+	}, []);
+
+	const handleCopy = async () => {
+		if (typeof navigator === 'undefined' || !navigator.clipboard) {
+			return;
 		}
-		setCopied(true);
-		setTimeout(() => setCopied(false), 1600);
+		try {
+			await navigator.clipboard.writeText(command);
+			setCopied(true);
+			if (typeof window !== 'undefined') {
+				if (timerRef.current !== null) {
+					window.clearTimeout(timerRef.current);
+				}
+				timerRef.current = window.setTimeout(() => {
+					setCopied(false);
+					timerRef.current = null;
+				}, 1600);
+			}
+		} catch {
+			// Ignore clipboard failure
+		}
 	};
 
 	return (

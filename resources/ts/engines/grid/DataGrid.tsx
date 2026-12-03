@@ -240,6 +240,8 @@ export function DataGrid<TData extends Record<string, unknown>>({
 		const skeletonCount = Math.max(1, loadingRows);
 		return (
 			<div
+				role="status"
+				aria-busy="true"
 				className={cn('overflow-hidden rounded-lg border border-border bg-card', className)}
 				data-rw-grid-loading=""
 			>
@@ -287,6 +289,7 @@ export function DataGrid<TData extends Record<string, unknown>>({
 			ref={scrollContainerRef}
 			role="region"
 			aria-label={ariaLabel || t('grid.dataGridRegion', 'Data grid')}
+			aria-busy={loading ? true : undefined}
 			tabIndex={0}
 			style={
 				maxHeight !== undefined
@@ -295,6 +298,7 @@ export function DataGrid<TData extends Record<string, unknown>>({
 			}
 			className={cn(
 				'overflow-auto rounded-lg border border-border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+				loading && 'opacity-65 transition-opacity',
 				className
 			)}
 		>
@@ -416,15 +420,31 @@ export function DataGrid<TData extends Record<string, unknown>>({
 							<React.Fragment key={row.id}>
 								<tr
 									data-state={isSelected ? 'selected' : undefined}
+									tabIndex={onRowClick ? 0 : undefined}
 									onClick={
 										onRowClick
 											? () => onRowClick(row.original, row.index)
 											: undefined
 									}
+									onKeyDown={
+										onRowClick
+											? (e) => {
+													if (e.key !== 'Enter' && e.key !== ' ') {
+														return;
+													}
+													const target = e.target as HTMLElement | null;
+													if (target?.closest('a, button, input, select, textarea, [role="button"]')) {
+														return;
+													}
+													e.preventDefault();
+													onRowClick(row.original, row.index);
+												}
+											: undefined
+									}
 									className={cn(
 										'transition-colors hover:bg-muted/35',
 										isSelected && 'bg-primary/6',
-										onRowClick && 'cursor-pointer',
+										onRowClick && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
 										rowClassName?.(row.original, row.index)
 									)}
 								>

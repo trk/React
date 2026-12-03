@@ -487,7 +487,13 @@ export const DataViewport: React.FC<ViewportState | Record<string, unknown>> = (
 	]);
 
 	return (
-		<div ref={rootRef} className="space-y-4" data-viewport-id={state.componentId} data-viewport-mode={state.viewMode}>
+		<div
+			ref={rootRef}
+			className="space-y-4"
+			aria-busy={busy || undefined}
+			data-viewport-id={state.componentId}
+			data-viewport-mode={state.viewMode}
+		>
 			{/* Summary KPI Cards */}
 			{state.summaryCards && state.summaryCards.length > 0 && (
 				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

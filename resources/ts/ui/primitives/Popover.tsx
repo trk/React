@@ -106,7 +106,7 @@ export function PopoverContent({
 
 	return (
 		<BasePopover.Portal container={getPortalContainer(triggerEl)}>
-			<BasePopover.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+			<BasePopover.Positioner positionMethod="fixed" side={side} align={align} sideOffset={sideOffset} className="z-50">
 				<BasePopover.Popup
 					data-rw-portal-overlay=""
 					className={cn(

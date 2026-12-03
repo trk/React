@@ -5,10 +5,19 @@ export function Table({
 	className,
 	...props
 }: React.TableHTMLAttributes<HTMLTableElement>): React.ReactElement {
+	const ariaLabel = props['aria-label'];
+	const ariaLabelledBy = props['aria-labelledby'];
+	const hasAccessibleName = Boolean(ariaLabel || ariaLabelledBy);
 	return (
 		<div
-			tabIndex={0}
-			className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			role={hasAccessibleName ? 'region' : undefined}
+			aria-label={hasAccessibleName ? ariaLabel : undefined}
+			aria-labelledby={hasAccessibleName ? ariaLabelledBy : undefined}
+			tabIndex={hasAccessibleName ? 0 : undefined}
+			className={cn(
+				'relative w-full overflow-x-auto',
+				hasAccessibleName && 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+			)}
 		>
 			<table data-rw-table="" className={cn('w-full caption-bottom text-sm', className)} {...props} />
 		</div>

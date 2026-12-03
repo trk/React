@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { t } from '../lib/i18n';
 import { cn, DynamicIcon } from '../lib/utils';
 
 export function moveArrayItem<T>(items: readonly T[], fromIndex: number, toIndex: number): T[] {
@@ -170,6 +171,7 @@ export const SortableHandle = function SortableHandle({
 }: SortableHandleProps): React.ReactElement {
 	const sizeClass =
 		size === 'xs' ? 'size-6' : size === 'md' ? 'size-8' : 'size-7';
+	const resolvedTitle = title || t('sortable.dragOrSpace', 'Drag or press Space to reorder');
 
 	return (
 		<span className="inline-flex items-center gap-1.5 shrink-0">
@@ -178,10 +180,10 @@ export const SortableHandle = function SortableHandle({
 				type="button"
 				disabled={disabled}
 				aria-pressed={isGrabbed ? true : undefined}
-				aria-label={props['aria-label'] || title || 'Drag or press Space to reorder'}
-				title={title || 'Drag or press Space to reorder'}
+				aria-label={props['aria-label'] || resolvedTitle}
+				title={resolvedTitle}
 				className={cn(
-					'inline-flex touch-none select-none items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none disabled:opacity-35',
+					'inline-flex touch-none select-none items-center justify-center rounded-md text-muted-foreground/75 transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35',
 					sizeClass,
 					(isGrabbed || isDragging) && 'bg-primary/15 text-primary-ink ring-1 ring-primary/40',
 					className
@@ -195,7 +197,7 @@ export const SortableHandle = function SortableHandle({
 					aria-hidden="true"
 					className="hidden sm:inline-block rounded bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary-ink whitespace-nowrap"
 				>
-					Arrows move · Space drop · Esc cancel
+					{t('sortable.keyHint', 'Arrows move · Space drop · Esc cancel')}
 				</span>
 			) : null}
 		</span>
@@ -749,7 +751,7 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 					}
 				}
 				if (announceCancel) {
-					announce('Reorder cancelled.');
+					announce(t('sortable.cancelled', 'Reorder cancelled.'));
 				}
 			};
 
@@ -794,7 +796,7 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 				const latest = latestRef.current;
 				const itemLabel = latest.getLabel
 					? latest.getLabel(item, fromIndex)
-					: `Item ${fromIndex + 1}`;
+					: t('sortable.itemFallback', { index: fromIndex + 1 });
 
 				if (latest.tree) {
 					const projected = projectTreeReorder(
@@ -808,7 +810,12 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 						prevRectsRef.current = rectsBefore;
 						latest.tree.onTreeReorder(projected);
 						announce(
-							`${itemLabel} moved to position ${projected.newIndex + 1} of ${projected.items.length}, level ${projected.newDepth + 1}.`
+							t('sortable.movedToPositionLevel', {
+								label: itemLabel,
+								position: projected.newIndex + 1,
+								total: projected.items.length,
+								level: projected.newDepth + 1,
+							})
 						);
 						focusHandleForId(draggedItemId);
 					}
@@ -826,7 +833,13 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 						fromIndex,
 						toIndex: clampedTo,
 					});
-					announce(`${itemLabel} moved to position ${clampedTo + 1} of ${next.length}.`);
+					announce(
+						t('sortable.movedToPosition', {
+							label: itemLabel,
+							position: clampedTo + 1,
+							total: next.length,
+						})
+					);
 					focusHandleForId(draggedItemId);
 				}
 			};
@@ -870,7 +883,9 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 				return;
 			}
 			const id = cur.getId(item);
-			const label = cur.getLabel ? cur.getLabel(item, index) : `Item ${index + 1}`;
+			const label = cur.getLabel
+				? cur.getLabel(item, index)
+				: t('sortable.itemFallback', { index: index + 1 });
 			const isGrabbed = grabbedId === id;
 
 			if (e.key === ' ' || e.key === 'Enter') {
@@ -878,12 +893,14 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 				if (isGrabbed) {
 					setGrabbedId(null);
 					preGrabSnapshotRef.current = null;
-					announce(`${label} dropped at position ${index + 1} of ${cur.items.length}.`);
+					announce(
+						t('sortable.droppedAtPosition', { label, position: index + 1, total: cur.items.length })
+					);
 				} else {
 					preGrabSnapshotRef.current = [...cur.items];
 					setGrabbedId(id);
 					announce(
-						`${label} grabbed, position ${index + 1} of ${cur.items.length}. Use arrow keys to move, Space to drop, Escape to cancel.`
+						t('sortable.grabbed', { label, position: index + 1, total: cur.items.length })
 					);
 				}
 				return;
@@ -921,7 +938,7 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 					}
 					focusHandleForId(id);
 				}
-				announce(`Reorder cancelled. ${label} restored.`);
+				announce(t('sortable.cancelledRestored', { label }));
 				return;
 			}
 
@@ -943,7 +960,7 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 				if (projected && projected.changed) {
 					prevRectsRef.current = snapshotItemRects();
 					cur.tree.onTreeReorder(projected);
-					announce(`${label}, level ${projected.newDepth + 1}.`);
+					announce(t('sortable.levelStatus', { label, level: projected.newDepth + 1 }));
 					focusHandleForId(id);
 				}
 				return;
@@ -980,7 +997,12 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 					prevRectsRef.current = snapshotItemRects();
 					cur.tree.onTreeReorder(projected);
 					announce(
-						`${label}, position ${projected.newIndex + 1} of ${projected.items.length}, level ${projected.newDepth + 1}.`
+						t('sortable.positionLevelStatus', {
+							label,
+							position: projected.newIndex + 1,
+							total: projected.items.length,
+							level: projected.newDepth + 1,
+						})
 					);
 					focusHandleForId(id);
 				}
@@ -994,7 +1016,7 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 			prevRectsRef.current = snapshotItemRects();
 			const next = moveArrayItem(cur.items, index, targetIndex);
 			cur.onReorder?.(next, { movedId: id, fromIndex: index, toIndex: targetIndex });
-			announce(`${label}, position ${targetIndex + 1} of ${next.length}.`);
+			announce(t('sortable.positionStatus', { label, position: targetIndex + 1, total: next.length }));
 			focusHandleForId(id);
 		},
 		[announce, focusHandleForId, grabbedId, snapshotItemRects]
@@ -1025,7 +1047,9 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 	const getHandleProps = useCallback(
 		(item: T, index: number): SortableHandleProps => {
 			const id = getId(item);
-			const itemLabel = getLabel ? getLabel(item, index) : `item ${index + 1}`;
+			const itemLabel = getLabel
+				? getLabel(item, index)
+				: t('sortable.itemFallback', { index: index + 1 });
 			const isKeyboardGrabbed = grabbedId === id;
 			const isBeingDragged = draggingId === id;
 			return {
@@ -1033,7 +1057,7 @@ export function useSortableList<T>(options: UseSortableListOptions<T>) {
 				disabled: disabled || items.length < 2,
 				isGrabbed: isKeyboardGrabbed,
 				isDragging: isBeingDragged,
-				'aria-label': `Reorder ${itemLabel}`,
+				'aria-label': t('sortable.reorderItem', { label: itemLabel }),
 				onPointerDown: (e) => {
 					e.stopPropagation();
 					startPointerDrag(e, item, index);

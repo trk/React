@@ -190,7 +190,7 @@ export function CommandList({
 					role="listbox"
 					className={cn('max-h-80 overflow-y-auto p-2 divide-y divide-border/40', className)}
 					{...props}
-					aria-label={props['aria-label'] ?? 'Commands'}
+					aria-label={props['aria-label'] ?? t('shell.commands', 'Commands')}
 				>
 					{listNodes}
 				</div>

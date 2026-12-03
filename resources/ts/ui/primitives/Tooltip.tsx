@@ -127,7 +127,7 @@ export function TooltipContent({
 
 	return (
 		<BaseTooltip.Portal container={getPortalContainer(triggerEl)}>
-			<BaseTooltip.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+			<BaseTooltip.Positioner positionMethod="fixed" side={side} align={align} sideOffset={sideOffset} className="z-50">
 				<BaseTooltip.Popup
 					data-rw-portal-overlay=""
 					className={cn(

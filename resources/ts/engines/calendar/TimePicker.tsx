@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { t } from '../../lib/i18n';
 import { cn, DynamicIcon } from '../../lib/utils';
 import { Button, Popover, PopoverContent, PopoverTrigger } from '../../ui';
@@ -99,6 +99,15 @@ export function TimePickerPanel({
 	disabled = false,
 	className,
 }: TimePickerPanelProps): React.ReactElement {
+	const colBaseId = useId();
+	const hoursLabelId = `${colBaseId}-hours`;
+	const minutesLabelId = `${colBaseId}-minutes`;
+	const secondsLabelId = `${colBaseId}-seconds`;
+	const periodLabelId = `${colBaseId}-period`;
+	const hourColLabel = t('calendar.hourShort', 'Hr');
+	const minuteColLabel = t('calendar.minuteShort', 'Min');
+	const secondColLabel = t('calendar.secondShort', 'Sec');
+	const periodColLabel = t('calendar.periodShort', 'AM/PM');
 	const is12h = hourFormat === '12h';
 	const safeStep = Number.isFinite(minuteStep)
 		? Math.max(1, Math.min(30, Math.floor(minuteStep)))
@@ -242,9 +251,17 @@ export function TimePickerPanel({
 			) : null}
 
 			<div className="flex items-stretch gap-1.5">
-				<div className="flex-1 min-w-[54px] flex flex-col gap-1" data-rw-time-column="hours">
-					<span className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-						{t('calendar.hourShort', 'Hr')}
+				<div
+					role="group"
+					aria-labelledby={hoursLabelId}
+					className="flex-1 min-w-[54px] flex flex-col gap-1"
+					data-rw-time-column="hours"
+				>
+					<span
+						id={hoursLabelId}
+						className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+					>
+						{hourColLabel}
 					</span>
 					<div className="max-h-44 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-1 space-y-0.5">
 						{hourOptions.map((hVal) => {
@@ -258,6 +275,7 @@ export function TimePickerPanel({
 									type="button"
 									disabled={disabled || !allowed}
 									aria-pressed={selected}
+									aria-label={`${hourColLabel} ${label}`}
 									data-rw-time-option={`h:${hVal}`}
 									onClick={() => emitTime({ hours: h24, minutes: activeMinutes, seconds: activeSeconds })}
 									className={cn(
@@ -274,9 +292,17 @@ export function TimePickerPanel({
 					</div>
 				</div>
 
-				<div className="flex-1 min-w-[54px] flex flex-col gap-1" data-rw-time-column="minutes">
-					<span className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-						{t('calendar.minuteShort', 'Min')}
+				<div
+					role="group"
+					aria-labelledby={minutesLabelId}
+					className="flex-1 min-w-[54px] flex flex-col gap-1"
+					data-rw-time-column="minutes"
+				>
+					<span
+						id={minutesLabelId}
+						className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+					>
+						{minuteColLabel}
 					</span>
 					<div className="max-h-44 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-1 space-y-0.5">
 						{minuteOptions.map((mVal) => {
@@ -293,6 +319,7 @@ export function TimePickerPanel({
 									type="button"
 									disabled={disabled || !allowed}
 									aria-pressed={selected}
+									aria-label={`${minuteColLabel} ${label}`}
 									data-rw-time-option={`m:${mVal}`}
 									onClick={() =>
 										emitTime({
@@ -316,9 +343,17 @@ export function TimePickerPanel({
 				</div>
 
 				{showSeconds ? (
-					<div className="flex-1 min-w-[54px] flex flex-col gap-1" data-rw-time-column="seconds">
-						<span className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-							{t('calendar.secondShort', 'Sec')}
+					<div
+						role="group"
+						aria-labelledby={secondsLabelId}
+						className="flex-1 min-w-[54px] flex flex-col gap-1"
+						data-rw-time-column="seconds"
+					>
+						<span
+							id={secondsLabelId}
+							className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+						>
+							{secondColLabel}
 						</span>
 						<div className="max-h-44 overflow-y-auto rounded-md border border-border/70 bg-muted/20 p-1 space-y-0.5">
 							{secondOptions.map((sVal) => {
@@ -335,6 +370,7 @@ export function TimePickerPanel({
 										type="button"
 										disabled={disabled || !allowed}
 										aria-pressed={selected}
+										aria-label={`${secondColLabel} ${label}`}
 										data-rw-time-option={`s:${sVal}`}
 										onClick={() =>
 											emitTime({
@@ -359,9 +395,17 @@ export function TimePickerPanel({
 				) : null}
 
 				{is12h ? (
-					<div className="w-12 shrink-0 flex flex-col gap-1" data-rw-time-column="period">
-						<span className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-							{t('calendar.periodShort', 'AM/PM')}
+					<div
+						role="group"
+						aria-labelledby={periodLabelId}
+						className="w-12 shrink-0 flex flex-col gap-1"
+						data-rw-time-column="period"
+					>
+						<span
+							id={periodLabelId}
+							className="px-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+						>
+							{periodColLabel}
 						</span>
 						<div className="rounded-md border border-border/70 bg-muted/20 p-1 space-y-1">
 							{(['AM', 'PM'] as const).map((period) => {
@@ -381,6 +425,7 @@ export function TimePickerPanel({
 										type="button"
 										disabled={disabled || !allowed}
 										aria-pressed={selected}
+										aria-label={`${periodColLabel} ${period}`}
 										data-rw-time-option={`p:${period}`}
 										onClick={() =>
 											emitTime({

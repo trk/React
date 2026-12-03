@@ -2,7 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { SchemaFormProps } from '../fields/types';
 import { t } from '../lib/i18n';
 import { DynamicIcon, sanitizeHref } from '../lib/utils';
-import { Button, PortalRoot, Skeleton, useModalDialogController } from '../ui';
+import { Badge, Button, ConfirmDialog, PortalRoot, Skeleton, useModalDialogController } from '../ui';
 import type { ViewportQuickEditSpec } from './types';
 import { ViewportLink } from './viewportShared';
 
@@ -79,15 +79,29 @@ export function ViewportQuickEditSheet({
 	const [readyAssetKey, setReadyAssetKey] = useState('');
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [retryToken, setRetryToken] = useState(0);
+	const [isDirty, setIsDirty] = useState(false);
+	const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
+
+	const requestClose = () => {
+		if (busy) {
+			return;
+		}
+		if (isDirty) {
+			setConfirmDiscardOpen(true);
+			return;
+		}
+		onClose();
+	};
 
 	const quickEditCtrl = useModalDialogController(
 		quickEditDialogRef,
 		Boolean(quickEdit),
 		(open) => {
 			if (!open) {
-				onClose();
+				requestClose();
 			}
-		}
+		},
+		!busy && !isDirty
 	);
 
 	const styleAssets = useMemo(
@@ -184,6 +198,26 @@ export function ViewportQuickEditSheet({
 		return `${quickEditTitleId}-form`;
 	}, [quickEdit?.formSchema?.id, quickEditTitleId]);
 
+	useEffect(() => {
+		setIsDirty(false);
+		setConfirmDiscardOpen(false);
+	}, [quickEdit?.recordId, resolvedFormId]);
+
+	useEffect(() => {
+		if (!quickEdit || typeof window === 'undefined') {
+			return;
+		}
+		const onFormDirty = (ev: Event) => {
+			const detail = (ev as CustomEvent<{ formId?: string; isDirty?: boolean }>).detail;
+			if (!detail || (detail.formId && detail.formId !== resolvedFormId)) {
+				return;
+			}
+			setIsDirty(Boolean(detail.isDirty));
+		};
+		window.addEventListener('rw:schema-form-dirty', onFormDirty);
+		return () => window.removeEventListener('rw:schema-form-dirty', onFormDirty);
+	}, [quickEdit, resolvedFormId]);
+
 	const normalizedSchema = useMemo<SchemaFormProps['schema'] | null>(() => {
 		if (!quickEdit?.formSchema || typeof quickEdit.formSchema !== 'object') {
 			return null;
@@ -223,20 +257,38 @@ export function ViewportQuickEditSheet({
 				data-rw-portal-overlay=""
 				data-rw-surface="elevated"
 				aria-labelledby={quickEditTitleId}
-				{...({ closedby: 'any' } as Record<string, string>)}
+				{...({ closedby: busy ? 'none' : isDirty ? 'closerequest' : 'any' } as Record<string, string>)}
 				onPointerDown={quickEditCtrl.handlePointerDown}
 				onPointerUp={quickEditCtrl.handlePointerUp}
+				onCancel={(e) => {
+					if (isDirty || busy) {
+						e.preventDefault();
+						requestClose();
+					}
+				}}
 				onClose={quickEditCtrl.handleClose}
 				className="max-w-3xl text-card-foreground"
 			>
 				<div className="flex items-start justify-between gap-3 border-b border-border/75 px-6 py-4 shrink-0">
 					<div className="min-w-0">
-						<h2
-							id={quickEditTitleId}
-							className="truncate text-[15px] font-semibold tracking-tight text-foreground"
-						>
-							{headerTitle}
-						</h2>
+						<div className="flex flex-wrap items-center gap-2">
+							<h2
+								id={quickEditTitleId}
+								className="truncate text-[15px] font-semibold tracking-tight text-foreground"
+							>
+								{headerTitle}
+							</h2>
+							{isDirty ? (
+								<Badge
+									data-rw-quick-edit-dirty=""
+									variant="warning"
+									dot
+									className="shrink-0 text-[11px]"
+								>
+									{t('form.unsavedChangesTitle', 'Unsaved changes')}
+								</Badge>
+							) : null}
+						</div>
 						<p className="mt-0.5 text-xs text-muted-foreground">
 							{t('viewport.quickEditSubtitle', 'Edit key fields without leaving this list.')}
 						</p>
@@ -246,8 +298,9 @@ export function ViewportQuickEditSheet({
 						variant="ghost"
 						size="icon"
 						icon="x"
+						disabled={busy}
 						aria-label={t('common.close', 'Close')}
-						onClick={onClose}
+						onClick={requestClose}
 					/>
 				</div>
 
@@ -313,21 +366,46 @@ export function ViewportQuickEditSheet({
 						) : null}
 					</div>
 					<div className="flex items-center gap-2.5">
-						<Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>
+						<Button type="button" variant="outline" size="sm" disabled={busy} onClick={requestClose}>
 							{t('common.cancel', 'Cancel')}
 						</Button>
 						<Button
 							type="submit"
 							form={resolvedFormId}
 							size="sm"
-							icon="save"
+							icon={busy ? undefined : 'save'}
 							disabled={!canSubmit}
 						>
-							{t('viewport.saveChanges', 'Save Changes')}
+							{busy ? (
+								<>
+									<DynamicIcon name="loader-2" className="size-3.5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+									<span>{t('common.saving', 'Saving...')}</span>
+								</>
+							) : (
+								t('viewport.saveChanges', 'Save Changes')
+							)}
 						</Button>
 					</div>
 				</div>
 			</dialog>
+			<ConfirmDialog
+				open={confirmDiscardOpen}
+				onOpenChange={setConfirmDiscardOpen}
+				variant="danger"
+				icon="alert-triangle"
+				requireAcknowledge={false}
+				title={t('form.unsavedChangesTitle', 'Unsaved changes')}
+				description={t(
+					'form.discardUnsavedNotice',
+					'Leaving or reloading this page will discard the edits you have not saved.'
+				)}
+				confirmLabel={t('form.discardAndLeave', 'Discard & Leave')}
+				onConfirm={() => {
+					setConfirmDiscardOpen(false);
+					setIsDirty(false);
+					onClose();
+				}}
+			/>
 		</PortalRoot>
 	);
 }

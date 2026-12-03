@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { t } from '../lib/i18n';
 import { cn } from '../lib/utils';
 import { ResponsiveTabBar, type ResponsiveTabItem } from '../ui';
 import { SearchableTabPanel } from '../fields/shared';
@@ -49,7 +50,7 @@ export function SchemaTabContainer(rawProps: Record<string, unknown>) {
 	const resolved =
 		rawProps.props && typeof rawProps.props === 'object' ? { ...rawProps, ...rawProps.props } : rawProps;
 	const groupId = String(resolved.groupId || resolved.id || resolved.name || 'pw_tab_group');
-	const groupLabel = String(resolved.label || 'Sections');
+	const groupLabel = String(resolved.label || t('form.sections', 'Sections'));
 	const rawVariant = String(resolved.variant || 'line').toLowerCase();
 	const variant: 'line' | 'segmented' | 'vertical' =
 		rawVariant === 'segmented' || rawVariant === 'vertical' ? rawVariant : 'line';
@@ -71,7 +72,10 @@ export function SchemaTabContainer(rawProps: Record<string, unknown>) {
 			icon: String(item.icon || ''),
 			badge: item.badge !== undefined && item.badge !== null ? String(item.badge) : '',
 			errors,
-			errorLabel: String(item.errorLabel || (errors > 0 ? `${errors} validation errors` : '')),
+			errorLabel: String(
+				item.errorLabel ||
+					(errors > 0 ? t('form.validationErrorsCount', { count: errors }, '{count} validation errors') : '')
+			),
 			showIf: String(item.showIf || ''),
 			lazy: Boolean(item.lazy),
 			active: Boolean(item.active),

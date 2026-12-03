@@ -40,6 +40,26 @@ export interface RenderViewportCellContext {
 	onUpdateField: (id: string, field: string, value: string) => void;
 }
 
+function restoreInlineEditTriggerFocus(triggerKey: string): void {
+	if (typeof window === 'undefined' || typeof document === 'undefined') {
+		return;
+	}
+	const focusEl = () => {
+		const escaped =
+			typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+				? CSS.escape(triggerKey)
+				: triggerKey.replace(/["\\]/g, '\\$&');
+		document
+			.querySelector<HTMLButtonElement>(`[data-rw-inline-edit-trigger="${escaped}"]`)
+			?.focus();
+	};
+	if (typeof window.requestAnimationFrame === 'function') {
+		window.requestAnimationFrame(focusEl);
+	} else {
+		focusEl();
+	}
+}
+
 export function renderViewportCellValue({
 	record,
 	colKey,
@@ -116,7 +136,7 @@ export function renderViewportCellValue({
 					}
 				: null;
 
-	if (colType === 'badge' || colType === 'status' || colDef.badgeVariants) {
+	if (!colDef.editable && (colType === 'badge' || colType === 'status' || colDef.badgeVariants)) {
 		const explicitBadges = normalizeViewportBadges(cellObj?.badges ?? cellObj?.badge);
 		if (explicitBadges.length > 0) {
 			return <BadgeGroup badges={explicitBadges} maxVisible={cellObj?.maxBadges ?? colDef.maxBadges ?? 3} />;
@@ -149,6 +169,7 @@ export function renderViewportCellValue({
 			rawVal !== null && typeof rawVal === 'object'
 				? String(cellObj?.label ?? cellObj?.title ?? '')
 				: String(rawVal ?? '');
+		const triggerKey = `${recordId}:${colKey}`;
 		if (colDef.options && Object.keys(colDef.options).length > 0) {
 			return (
 				<Select
@@ -158,6 +179,14 @@ export function renderViewportCellValue({
 						const nextVal = e.target.value;
 						setEditingCell(null);
 						onUpdateField(recordId, colKey, nextVal);
+					}}
+					onKeyDown={(e) => {
+						if (e.key === 'Escape') {
+							e.preventDefault();
+							e.stopPropagation();
+							setEditingCell(null);
+							restoreInlineEditTriggerFocus(triggerKey);
+						}
 					}}
 					onBlur={() => setEditingCell(null)}
 					autoFocus
@@ -189,11 +218,17 @@ export function renderViewportCellValue({
 						return;
 					}
 					if (e.key === 'Enter') {
+						e.preventDefault();
+						e.stopPropagation();
 						const nextVal = editingCell.value;
 						setEditingCell(null);
 						onUpdateField(recordId, colKey, nextVal);
+						restoreInlineEditTriggerFocus(triggerKey);
 					} else if (e.key === 'Escape') {
+						e.preventDefault();
+						e.stopPropagation();
 						setEditingCell(null);
+						restoreInlineEditTriggerFocus(triggerKey);
 					}
 				}}
 				autoFocus
@@ -374,6 +409,7 @@ export function renderViewportCellValue({
 		return (
 			<button
 				type="button"
+				data-rw-inline-edit-trigger={`${recordId}:${colKey}`}
 				onClick={() =>
 					setEditingCell({
 						id: recordId,
@@ -409,6 +445,7 @@ export function renderViewportCellValue({
 	const primaryNode = colDef.editable ? (
 		<button
 			type="button"
+			data-rw-inline-edit-trigger={`${recordId}:${colKey}`}
 			onClick={() =>
 				setEditingCell({
 					id: recordId,
