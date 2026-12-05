@@ -23,7 +23,7 @@ Architectural baseline and local-checkout audit for `ProcessWire\React` (`Totogl
 | **Styling System** | `tailwindcss`, `@tailwindcss/vite`, `class-variance-authority`, `clsx`, `tailwind-merge` | `^4.3.5`, `^0.7.1`, `^2.1.1`, `^3.7.1` | [package.json](../package.json#L33-L48) |
 | **Viewport Engines** | `@tanstack/react-table`, `@tanstack/react-virtual`, `@dnd-kit/core`, `@dnd-kit/sortable`, `react-day-picker`, `date-fns` | `^9.3.1`, `^3.14.31`, `^6.3.1`, `^10.0.0`, `^10.0.2`, `^4.4.0` | [package.json](../package.json#L13-L38) |
 | **Rich Text Editor** | `@tiptap/core`, `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, 10 extensions | `^3.35.1` (`tiptapVersion = '3.35.1'`) | [package.json](../package.json#L19-L32), [InputfieldTiptap.module.php](../InputfieldTiptap.module.php#L59) |
-| **Frontend Build & Unit Tests** | `vite`, `@vitejs/plugin-react`, `typescript`, `vitest` | `^8.4.0`, `^6.2.1`, `^7.0.2`, `^5.1.2`, Node `22` | [package.json](../package.json#L44-L52), [ci.yml](../.github/workflows/ci.yml#L53) |
+| **Frontend Build & Unit Tests** | `vite`, `@vitejs/plugin-react`, `typescript`, `vitest` | `^8.4.0`, `^6.3.1`, `^7.0.2`, `^5.1.2`, Node `22` | [package.json](../package.json#L44-L52), [ci.yml](../.github/workflows/ci.yml#L53) |
 | **Static Analysis & Backend Tests** | PHPStan (Level 8, `phpVersion: 80400`), Pest PHP, Playwright | Configured via workspace binaries | [phpstan.neon](../phpstan.neon#L1-L26), [AGENTS.md](../AGENTS.md#L57-L63) |
 
 ---
