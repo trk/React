@@ -1,5 +1,7 @@
 # React for ProcessWire
 
+> **Documentation:** [docs.totoglu.com/react/](https://docs.totoglu.com/react/)
+
 [![PHP 8.4+](https://img.shields.io/badge/PHP-8.4%2B-4F5B93.svg)](https://www.php.net/)
 [![ProcessWire 3.0.271+](https://img.shields.io/badge/ProcessWire-3.0.271%2B-EE1D64.svg)](https://processwire.com/)
 [![React 19](https://img.shields.io/badge/React-19-149ECA.svg)](https://react.dev/)
@@ -260,6 +262,7 @@ Registered in [`React.module.php`](./React.module.php#L386-L393):
 
 | What You Want to Do | Start Here |
 |---|---|
+| Read the end-user guide & visual walkthroughs | [docs.totoglu.com/react/](https://docs.totoglu.com/react/) |
 | Browse all guides by role or task | [Documentation Hub](./docs/README.md) |
 | Build a dual-context admin workspace or customize themes | [02 — Workspaces, Dual-Context Shell & Themes](./docs/02-workspaces-and-admin-shell.md) |
 | Use Tiptap, Media Studio, Relations, Icons, Links, or `SchemaForm` | [03 — Inputfields, Forms & Rich Text](./docs/03-inputfields-forms-and-tiptap.md) |
