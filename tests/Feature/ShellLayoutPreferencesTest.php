@@ -180,10 +180,9 @@ test('React config omits defaultShellLayout, shared context exposes sidebarColla
 	$react = React::instance();
 	$superuser = wire('user');
 
-	$inputfields = new InputfieldWrapper();
-	wire($inputfields);
-	$react->getModuleConfigInputfields($inputfields);
-	expect($inputfields->getChildByName('defaultShellLayout'))->toBeNull()
+	$inputfields = wire('modules')->getModuleConfigInputfields('React');
+	expect($inputfields)->not->toBeNull()
+		->and($inputfields->getChildByName('defaultShellLayout'))->toBeNull()
 		->and($inputfields->getChildByName('enableKeyboardShortcuts'))->not->toBeNull();
 
 	$react->workspacePreferences()->setSidebarCollapsed(true, $superuser);

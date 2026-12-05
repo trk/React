@@ -424,10 +424,17 @@ test('IconManager stamps rw-cap-sig, pulls icons capability on generateAdminCss,
 			->and($mtimeBefore)->toBeInt();
 
 		// Now register a brand-new icon mid-request -> revision bump forces rebuild containing new + pulled icons
-		IconManager::registerAdminIcons(['rocket']);
+		$newIcon = 'rocket';
+		foreach (['abacus', 'microscope', 'telescope', 'submarine', 'rocket'] as $candidateIcon) {
+			if (!str_contains($css, '.fa-rwv--' . $candidateIcon)) {
+				$newIcon = $candidateIcon;
+				break;
+			}
+		}
+		IconManager::registerAdminIcons([$newIcon]);
 		$freshIcons->ensureAdminCss();
 		$rebuiltCss = (string) file_get_contents($cssPath);
-		expect($rebuiltCss)->toContain('.fa-rwv--rocket')
+		expect($rebuiltCss)->toContain('.fa-rwv--' . $newIcon)
 			->and($rebuiltCss)->toContain('.fa-rwv--compass')
 			->and($rebuiltCss)->not->toContain('rw-reg-sig:0000000000000000000000000000000000000000');
 	} finally {
@@ -503,7 +510,7 @@ test('React gates FieldIntegrationHooks off frontend requests while keeping auto
 		}
 
 		// 1. Metadata & autoload flag remain true so ModulesLoader.php:81-90 never emits dependency warnings
-		$info = React::getModuleInfo();
+		$info = (require dirname(__DIR__, 2) . '/React.info.php');
 		expect($info['autoload'] ?? null)->toBeTrue()
 			->and($info['singular'] ?? null)->toBeTrue()
 			->and($isolated->isAutoload())->toBeTrue();

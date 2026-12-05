@@ -217,7 +217,7 @@ test('React is a pure service module without an admin page while WorkspaceLaunch
 		->and(is_subclass_of(ProcessReactWorkspace::class, WorkspaceLauncherProcess::class))->toBeTrue()
 		->and(is_subclass_of(ProcessReactWorkspace::class, \Totoglu\Inertia\ProcessInertia::class))->toBeTrue();
 
-	$reactInfo = React::getModuleInfo();
+	$reactInfo = (require dirname(__DIR__, 2) . '/React.info.php');
 	expect($reactInfo['title'])->toBe('React')
 		->and($reactInfo)->not->toHaveKey('page')
 		->and($reactInfo['installs'])->not->toContain('ProcessReactWorkspace');
@@ -378,12 +378,12 @@ test('WorkspaceLauncherProcess serializes accessible workspaces, live stats, and
 
 test('ProcessReactWorkspace composer.json and uninstall lifecycle clean up session preferences, registries, and fuel', function (): void {
 	$composer = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/composer.json'), true);
-	$mainVersion = React::getModuleInfo()['version'] ?? null;
+	$mainVersion = (require dirname(__DIR__, 2) . '/React.info.php')['version'] ?? null;
 	expect($composer)->not->toHaveKey('version')
 		->and($mainVersion)->toBeInt()->toBeGreaterThan(0)
 		->and($composer['require']['trk/processwire-inertia'] ?? null)->toBe('^1.0');
 
-	foreach (React::getModuleInfo()['installs'] ?? [] as $companionModule) {
+	foreach ((require dirname(__DIR__, 2) . '/React.info.php')['installs'] ?? [] as $companionModule) {
 		$subVersion = wire('modules')->getModuleInfoVerbose($companionModule, ['noCache' => true])['version'] ?? null;
 		expect($subVersion)->toBeInt()
 			->toBeGreaterThan(0)
@@ -418,9 +418,9 @@ test('ProcessReactWorkspace composer.json and uninstall lifecycle clean up sessi
 		$isolated->___install();
 		$cssPath = $isolated->icons()->generateAdminCss();
 		expect(is_file($cssPath))->toBeTrue()
-			->and(React::getModuleInfo()['installs'])->toContain('TextformatterTiptapMiniBlocks')
-			->and(React::getModuleInfo()['installs'])->toContain('InputfieldReactIcon')
-			->and(React::getModuleInfo()['installs'])->toContain('InputfieldReactLink');
+			->and((require dirname(__DIR__, 2) . '/React.info.php')['installs'])->toContain('TextformatterTiptapMiniBlocks')
+			->and((require dirname(__DIR__, 2) . '/React.info.php')['installs'])->toContain('InputfieldReactIcon')
+			->and((require dirname(__DIR__, 2) . '/React.info.php')['installs'])->toContain('InputfieldReactLink');
 		$session->setFor('ReactViewPrefs', 'test_scope', ['limit' => 25]);
 
 		$isolated->___uninstall();
@@ -1608,7 +1608,7 @@ test('React lifecycle hardening: WeakMap forgetDeferredRegistrations, deferLinkR
 	$prevUser = wire('user');
 
 	// 1. ProcessReactWorkspace version <= React main version
-	$mainInfo = React::getModuleInfo();
+	$mainInfo = (require dirname(__DIR__, 2) . '/React.info.php');
 	$wsInfoPath = dirname(__DIR__, 2) . '/ProcessReactWorkspace.info.php';
 	/** @var array<string, mixed> $wsInfo */
 	$wsInfo = require $wsInfoPath;

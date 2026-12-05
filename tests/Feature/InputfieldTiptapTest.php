@@ -66,10 +66,9 @@ test('InputfieldTiptap extends InputfieldTextarea for native FieldtypeTextarea d
 		->and($tiptap)->toBeInstanceOf(InertiaSerializable::class)
 		->and(is_subclass_of(InputfieldTiptap::class, InputfieldTextarea::class))->toBeTrue();
 
-	$moduleWrapper = new InputfieldWrapper();
-	$modules->wire($moduleWrapper);
-	$tiptap->getModuleConfigInputfields($moduleWrapper);
-	expect($moduleWrapper->getChildByName('toolbar'))->not->toBeNull()
+	$moduleWrapper = $modules->getModuleConfigInputfields('InputfieldTiptap');
+	expect($moduleWrapper)->not->toBeNull()
+		->and($moduleWrapper->getChildByName('toolbar'))->not->toBeNull()
 		->and($moduleWrapper->getChildByName('bubbleToolbar'))->not->toBeNull()
 		->and($moduleWrapper->getChildByName('headlines'))->not->toBeNull()
 		->and($moduleWrapper->getChildByName('features'))->not->toBeNull()
