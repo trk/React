@@ -97,7 +97,7 @@ All four relational modules (`InputfieldReactM2O`, `InputfieldReactM2M`, `Inputf
 
 ## Rich Text Editor (`InputfieldTiptap` & `TextformatterTiptapMiniBlocks`)
 
-[`InputfieldTiptap`](../InputfieldTiptap.module.php#L54-L105) extends `InputfieldTextarea` (`ConfigurableModule`, `InertiaSerializable`), integrates with `FieldtypeTextarea` via `FieldIntegrationHooks::hookFieldtypeTextareaGetFieldSetups()` (`contentTypeHTML`), and wraps Tiptap v3 (`3.35.0`) with ProcessWire-native dialogs and sanitization.
+[`InputfieldTiptap`](../InputfieldTiptap.module.php#L54-L105) extends `InputfieldTextarea` (`ConfigurableModule`, `InertiaSerializable`), integrates with `FieldtypeTextarea` via `FieldIntegrationHooks::hookFieldtypeTextareaGetFieldSetups()` (`contentTypeHTML`), and wraps Tiptap v3 (`3.35.1`) with ProcessWire-native dialogs and sanitization.
 
 ### 1. Editor Profiles & Layered Settings
 
