@@ -347,7 +347,7 @@ Figure,Abbildung,,site/modules/React/InputfieldTiptap.module.php,666df2f48cd16f3
 "Figure alignment",Abbildungsausrichtung,,site/modules/React/InputfieldTiptap.module.php,690140430510d155c088630acee6e2a0
 Inline,Eingebettet,,site/modules/React/InputfieldTiptap.module.php,0125cf5f3ca38b312ca5d3b511c45a13
 Wide,Breit,,site/modules/React/InputfieldTiptap.module.php,e7c770a61dbdf81ca922ae0260e327c1
-Full,"Volle Breite",,site/modules/React/InputfieldTiptap.module.php,bbd47109890259c0127154db1af26c75
+Full,Voll,,site/modules/React/InputfieldTiptap.module.php,bbd47109890259c0127154db1af26c75
 Left,Links,,site/modules/React/InputfieldTiptap.module.php,945d5e233cf7d6240f6b783b36a374ff
 Right,Rechts,,site/modules/React/InputfieldTiptap.module.php,92b09c7c48c520c3c55e497875da437c
 "Edit image URL and alt text","Bild-URL und Alternativtext bearbeiten",,site/modules/React/InputfieldTiptap.module.php,c89599958bfed8a5b295e8451da6b211
@@ -397,35 +397,35 @@ Sections,Abschnitte,,site/modules/React/MarkupReactTab.module.php,855c3eca6c7aae
 Workspace,Arbeitsbereich,,site/modules/React/ProcessReactWorkspace.info.php,03a21915504df93cf5dba0636080f62e
 "Optional unified Admin Workspace Dashboard, cross-module launcher, and customizable widget board powered by React.","Optionales einheitliches Admin-Arbeitsbereichs-Dashboard, modulübergreifender Starter und anpassbares Widget-Board auf Basis von React.",,site/modules/React/ProcessReactWorkspace.info.php,fb84c2e6c1af7e745324d3a77143d553
 Panel,Admin-Panel,,site/modules/React/React.module.php,b8da6df14bf06283cbf588df6998722e
-"Default Theme Mode",Standard-Designmodus,,site/modules/React/React.module.php,74435ddc2833dc22de4b519833b95a8d
-"Select the default color theme for React admin pages and data views.","Wählen Sie das Standard-Farbthema für React-Verwaltungsseiten und Datenansichten.",,site/modules/React/React.module.php,dd43061a8373ea4ab8e131b563764c0c
-"System Preference (Auto)","Systemeinstellung (Automatisch)",,site/modules/React/React.module.php,6e8284e1277a7f10aee3ee1ab96c56a7
-"Light Mode","Heller Modus",,site/modules/React/React.module.php,370104a87f84d72ef9a9a525fc3296fb
-"Dark Mode","Dunkler Modus",,site/modules/React/React.module.php,51b5e76089f5da04cf725ec11b16716d
-"Default Theme Preset",Standard-Designvorlage,,site/modules/React/React.module.php,90c70e2440c0d085f1f819c853a4d41d
-"Default color theme applied across React workspaces, embedded module panels, overlays, and form controls when a user has not selected a personal theme scheme in their Workspace account menu.","Standard-Farbdesign für React-Arbeitsbereiche, eingebettete Modulbereiche, Overlays und Formularsteuerelemente, solange ein Benutzer im Arbeitsbereich-Kontomenü kein persönliches Farbschema gewählt hat.",,site/modules/React/React.module.php,3963e48b2cae4a1f4d85c55713b9c4f8
-"ProcessWire Native (Admin Color Scheme)","ProcessWire nativ (Admin-Farbschema)",,site/modules/React/React.module.php,d05d6e588d46c0414d1e2faac8bee780
-Neutral,Neutral,,site/modules/React/React.module.php,e9bb5320b3890b6747c91b5a71ae5a01
-Slate,Schiefer,,site/modules/React/React.module.php,b301eeecae37166dd0b7987360d341b7
-Stone,Stein,,site/modules/React/React.module.php,2ff4ab1d379832d3edee28194fb4e7b2
-Ocean,Ozean,,site/modules/React/React.module.php,f41054884f4a8c8cb596222e2a31f098
-Indigo,Indigo,,site/modules/React/React.module.php,8b7b9806e715b01b9021912e0f86935f
-Teal,Petrol,,site/modules/React/React.module.php,e20385a2b41df1743f787ebef18222b8
-"Custom Theme Tokens","Eigene Theme-Variablen",,site/modules/React/React.module.php,835e1684f9e7b41e3f32514392e01de6
-"Custom Theme Tokens (CSS)","Eigene Theme-Variablen (CSS)",,site/modules/React/React.module.php,72c18f2bfda2c0faf7618ec2c6eff66b
-"Paste Tailwind CSS v4 theme variables (`:root { ... }` for light mode and `.dark { ... }` for dark mode). Only recognized color, radius, font, and shadow tokens with safe values are applied; everything else is ignored.","Fügen Sie Tailwind CSS v4 Theme-Variablen ein (`:root { ... }` für den hellen und `.dark { ... }` für den dunklen Modus). Nur erkannte Farb-, Radius-, Schrift- und Schattenvariablen mit sicheren Werten werden übernommen; alles andere wird ignoriert.",,site/modules/React/React.module.php,96eaf33ba9bf3f58cdcad2cffe6a0dd6
-"Custom theme tokens must define at least --background, --foreground, --primary, and --primary-foreground. The native admin theme is used until they are valid.","Eigene Theme-Variablen müssen mindestens --background, --foreground, --primary und --primary-foreground definieren. Bis sie gültig sind, wird das native Admin-Theme verwendet.",,site/modules/React/React.module.php,5be5495e394bc3269980fd6e45366ab3
-"Enable Keyboard Shortcuts","Tastenkürzel aktivieren",,site/modules/React/React.module.php,b6a366ab30c40f2933bcb2376a180f6b
-"Enable Cmd/Ctrl+K command palette, shortcut help dialog (?), form save shortcuts, viewport shortcuts, and keyboard navigation inside React workspaces.","Aktiviert die Befehlspalette Cmd/Strg+K, das Tastenkürzel-Hilfefenster (?), Formular-Speicherkürzel, Ansichtskürzel und Tastaturnavigation in React-Arbeitsbereichen.",,site/modules/React/React.module.php,52f1d5c6958ab6d91889b4216e55ec24
-"Admin Return Button Label","Beschriftung der Admin-Zurück-Schaltfläche",,site/modules/React/React.module.php,0e6a93844e1ec5ebdf37abee7dbb4687
-"Label displayed on the top-left button that returns from a Workspace to the main Admin panel (default: Panel). Supports multi-language values.","Beschriftung der Schaltfläche oben links zur Rückkehr aus einem Arbeitsbereich ins Haupt-Admin-Panel (Standard: Panel). Unterstützt mehrsprachige Werte.",,site/modules/React/React.module.php,262fa3a43401ba36d210a9932a1e0039
-"Use React Image & File Editors on Pages","React-Bild- und Dateieditoren auf Seiten verwenden",,site/modules/React/React.module.php,8130edf14262ef525727ccbe0606d589
-"Automatically upgrade standard Image and File fields on Pages (including Repeaters) to use the React Image and React File editors while keeping existing stored data unchanged.","Wertet Standard-Bild- und Dateifelder auf Seiten (einschließlich Repeatern) automatisch auf die React-Bild- und React-Dateieditoren auf, ohne vorhandene Daten zu verändern.",,site/modules/React/React.module.php,dad753b9005e22fc2fc1148ade90fff9
-"Individual fields can also select React Image or React File under Setup > Fields > Details > Inputfield Type.","Einzelne Felder können auch unter Setup > Felder > Details > Inputfield-Typ auf React-Bild oder React-Datei gestellt werden.",,site/modules/React/React.module.php,49ec2a6f572106f9310cc651f81c0aed
-"Enable Vector Icons for ProcessWire Templates, Fields & Admin Pages","Vektor-Symbole für ProcessWire-Templates, -Felder und Admin-Seiten aktivieren",,site/modules/React/React.module.php,05911916e0fdd97d90ff878dbcfc043b
-"Adds a Vector Icon picker below the standard Icon field on Setup > Templates and Setup > Fields (as well as admin page settings), showing your chosen icon in crisp vector quality across the admin panel.","Fügt unter dem Standard-Symbolfeld unter Einrichtung > Templates und Einrichtung > Felder (sowie Admin-Seiteneinstellungen) eine Vektorsymbol-Auswahl hinzu und stellt das gewählte Symbol im gesamten Admin-Bereich gestochen scharf dar.",,site/modules/React/React.module.php,cc7cc9430d73719467c1b7e9e68f84c3
-"Admin Icon Picker Preview Size (px)","Vorschaugröße der Admin-Symbolauswahl (px)",,site/modules/React/React.module.php,9d920b0b473219ed4c53e831fac3688f
-"Preview icon size on Edit Template and Edit Field screens (16–64).","Vorschaugröße des Symbols auf den Seiten Template bearbeiten und Feld bearbeiten (16–64).",,site/modules/React/React.module.php,6230677443f310b60dfb59d7c228f10f
+"Default Theme Mode",Standard-Designmodus,,site/modules/React/ReactConfig.php,74435ddc2833dc22de4b519833b95a8d
+"Select the default color theme for React admin pages and data views.","Wählen Sie das Standard-Farbthema für React-Verwaltungsseiten und Datenansichten.",,site/modules/React/ReactConfig.php,dd43061a8373ea4ab8e131b563764c0c
+"System Preference (Auto)","Systemeinstellung (Automatisch)",,site/modules/React/ReactConfig.php,6e8284e1277a7f10aee3ee1ab96c56a7
+"Light Mode","Heller Modus",,site/modules/React/ReactConfig.php,370104a87f84d72ef9a9a525fc3296fb
+"Dark Mode","Dunkler Modus",,site/modules/React/ReactConfig.php,51b5e76089f5da04cf725ec11b16716d
+"Default Theme Preset",Standard-Designvorlage,,site/modules/React/ReactConfig.php,90c70e2440c0d085f1f819c853a4d41d
+"Default color theme applied across React workspaces, embedded module panels, overlays, and form controls when a user has not selected a personal theme scheme in their Workspace account menu.","Standard-Farbdesign für React-Arbeitsbereiche, eingebettete Modulbereiche, Overlays und Formularsteuerelemente, solange ein Benutzer im Arbeitsbereich-Kontomenü kein persönliches Farbschema gewählt hat.",,site/modules/React/ReactConfig.php,3963e48b2cae4a1f4d85c55713b9c4f8
+"ProcessWire Native (Admin Color Scheme)","ProcessWire nativ (Admin-Farbschema)",,site/modules/React/ReactConfig.php,d05d6e588d46c0414d1e2faac8bee780
+Neutral,Neutral,,site/modules/React/ReactConfig.php,e9bb5320b3890b6747c91b5a71ae5a01
+Slate,Schiefer,,site/modules/React/ReactConfig.php,b301eeecae37166dd0b7987360d341b7
+Stone,Stein,,site/modules/React/ReactConfig.php,2ff4ab1d379832d3edee28194fb4e7b2
+Ocean,Ozean,,site/modules/React/ReactConfig.php,f41054884f4a8c8cb596222e2a31f098
+Indigo,Indigo,,site/modules/React/ReactConfig.php,8b7b9806e715b01b9021912e0f86935f
+Teal,Petrol,,site/modules/React/ReactConfig.php,e20385a2b41df1743f787ebef18222b8
+"Custom Theme Tokens","Eigene Theme-Variablen",,site/modules/React/ReactConfig.php,835e1684f9e7b41e3f32514392e01de6
+"Custom Theme Tokens (CSS)","Eigene Theme-Variablen (CSS)",,site/modules/React/ReactConfig.php,72c18f2bfda2c0faf7618ec2c6eff66b
+"Paste Tailwind CSS v4 theme variables (`:root { ... }` for light mode and `.dark { ... }` for dark mode). Only recognized color, radius, font, and shadow tokens with safe values are applied; everything else is ignored.","Fügen Sie Tailwind CSS v4 Theme-Variablen ein (`:root { ... }` für den hellen und `.dark { ... }` für den dunklen Modus). Nur erkannte Farb-, Radius-, Schrift- und Schattenvariablen mit sicheren Werten werden übernommen; alles andere wird ignoriert.",,site/modules/React/ReactConfig.php,96eaf33ba9bf3f58cdcad2cffe6a0dd6
+"Custom theme tokens must define at least --background, --foreground, --primary, and --primary-foreground. The native admin theme is used until they are valid.","Eigene Theme-Variablen müssen mindestens --background, --foreground, --primary und --primary-foreground definieren. Bis sie gültig sind, wird das native Admin-Theme verwendet.",,site/modules/React/ReactConfig.php,5be5495e394bc3269980fd6e45366ab3
+"Enable Keyboard Shortcuts","Tastenkürzel aktivieren",,site/modules/React/ReactConfig.php,b6a366ab30c40f2933bcb2376a180f6b
+"Enable Cmd/Ctrl+K command palette, shortcut help dialog (?), form save shortcuts, viewport shortcuts, and keyboard navigation inside React workspaces.","Aktiviert die Befehlspalette Cmd/Strg+K, das Tastenkürzel-Hilfefenster (?), Formular-Speicherkürzel, Ansichtskürzel und Tastaturnavigation in React-Arbeitsbereichen.",,site/modules/React/ReactConfig.php,52f1d5c6958ab6d91889b4216e55ec24
+"Admin Return Button Label","Beschriftung der Admin-Zurück-Schaltfläche",,site/modules/React/ReactConfig.php,0e6a93844e1ec5ebdf37abee7dbb4687
+"Label displayed on the top-left button that returns from a Workspace to the main Admin panel (default: Panel). Supports multi-language values.","Beschriftung der Schaltfläche oben links zur Rückkehr aus einem Arbeitsbereich ins Haupt-Admin-Panel (Standard: Panel). Unterstützt mehrsprachige Werte.",,site/modules/React/ReactConfig.php,262fa3a43401ba36d210a9932a1e0039
+"Use React Image & File Editors on Pages","React-Bild- und Dateieditoren auf Seiten verwenden",,site/modules/React/ReactConfig.php,8130edf14262ef525727ccbe0606d589
+"Automatically upgrade standard Image and File fields on Pages (including Repeaters) to use the React Image and React File editors while keeping existing stored data unchanged.","Wertet Standard-Bild- und Dateifelder auf Seiten (einschließlich Repeatern) automatisch auf die React-Bild- und React-Dateieditoren auf, ohne vorhandene Daten zu verändern.",,site/modules/React/ReactConfig.php,dad753b9005e22fc2fc1148ade90fff9
+"Individual fields can also select React Image or React File under Setup > Fields > Details > Inputfield Type.","Einzelne Felder können auch unter Setup > Felder > Details > Inputfield-Typ auf React-Bild oder React-Datei gestellt werden.",,site/modules/React/ReactConfig.php,49ec2a6f572106f9310cc651f81c0aed
+"Enable Vector Icons for ProcessWire Templates, Fields & Admin Pages","Vektor-Symbole für ProcessWire-Templates, -Felder und Admin-Seiten aktivieren",,site/modules/React/ReactConfig.php,05911916e0fdd97d90ff878dbcfc043b
+"Adds a Vector Icon picker below the standard Icon field on Setup > Templates and Setup > Fields (as well as admin page settings), showing your chosen icon in crisp vector quality across the admin panel.","Fügt unter dem Standard-Symbolfeld unter Einrichtung > Templates und Einrichtung > Felder (sowie Admin-Seiteneinstellungen) eine Vektorsymbol-Auswahl hinzu und stellt das gewählte Symbol im gesamten Admin-Bereich gestochen scharf dar.",,site/modules/React/ReactConfig.php,cc7cc9430d73719467c1b7e9e68f84c3
+"Admin Icon Picker Preview Size (px)","Vorschaugröße der Admin-Symbolauswahl (px)",,site/modules/React/ReactConfig.php,9d920b0b473219ed4c53e831fac3688f
+"Preview icon size on Edit Template and Edit Field screens (16–64).","Vorschaugröße des Symbols auf den Seiten Template bearbeiten und Feld bearbeiten (16–64).",,site/modules/React/ReactConfig.php,6230677443f310b60dfb59d7c228f10f
 "Tiptap Mini-Blocks Renderer",Tiptap-Miniblock-Renderer,,site/modules/React/TextformatterTiptapMiniBlocks.info.php,7c3faead0795ac6b3010fb3c157f2feb
 "Renders inline content blocks from the Tiptap rich text editor using templates in ./site/templates/tiptap/.","Rendert Inline-Inhaltsblöcke aus dem Tiptap-Rich-Text-Editor mit Templates in ./site/templates/tiptap/.",,site/modules/React/TextformatterTiptapMiniBlocks.info.php,41713bc7294132fb564cbd8708c8b016
 Yes,Ja,,site/modules/React/src/Data/ReactRecord.php,93cba07454f06a4a960172bbd6e2a435
