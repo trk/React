@@ -1,0 +1,86 @@
+---
+title: Configuration & Themes
+description: Configure all 8 settings under Modules > Configure > React, choose from 8 Theme Presets, supply custom CSS variables with ThemeTokenParser, and manage per-user preferences.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import NextSteps from '../../../components/NextSteps.astro';
+
+Open **Modules > Configure > React** in the ProcessWire Admin to control global theming, keyboard shortcuts, media field upgrades, and Admin Vector Icons.
+
+<Screenshot
+  lightSrc="/images/react/react-config-light.png"
+  darkSrc="/images/react/react-config-dark.png"
+  alt="ProcessWire Modules Configure React screen showing Default Theme Mode, Theme Preset, Keyboard Shortcuts, Admin Return Button Label, React Media toggle, and Vector Icons"
+  caption="Modules > Configure > React controls site-wide defaults for all React workspaces, Inputfields, and viewports."
+/>
+
+## All 8 Configuration Settings (`ReactConfig`)
+
+| Setting Key | Type | Default | Description |
+|---|---|---|---|
+| `defaultTheme` | `string` | `'system'` | Default color mode for React admin pages and viewports: `'system'` (follows OS preference), `'light'`, or `'dark'`. |
+| `themePreset` | `string` | `'native'` | Site-wide color palette preset applied when a user has not chosen a personal override: `'native'`, `'neutral'`, `'slate'`, `'stone'`, `'ocean'`, `'indigo'`, `'teal'`, or `'custom'`. |
+| `themeCustomTokens` | `string` | `''` | Custom CSS `:root { ... }` and `.dark { ... }` variable block parsed and validated by `ThemeTokenParser` when `themePreset` is `'custom'`. |
+| `enableKeyboardShortcuts` | `bool` | `true` | Enables `Cmd/Ctrl+K` command search, `?` shortcut help, `mod+s` save, viewport shortcuts, and `g w` / `g a` navigation inside React workspaces. |
+| `adminReturnLabel` | `string` (multi-language) | `'Panel'` | Text on the return button inside Workspace chrome that links back to the classic ProcessWire Admin panel. |
+| `useReactMediaFields` | `bool` | `false` | Automatically upgrades standard ProcessWire Image and File fields on Pages (including Repeaters) to `InputfieldReactImage` and `InputfieldReactFile` without changing stored data. |
+| `enableAdminVectorIcons` | `bool` | `true` | Adds a crisp vector icon picker below the standard Icon field on **Setup > Templates**, **Setup > Fields**, and Admin page settings. |
+| `adminIconPreviewSize` | `int` | `28` | Preview icon size in pixels (`16` to `64`, clamped via `IconManager::clampSize()`) on Edit Template and Edit Field screens. |
+
+## Theme Presets & Precedence (`ThemeManager`)
+
+`ThemeManager` unifies light/dark mode and surface tokens across Workspaces, embedded `AdminTheme` panels, Inputfield islands, and top-layer `<dialog>` overlays.
+
+| Preset Key | Visual Character |
+|---|---|
+| `native` | Inherits ProcessWire's active AdminTheme `--pw-*` color scheme directly. |
+| `neutral` | Balanced crisp grayscale with neutral accent surfaces. |
+| `slate` | Cool blue-gray editorial surfaces for dense data tables. |
+| `stone` | Warm architectural neutral palette. |
+| `ocean` | Deep coastal blue primary accent with high-contrast surfaces. |
+| `indigo` | Focused violet-indigo interactive highlights. |
+| `teal` | Clean green-teal accent palette. |
+| `custom` | Applies your validated `themeCustomTokens` CSS variables. |
+
+**Resolution Precedence:**
+1. Personal user preference stored in `site/assets/cache/React/workspaces/{user-id}.json` (set via the Workspace account menu or `/_react/workspace-prefs` `action=set_theme_preset`).
+2. Site-wide `themePreset` configured under **Modules > Configure > React**.
+3. `native` fallback.
+
+When a user toggles light/dark mode in the Workspace account menu (`action=set_theme_mode`), `React` also synchronizes ProcessWire's native `$user->meta('adminDarkMode')` while respecting `AdminThemeUikit`'s `noDarkMode` setting.
+
+## Custom Theme Tokens (`ThemeTokenParser`)
+
+Select **Custom** under **Default Theme Preset** and paste standard CSS `:root` and `.dark` variable blocks into **Custom Theme Tokens**. `ThemeTokenParser` validates all tokens against a strict allowlist of color, radius, font, and shadow variables and rejects `url()`, `expression()`, `@import`, CSS escapes, and markup-breaking characters.
+
+At minimum, a complete custom palette (`ThemeTokenParser::isComplete()`) must define `--background`, `--foreground`, `--primary`, and `--primary-foreground`. `ThemeManager` derives card, popover, sidebar, button, and masthead surfaces automatically:
+
+```css
+:root {
+	--background: #ffffff;
+	--foreground: #0f172a;
+	--primary: #0f766e;
+	--primary-foreground: #ffffff;
+	--radius: 0.5rem;
+}
+
+.dark {
+	--background: #0b1120;
+	--foreground: #f8fafc;
+	--primary: #14b8a6;
+	--primary-foreground: #042f2e;
+}
+```
+
+<Aside type="note">
+  To clear a personal user theme preset override and return to the site-wide default, pass an empty string `""` or `'default'` to `/_react/workspace-prefs` (`action=set_theme_preset`).
+</Aside>
+
+<NextSteps
+  items={[
+    { title: 'Workspace & Shortcuts', description: 'Navigate Admin > Workspace, Quick Jump, and keyboard shortcuts.', href: '/react/workspace-and-shortcuts/' },
+    { title: 'Media & Links', description: 'Configure InputfieldReactImage, InputfieldReactFile, and InputfieldReactLink.', href: '/react/media-and-links/' },
+  ]}
+/>

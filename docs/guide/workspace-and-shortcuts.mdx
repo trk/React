@@ -1,0 +1,68 @@
+---
+title: Workspace & Keyboard Shortcuts
+description: Navigate Admin > Workspace, customize Bento widgets, use Quick Jump (Cmd/Ctrl+K) command search, master all keyboard shortcuts, and monitor co-editor presence.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import NextSteps from '../../../components/NextSteps.astro';
+
+When `ProcessReactWorkspace` is installed, ProcessWire adds **Workspace** to the top Admin navigation bar. Access is gated dynamically by `ProcessReactWorkspace::checkAccess`: superusers and any editor who has permission to open at least one registered module workspace can enter.
+
+<Screenshot
+  lightSrc="/images/react/workspace-dashboard-light.png"
+  darkSrc="/images/react/workspace-dashboard-dark.png"
+  alt="Admin Workspace dashboard showing Bento module cards, collapsible left sidebar, Quick Jump search, and Customize Layout button"
+  caption="The unified Admin > Workspace dashboard displays Bento summary widgets, module quick actions, and a collapsible sidebar switcher."
+/>
+
+## Unified Bento Dashboard & Module Directory
+
+The Workspace hub exposes two main views in its left sidebar (`SidebarShellLayout`):
+
+- **Overview:** Displays customizable Bento dashboard widgets (`WorkspaceWidgetDefinition`) contributed by installed modules. Click **Customize Layout** to reorder widgets, toggle widget visibility, resize cards across the 12-column grid (`sm`, `md`, `lg`, `full`, or spans `1` to `12`), or export and import your personal layout preset.
+- **Module Directory:** Lists every accessible module workspace with live search, category filtering, and star pinning (`ModuleSwitcher`).
+
+All layout, sidebar collapse (`sidebarCollapsed`), starred favorites, theme mode, and theme preset preferences persist per user in `site/assets/cache/React/workspaces/{user-id}.json` via `/_react/workspace-prefs`.
+
+## Quick Jump Command Palette (`Cmd/Ctrl+K`)
+
+Press `Cmd+K` (macOS) or `Ctrl+K` (Windows/Linux) anywhere inside a React Workspace to open the Command Palette:
+
+- Jump directly to any registered module workspace or sidebar section.
+- Toggle sidebar collapse, switch shell layout, or change theme mode and theme presets.
+- Search editable ProcessWire pages and module records live via `/_react/command-search` (`CommandSearchRegistry`). Every provider enforces ProcessWire `$page->editable()` and `hasPermission()` checks and returns `Cache-Control: no-store, private`.
+
+## Keyboard Shortcuts Reference
+
+When **Enable Keyboard Shortcuts** (`enableKeyboardShortcuts`) is active under **Modules > Configure > React**, the following shortcuts work consistently across all React workspaces and viewports:
+
+| Shortcut | Scope | Action |
+|---|---|---|
+| `Cmd/Ctrl + K` | Global Workspace | Open Quick Jump Command Palette |
+| `Cmd/Ctrl + B` | Global Workspace | Collapse or expand the left navigation sidebar |
+| `?` | Global Workspace | Open the Keyboard Shortcuts help dialog |
+| `Alt + 1` to `Alt + 9` | Global Workspace | Jump to pinned or numbered sidebar workspaces |
+| `Cmd/Ctrl + S` (`mod+s`) | Record & Settings Forms | Submit and save the active `<SchemaForm />` |
+| `/` | Data Viewports | Focus the viewport search input |
+| `n` | Data Viewports | Trigger the primary create record action |
+| `r` | Data Viewports | Refresh the active viewport dataset |
+| `g` then `w` | Global Navigation | Go to **Admin > Workspace** Overview |
+| `g` then `a` | Global Navigation | Return to the classic ProcessWire Admin panel |
+
+## Concurrent Edit Presence (`/_react/presence`)
+
+When two editors open the same record or settings screen at the same time, `EditPresenceStore` (`site/assets/cache/React/presence/{sha256}.json`) tracks active sessions with a 15-second heartbeat and 45-second TTL (up to 8 sessions per user and 100 per resource using `flock()` locking).
+
+`EditPresenceBanner` displays active co-editors in the record header. When another editor saves changes, calling `React::notifyResourceSaved()` broadcasts a stale-form notice so the remaining editor can refresh before overwriting newer data.
+
+<Aside type="note">
+  All presence and preference endpoints require an authenticated ProcessWire session, a valid CSRF token, and HMAC-SHA256 signed domain tokens (`presenceToken`).
+</Aside>
+
+<NextSteps
+  items={[
+    { title: 'Form Controls & Classic Field Upgrades', description: 'Explore SchemaForm layouts, extended controls, and rwControl upgrades.', href: '/react/form-controls-and-rwcontrol/' },
+    { title: 'Building ProcessReact Modules', description: 'Register your own workspace, Bento widget, and command search provider.', href: '/react/building-processreact-modules/' },
+  ]}
+/>

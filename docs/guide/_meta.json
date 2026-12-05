@@ -1,0 +1,45 @@
+{
+  "slug": "react",
+  "title": "React",
+  "version": "0.4.0",
+  "icon": "laptop",
+  "qualityGate": "v2",
+  "sidebar": [
+    {
+      "label": "Overview",
+      "items": [
+        { "label": "Introduction", "slug": "react" },
+        { "label": "Why React?", "slug": "react/why-react" },
+        { "label": "Architecture & Modules", "slug": "react/architecture-and-modules" }
+      ]
+    },
+    {
+      "label": "Get Started",
+      "items": [
+        { "label": "Installation", "slug": "react/installation" },
+        { "label": "Configuration & Themes", "slug": "react/configuration-and-themes" },
+        { "label": "Uninstalling", "slug": "react/uninstalling" }
+      ]
+    },
+    {
+      "label": "Using React",
+      "items": [
+        { "label": "Workspace & Keyboard Shortcuts", "slug": "react/workspace-and-shortcuts" },
+        { "label": "Form Controls & Classic Field Upgrades", "slug": "react/form-controls-and-rwcontrol" },
+        { "label": "Media Studio & Polymorphic Links", "slug": "react/media-and-links" },
+        { "label": "Icons, Tabs & Key-Value Fields", "slug": "react/icons-tabs-and-keyvalue" },
+        { "label": "Conditions & Relation Pickers", "slug": "react/conditions-and-relations" },
+        { "label": "Tiptap Rich Text Editor", "slug": "react/tiptap-rich-text" },
+        { "label": "Data Viewports (Table & Cards)", "slug": "react/viewports-table-and-cards" }
+      ]
+    },
+    {
+      "label": "Developers & Operations",
+      "items": [
+        { "label": "Building ProcessReact Modules", "slug": "react/building-processreact-modules" },
+        { "label": "Frontend SDK, Styling & UI Showcase", "slug": "react/frontend-sdk-and-styling" },
+        { "label": "Security, Localization & Troubleshooting", "slug": "react/security-i18n-and-troubleshooting" }
+      ]
+    }
+  ]
+}

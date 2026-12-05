@@ -1,0 +1,82 @@
+---
+title: Conditions & Relation Pickers
+description: Build visual AND/OR rules with InputfieldReactCondition and ConditionEvaluator, and wire M2O, M2M, O2M, and M2A relation pickers across 8 built-in ProcessWire resources.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import NextSteps from '../../../components/NextSteps.astro';
+
+`React` provides a visual condition rule builder (`InputfieldReactCondition`) and four dedicated relation pickers (`InputfieldReactM2O`, `InputfieldReactM2M`, `InputfieldReactO2M`, `InputfieldReactM2A`) backed by the signed `/_react/relation` gateway.
+
+## Condition Builder (`InputfieldReactCondition` & `ConditionEvaluator`)
+
+`InputfieldReactCondition` (`dist/InputfieldReactCondition.js`) lets administrators author structured conditional logic without writing raw PHP or selector strings:
+
+- **Visual Rule Groups:** Build nested `AND` / `OR` groups with typed field schemas, comparison operators (`equals`, `not_equals`, `contains`, `starts_with`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `is_empty`, `is_not_empty`), and value inputs.
+- **Expression Mode:** Toggle to inspect or edit compact expression strings when needed.
+- **Server-Side Evaluation (`ConditionEvaluator`):** Evaluate stored condition JSON payloads against any associative context array in PHP:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace ProcessWire;
+
+use Totoglu\React\Condition\ConditionEvaluator;
+
+$evaluator = new ConditionEvaluator();
+$matches = $evaluator->evaluate($rulePayload, [
+	'country' => 'TR',
+	'orderTotal' => 450,
+	'isMember' => true,
+]);
+```
+
+## Relation Pickers (`M2O`, `M2M`, `O2M`, `M2A`)
+
+All four relation Inputfields share the isolated `dist/InputfieldReactRelation.js` bundle and query `/_react/relation` using HMAC-SHA256 signed relation tokens:
+
+| Module | Relationship | Supported Display Modes |
+|---|---|---|
+| `InputfieldReactM2O` | Many-to-One (single target) | Select dropdown, live Autocomplete card, Radio cards, hierarchical TreeSelect |
+| `InputfieldReactM2M` | Many-to-Many (ordered multiple targets) | Sortable MultiSelect list, 2-column Checkboxes, Picker Drawer, Dual-List Transfer widget |
+| `InputfieldReactO2M` | One-to-Many (child collection) | Embedded subtable and cards view with quick add/edit actions |
+| `InputfieldReactM2A` | Many-to-Any (polymorphic targets) | Multi-resource selector linking records across heterogeneous types |
+
+<Screenshot
+  lightSrc="/images/react/showcase-relations-light.png"
+  darkSrc="/images/react/showcase-relations-dark.png"
+  alt="UI Showcase Relation Fields showing M2O Select and Autocomplete, Radio Cards, TreeSelect, M2M MultiSelect, Checkboxes, Picker Drawer, and Dual-List Transfer"
+  caption="Relation pickers support M2O, M2M, O2M, and M2A workflows across dropdowns, radio cards, tree browsers, picker drawers, and dual-list transfers."
+/>
+
+## 8 Built-In Relation Resources
+
+Out of the box, `RelationResourceRegistry` exposes eight ProcessWire-native resources:
+
+1. `pages`: ProcessWire pages (respecting `$page->viewable()` / `$page->editable()` RBAC and optional template/parent filters)
+2. `templates`: ProcessWire templates
+3. `fields`: ProcessWire fields
+4. `users`: ProcessWire user accounts
+5. `roles`: ProcessWire roles
+6. `permissions`: ProcessWire permissions
+7. `languages`: Active `LanguageSupport` languages
+8. `modules`: Installed ProcessWire modules
+
+## Cascading Filters (`dependsOn`) & Custom Resources
+
+- **Cascading filters (`dependsOn`):** Bind one relation field to another field's current value so selecting a parent country, category, or template dynamically narrows the options returned by `/_react/relation`.
+- **Custom resources (`RelationResourceInterface`):** Downstream modules register their own relation resources (such as Entries collections or Commerce products) lazily via `React::registerRelationResources` (`'reactCapabilities' => ['relations']`).
+
+<Aside type="note">
+  Every `/_react/relation` lookup validates the signed `relationToken` bound to the current `$user->id` so callers cannot tamper with allowed resource types or selector constraints from the browser.
+</Aside>
+
+<NextSteps
+  items={[
+    { title: 'Tiptap Rich Text', description: 'Configure InputfieldTiptap presets, dialogs, and flat miniBlocks.', href: '/react/tiptap-rich-text/' },
+    { title: 'Data Viewports (Table & Cards)', description: 'Render interactive tables and card grids with ProviderRegistry.', href: '/react/viewports-table-and-cards/' },
+  ]}
+/>

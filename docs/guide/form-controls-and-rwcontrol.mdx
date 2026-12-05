@@ -1,0 +1,93 @@
+---
+title: Form Controls & Classic Field Upgrades
+description: Render validated SchemaForm layouts, use extended input controls and date/time pickers, and upgrade classic ProcessWire fields with rwControl.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import NextSteps from '../../../components/NextSteps.astro';
+
+`React` provides both a declarative `<SchemaForm />` engine for Inertia/React pages and a non-destructive `rwControl` upgrade layer that modernizes standard ProcessWire fields inside classic Page Edit screens.
+
+## Form Contexts & `<SchemaForm />` (`FormSchemaSerializer`)
+
+`FormSchemaSerializer` converts ProcessWire `InputfieldWrapper` forms (`serializeForm()`) or declarative field arrays (`serializeFormDefinitions()`) into JSON schemas consumed by `<SchemaForm />` (`dist/SchemaForm.js`) with Valibot validation.
+
+Key layout and lifecycle features include:
+
+- **12-column responsive grid (`colSpan`):** Combine `12`, `6+6`, `4+4+4`, and `8+4` widths cleanly across desktop and narrow inspector panels.
+- **Surfaces & Tabs:** Render inside bordered cards (`surface: 'card'`) or flush containers (`surface: 'plain'`), with nested `SchemaTabs`, collapsible fieldsets, multi-language EN/TR field tabs, inline option popovers, `deleteTab`, and unsaved-changes `dirtyGuard`.
+
+<Screenshot
+  lightSrc="/images/react/showcase-contexts-light.png"
+  darkSrc="/images/react/showcase-contexts-dark.png"
+  alt="UI Showcase Form Contexts showing 12-column responsive grid, nested tabs, collapsible fieldsets, inline settings popover, and multi-language field tabs"
+  caption="SchemaForm contexts combine 12-column responsive grids, nested tabs, inline settings popovers, and multi-language field tabs."
+/>
+
+## Extended Form Controls (`ReactExtraFields`)
+
+Beyond standard text, email, URL, number, toggle, select, checkbox, and textarea inputs, `React` ships a lazy extended control pack (`dist/ReactExtraFields.js`) loaded automatically whenever a form uses any of these types:
+
+| Control Type | Capabilities |
+|---|---|
+| `color` | Hex, RGBA alpha hex, inherit/empty state, swatch preview, and validation |
+| `tags` | Free-form chips with suggestions or constrained predefined stacks with max item counts |
+| `combobox` | Searchable single and multi-select dropdowns |
+| `country` / `countries` | ISO country pickers powered by `IntlCatalog` |
+| `timezone` | Searchable IANA timezone selector powered by `IntlCatalog` |
+| `currency_code` | ISO 4217 currency selector powered by `IntlCatalog` |
+| `phone` | International phone input with country dial code selector |
+| `unit_number` / `currency` | Numeric input with unit or currency affix and locale decimal formatting |
+| `segmented` | Multi-option segmented toggle control |
+| `spacing` | Linked or individual top/right/bottom/left spacing values |
+| `range_slider` | Single or dual-thumb numeric range slider |
+| `otp` | Fixed-length one-time passcode cell input |
+| `password` / `secret` | Masked secret token field with reveal, copy, and generator controls |
+| `markdown` | Split markdown editor with live formatting toolbar |
+| `rating` | Star or numeric score selector |
+| `signature` | Canvas signature capture pad |
+| `calculation` | Read-only live computed expression display |
+
+<Screenshot
+  lightSrc="/images/react/showcase-controls-light.png"
+  darkSrc="/images/react/showcase-controls-dark.png"
+  alt="UI Showcase Form Controls showing text affixes, masked secret token, decimal rate, color picker with alpha hex, tags chips, and searchable comboboxes"
+  caption="Extended SchemaForm controls include affixes, masked secret generators, alpha-capable color pickers, tags, and searchable comboboxes."
+/>
+
+## Date, Time, DateTime & Date Range Pickers (`ReactCalendar`)
+
+Calendar and time controls live in an isolated on-demand bundle (`dist/ReactCalendar.js` + `dist/ReactCalendar.css`) prefetched only when a form contains `date`, `time`, `datetime`, or `daterange` fields:
+
+- **`date`:** Empty, populated, and min/max bounded calendar date picker.
+- **`time`:** 24-hour, 12-hour AM/PM, step intervals, and optional seconds.
+- **`datetime`:** Combined calendar + time picker with explicit timezone badge display.
+- **`daterange`:** Dual-date range selector with duration badge and quick presets.
+
+<Screenshot
+  lightSrc="/images/react/showcase-datetime-light.png"
+  darkSrc="/images/react/showcase-datetime-dark.png"
+  alt="UI Showcase Date, Time, DateTime, and DateRange pickers alongside inline Calendar SDK primitives"
+  caption="Date, Time, DateTime, and DateRange controls load the isolated ReactCalendar bundle on demand."
+/>
+
+## Upgrading Classic ProcessWire Fields (`rwControl`)
+
+You can upgrade any standard ProcessWire text, integer, float, or options field in classic Page Edit without changing its `Fieldtype` or database storage:
+
+1. Open **Setup > Fields** and edit an existing field.
+2. Open the **Input** tab and locate the **React Control** (`rwControl`) fieldset.
+3. Choose an upgraded control (such as `color`, `tags`, `combobox`, `phone`, `country`, `timezone`, `currency_code`, `unit_number`, `segmented`, `spacing`, `range_slider`, `otp`, `password`, `markdown`, `rating`, `signature`, or `date`/`time`/`datetime`/`daterange`).
+4. Save the field. ProcessWire renders the React control island inside classic Page Edit while persisting standard scalar or JSON values natively.
+
+<Aside type="tip">
+  Because `rwControl` keeps the underlying ProcessWire `Fieldtype` unchanged, your existing `$pages->find()` selectors and template code continue working with zero migration.
+</Aside>
+
+<NextSteps
+  items={[
+    { title: 'Media & Links', description: 'Explore InputfieldReactImage, InputfieldReactFile, and InputfieldReactLink.', href: '/react/media-and-links/' },
+    { title: 'Conditions & Relations', description: 'Configure visual condition rules and M2O/M2M/O2M/M2A pickers.', href: '/react/conditions-and-relations/' },
+  ]}
+/>

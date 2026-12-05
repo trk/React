@@ -1,0 +1,92 @@
+---
+title: Upgrading & Uninstalling
+description: Safely uninstall ProcessReactWorkspace, companion modules, and React while keeping downstream module registries and ProcessWire fields clean.
+---
+
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import NextSteps from '../../../components/NextSteps.astro';
+
+`React` creates no custom SQL tables. All user preferences and presence files live inside `site/assets/cache/React/`, and standard ProcessWire field data remains untouched in ProcessWire's own tables.
+
+<Aside type="caution" title="Uninstall Dependent Modules First">
+  First-party modules such as `WireConsole`, `Entries`, `Blocks`, `Forms`, `Navigation`, `Seo`, `Account`, `Commerce`, and `Campaign` require `React`. Uninstall all dependent modules before uninstalling `React`.
+</Aside>
+
+## Upgrading React
+
+Always take a database backup (`php vendor/bin/wire db:backup`) before upgrading in production.
+
+<Tabs>
+  <TabItem label="Composer (Recommended)">
+    <Steps>
+    1. Update the package and refresh modules so ProcessWire runs `___upgrade()` automatically:
+
+       ```bash
+       composer update trk/processwire-react
+       php vendor/bin/wire module:refresh
+       ```
+    </Steps>
+  </TabItem>
+  <TabItem label="ProcessWire Admin">
+    <Steps>
+    1. Open **Setup -> Upgrades** (with `ProcessWireUpgrade`) or navigate to **Modules -> New** and use **Add Module from Directory** (`React`), **Add Module from URL**, or **Add Module from Upload** (ZIP archive) to replace the module files.
+    2. Click **Modules -> Refresh** so ProcessWire detects the new version and executes `___upgrade()` automatically.
+    </Steps>
+  </TabItem>
+  <TabItem label="Manual Upload (site/modules/)">
+    <Steps>
+    1. Replace `site/modules/React/` with the new release directory.
+    2. Open **Modules -> Refresh** in the ProcessWire Admin (or run `php vendor/bin/wire module:refresh`) so `___upgrade()` executes cleanly.
+    </Steps>
+  </TabItem>
+</Tabs>
+
+## Uninstall Steps
+
+<Steps>
+
+1. **Uninstall any downstream modules that depend on `React`**
+
+   Check the **Required By** list under **Modules > Configure > React** and uninstall listed modules first.
+
+2. **Uninstall `ProcessReactWorkspace` (if installed)**
+
+   ```bash
+   php vendor/bin/wire module:uninstall ProcessReactWorkspace
+   ```
+
+3. **Revert any fields explicitly assigned to React Inputfields**
+
+   If you manually switched a Page field's Inputfield type to `InputfieldReactImage`, `InputfieldReactFile`, `InputfieldTiptap`, or another companion Inputfield under **Setup > Fields > Details**, switch it back to a core ProcessWire Inputfield before uninstalling.
+
+4. **Uninstall `React`**
+
+   ```bash
+   php vendor/bin/wire module:uninstall React
+   ```
+
+   ProcessWire uninstalls `React` and its 15 companion modules, and `React::___uninstall()` cleans up module caches cleanly.
+
+5. **Remove the Composer package (optional)**
+
+   ```bash
+   composer remove trk/processwire-react
+   ```
+
+</Steps>
+
+## Downstream Module Registry Cleanup (`React::forget*`)
+
+When a downstream module that registered workspaces, widgets, providers, or viewport modes is uninstalled (while `React` stays installed), its `___uninstall()` method should call the matching cleanup helpers so `WorkspacePreferenceStore` reconciles automatically:
+
+- `React::forgetSharedWorkspace($id)`
+- `React::forgetSharedWidget($id)`
+- `React::forgetSharedViewportMode($mode)`
+- `React::forgetDeferredRegistrations($moduleClass)`
+
+<NextSteps
+  items={[
+    { title: 'Installation', description: 'Reinstall React or activate ProcessReactWorkspace.', href: '/react/installation/' },
+    { title: 'Building ProcessReact Modules', description: 'Learn the full registration and uninstall lifecycle for custom modules.', href: '/react/building-processreact-modules/' },
+  ]}
+/>

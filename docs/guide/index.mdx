@@ -1,0 +1,47 @@
+---
+title: Introduction
+description: Shared React 19, Inertia v3, and Tailwind CSS v4 admin runtime for ProcessWire 3 with a unified Workspace shell, modern Inputfields, Tiptap rich text, media studio, and data viewports.
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import NextSteps from '../../../components/NextSteps.astro';
+
+**React** (`trk/processwire-react`) is the shared UI runtime and component layer for ProcessWire 3. Built on top of `Inertia`, it ships a single compiled React 19 + Inertia v3 + Tailwind CSS v4 runtime, 15 auto-installed companion Inputfield and Markup modules, an optional unified **Admin > Workspace** launcher (`ProcessReactWorkspace`), and a typed `@pw/react/*` frontend SDK for downstream modules.
+
+<Screenshot
+  lightSrc="/images/react/workspace-dashboard-light.png"
+  darkSrc="/images/react/workspace-dashboard-dark.png"
+  alt="ProcessWire Admin Workspace dashboard showing Bento module cards, sidebar switcher, and Quick Jump search"
+  caption="Admin > Workspace (ProcessReactWorkspace) brings registered module dashboards, Bento widgets, and Quick Jump search into one shell."
+/>
+
+## Key Capabilities
+
+<CardGrid>
+  <Card title="Dual-Mode Admin & Workspace" icon="laptop">
+    Render any `ProcessReact` module embedded inside classic ProcessWire Admin or in full-screen Workspace mode (`?ws=1`) with collapsible sidebar navigation, `Cmd/Ctrl+K` search, and co-editing presence.
+  </Card>
+  <Card title="Rich Form Controls & Media Studio" icon="pencil">
+    Upgrade classic ProcessWire fields via `rwControl` or use dedicated React Image, File, Link, Icon, KeyValue, Condition, and Relation (`M2O`/`M2M`/`O2M`/`M2A`) Inputfields.
+  </Card>
+  <Card title="Tiptap Editor & Data Viewports" icon="document">
+    Author structured rich text with `InputfieldTiptap` (4 capability presets and flat `miniBlocks`) and render interactive tables and card grids with `MarkupReactTable` and `MarkupReactCards`.
+  </Card>
+  <Card title="Central Themes & Isolated Bundles" icon="setting">
+    Choose from 8 theme presets or paste custom CSS variables (`ThemeTokenParser`), while every companion module compiles to its own on-demand IIFE bundle with zero shared chunk leaks.
+  </Card>
+</CardGrid>
+
+<Aside type="tip" title="Interactive UI Showcase Built In">
+  When `$config->debug = true` and `ProcessReactWorkspace` is installed, superusers can open **UI Showcase** (`/admin/workspace/ui-showcase/`) directly from the Workspace header to inspect every Media, Link, Relation, Date & Time, Form Context, Control, and UI Primitive state across responsive viewports and light/dark themes.
+</Aside>
+
+<NextSteps
+  items={[
+    { title: 'Why React?', description: 'See how the shared runtime eliminates duplicate bundles and unifies Admin UX.', href: '/react/why-react/' },
+    { title: 'Architecture & Modules', description: 'Explore the core module, 15 auto-installed companions, and optional Workspace hub.', href: '/react/architecture-and-modules/' },
+    { title: 'Installation', description: 'Install React and optional ProcessReactWorkspace in ProcessWire.', href: '/react/installation/' },
+    { title: 'Configuration & Themes', description: 'Configure all 8 module settings, theme presets, and custom CSS tokens.', href: '/react/configuration-and-themes/' },
+  ]}
+/>
