@@ -176,6 +176,13 @@ final class WorkspaceRegistry extends Wire
 					return (bool) $resolvedUser->hasPermission($perm);
 				}
 			}
+			$externalInfo = $modules->info->getModuleInfoExternal($def->process);
+			if (is_array($externalInfo) && isset($externalInfo['permission'])) {
+				$perm = trim((string) $externalInfo['permission']);
+				if ($perm !== '') {
+					return (bool) $resolvedUser->hasPermission($perm);
+				}
+			}
 			if ($targetClass !== '' && method_exists($targetClass, 'getModuleInfo')) {
 				try {
 					/** @var array<string, mixed> $info */
@@ -485,6 +492,12 @@ final class WorkspaceRegistry extends Wire
 			: (class_exists($processName, false) ? $processName : '');
 
 		$info = $modules->isInstalled($processName) ? $modules->getModuleInfoVerbose($processName) : [];
+		if (!is_array($info) || empty($info['page'])) {
+			$externalInfo = $modules->info->getModuleInfoExternal($processName);
+			if (is_array($externalInfo) && !empty($externalInfo['page'])) {
+				$info = $externalInfo;
+			}
+		}
 		if ((!is_array($info) || empty($info['page'])) && $targetClass !== '' && method_exists($targetClass, 'getModuleInfo')) {
 			try {
 				/** @var array<string, mixed> $info */

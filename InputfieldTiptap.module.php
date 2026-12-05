@@ -1283,11 +1283,4 @@ class InputfieldTiptap extends InputfieldTextarea implements ConfigurableModule,
 		]);
 	}
 
-	/**
-	 * Module-wide default configuration screen (`Modules > Configure > InputfieldTiptap`).
-	 */
-	public function getModuleConfigInputfields(InputfieldWrapper $inputfields): void
-	{
-		TiptapConfigFormBuilder::buildModuleConfigInputfields($this, $inputfields);
-	}
 }

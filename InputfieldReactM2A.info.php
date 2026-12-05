@@ -9,6 +9,8 @@ return [
 	'version' => 37,
 	'summary' => __('Select and organize related items across multiple resource types (such as pages, users, or custom resources) in one field.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
+	'singular' => false,
+	'autoload' => false,
 	'icon' => 'random',
 	'requires' => [
 		'PHP>=8.4',

@@ -9,6 +9,8 @@ return [
 	'version' => 37,
 	'summary' => __('Rich text editor with customizable toolbars, content blocks, HTML cleanup, and multi-language support.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
+	'singular' => false,
+	'autoload' => false,
 	'icon' => 'align-left',
 	'requires' => [
 		'PHP>=8.4',

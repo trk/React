@@ -126,45 +126,6 @@ class React extends WireData implements Module, ConfigurableModule
 	private bool $linkResolversResolved = false;
 
 	/**
-	 * @return array<string, mixed>
-	 */
-	public static function getModuleInfo(): array
-	{
-		return [
-			'title' => 'React',
-			'version' => 40,
-			'summary' => 'Shared React 19 + Inertia v3 + Tailwind CSS v4 runtime, admin shell, form controls, rich text editor, vector icons, and interactive data viewports for ProcessWire.',
-			'href' => 'https://github.com/trk/React',
-			'author' => 'Iskender TOTOGLU @trk @ukyo',
-			'icon' => 'bolt',
-			'singular' => true,
-			'autoload' => true,
-			'requires' => [
-				'PHP>=8.4',
-				'ProcessWire>=3.0.271',
-				'Inertia',
-			],
-			'installs' => [
-				'MarkupReactTable',
-				'MarkupReactCards',
-				'MarkupReactTab',
-				'InputfieldReactKeyValue',
-				'InputfieldReactCondition',
-				'InputfieldReactLink',
-				'InputfieldReactIcon',
-				'InputfieldReactM2O',
-				'InputfieldReactM2M',
-				'InputfieldReactO2M',
-				'InputfieldReactM2A',
-				'InputfieldTiptap',
-				'TextformatterTiptapMiniBlocks',
-				'InputfieldReactFile',
-				'InputfieldReactImage',
-			],
-		];
-	}
-
-	/**
 	 * Default module configuration values.
 	 *
 	 * @return array<string, mixed>
@@ -1922,7 +1883,8 @@ class React extends WireData implements Module, ConfigurableModule
 	public function ___upgrade($fromVersion, $toVersion): void
 	{
 		$modules = $this->wire()->modules;
-		$info = self::getModuleInfo();
+		/** @var array<string, mixed> $info */
+		$info = require __DIR__ . '/React.info.php';
 		$installs = is_array($info['installs'] ?? null) ? $info['installs'] : [];
 		foreach ($installs as $companion) {
 			if (!is_string($companion) || $companion === '' || $modules->isInstalled($companion)) {
@@ -2075,7 +2037,9 @@ class React extends WireData implements Module, ConfigurableModule
 			return self::$moduleAssetUrlCache[$cacheKey];
 		}
 
-		$rawVersion = self::getModuleInfo()['version'] ?? 1;
+		/** @var array<string, mixed> $info */
+		$info = require __DIR__ . '/React.info.php';
+		$rawVersion = $info['version'] ?? 1;
 		$version = is_scalar($rawVersion) ? (string) $rawVersion : '1';
 		$filePath = __DIR__ . '/dist/' . $cleanFile;
 		$ver = is_file($filePath) ? (string) filemtime($filePath) : $version;
@@ -2404,118 +2368,4 @@ class React extends WireData implements Module, ConfigurableModule
 		];
 	}
 
-	/**
-	 * Build the module configuration screen in ProcessWire Admin (`Modules > Configure > React`).
-	 */
-	public function getModuleConfigInputfields(InputfieldWrapper $inputfields): InputfieldWrapper
-	{
-		$modules = $this->wire()->modules;
-
-		/** @var InputfieldSelect $theme */
-		$theme = $modules->get('InputfieldSelect');
-		$theme->attr('name', 'defaultTheme');
-		$theme->label = $this->_('Default Theme Mode');
-		$theme->description = $this->_('Select the default color theme for React admin pages and data views.');
-		$theme->addOptions([
-			'system' => $this->_('System Preference (Auto)'),
-			'light' => $this->_('Light Mode'),
-			'dark' => $this->_('Dark Mode'),
-		]);
-		$theme->val((string) ($this->get('defaultTheme') ?: 'system'));
-		$theme->set('rwControl', 'segmented');
-		$theme->columnWidth = 50;
-		$inputfields->add($theme);
-
-		/** @var InputfieldSelect $themePreset */
-		$themePreset = $modules->get('InputfieldSelect');
-		$themePreset->attr('name', 'themePreset');
-		$themePreset->label = $this->_('Default Theme Preset');
-		$themePreset->description = $this->_('Default color theme applied across React workspaces, embedded module panels, overlays, and form controls when a user has not selected a personal theme scheme in their Workspace account menu.');
-		$themePreset->required = true;
-		$themePreset->addOptions([
-			ThemePreset::Native->value => $this->_('ProcessWire Native (Admin Color Scheme)'),
-			ThemePreset::Neutral->value => $this->_('Neutral'),
-			ThemePreset::Slate->value => $this->_('Slate'),
-			ThemePreset::Stone->value => $this->_('Stone'),
-			ThemePreset::Ocean->value => $this->_('Ocean'),
-			ThemePreset::Indigo->value => $this->_('Indigo'),
-			ThemePreset::Teal->value => $this->_('Teal'),
-			ThemePreset::Custom->value => $this->_('Custom Theme Tokens'),
-		]);
-		$themePreset->val($this->theme()->siteDefaultPreset()->value);
-		$themePreset->columnWidth = 50;
-		$inputfields->add($themePreset);
-
-		/** @var InputfieldTextarea $customTokens */
-		$customTokens = $modules->get('InputfieldTextarea');
-		$customTokens->attr('name', 'themeCustomTokens');
-		$customTokens->label = $this->_('Custom Theme Tokens (CSS)');
-		$customTokens->description = $this->_('Paste Tailwind CSS v4 theme variables (`:root { ... }` for light mode and `.dark { ... }` for dark mode). Only recognized color, radius, font, and shadow tokens with safe values are applied; everything else is ignored.');
-		$customTokens->attr('rows', 12);
-		$customTokens->showIf = 'themePreset=' . ThemePreset::Custom->value;
-		$customTokens->val((string) $this->get('themeCustomTokens'));
-		$tokenParser = new ThemeTokenParser();
-		if (
-			$this->theme()->siteDefaultPreset() === ThemePreset::Custom
-			&& !$tokenParser->isComplete($tokenParser->parse((string) $this->get('themeCustomTokens')))
-		) {
-			$customTokens->error($this->_('Custom theme tokens must define at least --background, --foreground, --primary, and --primary-foreground. The native admin theme is used until they are valid.'));
-		}
-		$inputfields->add($customTokens);
-
-		/** @var InputfieldCheckbox $shortcuts */
-		$shortcuts = $modules->get('InputfieldCheckbox');
-		$shortcuts->attr('name', 'enableKeyboardShortcuts');
-		$shortcuts->label = $this->_('Enable Keyboard Shortcuts');
-		$shortcuts->description = $this->_('Enable Cmd/Ctrl+K command palette, shortcut help dialog (?), form save shortcuts, viewport shortcuts, and keyboard navigation inside React workspaces.');
-		$shortcuts->attr('checked', (bool) $this->get('enableKeyboardShortcuts') ? 'checked' : '');
-		$inputfields->add($shortcuts);
-
-		/** @var InputfieldText $returnLabel */
-		$returnLabel = $modules->get('InputfieldText');
-		$returnLabel->attr('name', 'adminReturnLabel');
-		$returnLabel->label = $this->_('Admin Return Button Label');
-		$returnLabel->description = $this->_('Label displayed on the top-left button that returns from a Workspace to the main Admin panel (default: Panel). Supports multi-language values.');
-		$returnLabel->useLanguages = true;
-		$returnLabel->val((string) ($this->get('adminReturnLabel') ?: 'Panel'));
-		$languages = $this->wire()->languages;
-		if ($languages !== null) {
-			foreach ($languages as $lang) {
-				if ($lang instanceof Page && (method_exists($lang, 'isDefault') ? !$lang->isDefault() : $lang->name !== 'default')) {
-					$returnLabel->set('value' . (int) $lang->id, (string) ($this->get('adminReturnLabel__' . (int) $lang->id) ?? ''));
-				}
-			}
-		}
-		$inputfields->add($returnLabel);
-
-		/** @var InputfieldCheckbox $reactMedia */
-		$reactMedia = $modules->get('InputfieldCheckbox');
-		$reactMedia->attr('name', 'useReactMediaFields');
-		$reactMedia->label = $this->_('Use React Image & File Editors on Pages');
-		$reactMedia->description = $this->_('Automatically upgrade standard Image and File fields on Pages (including Repeaters) to use the React Image and React File editors while keeping existing stored data unchanged.');
-		$reactMedia->notes = $this->_('Individual fields can also select React Image or React File under Setup > Fields > Details > Inputfield Type.');
-		$reactMedia->attr('checked', (bool) $this->get('useReactMediaFields') ? 'checked' : '');
-		$inputfields->add($reactMedia);
-
-		/** @var InputfieldCheckbox $adminIcons */
-		$adminIcons = $modules->get('InputfieldCheckbox');
-		$adminIcons->attr('name', 'enableAdminVectorIcons');
-		$adminIcons->label = $this->_('Enable Vector Icons for ProcessWire Templates, Fields & Admin Pages');
-		$adminIcons->description = $this->_('Adds a Vector Icon picker below the standard Icon field on Setup > Templates and Setup > Fields (as well as admin page settings), showing your chosen icon in crisp vector quality across the admin panel.');
-		$adminIcons->attr('checked', (bool) $this->get('enableAdminVectorIcons') ? 'checked' : '');
-		$adminIcons->columnWidth = 70;
-		$inputfields->add($adminIcons);
-
-		/** @var InputfieldInteger $adminIconSize */
-		$adminIconSize = $modules->get('InputfieldInteger');
-		$adminIconSize->attr('name', 'adminIconPreviewSize');
-		$adminIconSize->label = $this->_('Admin Icon Picker Preview Size (px)');
-		$adminIconSize->description = $this->_('Preview icon size on Edit Template and Edit Field screens (16–64).');
-		$adminIconSize->val(IconManager::clampSize($this->get('adminIconPreviewSize'), 28));
-		$adminIconSize->showIf = 'enableAdminVectorIcons=1';
-		$adminIconSize->columnWidth = 30;
-		$inputfields->add($adminIconSize);
-
-		return $inputfields;
-	}
 }

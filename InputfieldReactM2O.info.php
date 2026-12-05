@@ -9,6 +9,8 @@ return [
 	'version' => 37,
 	'summary' => __('Select a single related record using a dropdown, radio cards, searchable autocomplete, tree picker, or slide-out browser.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
+	'singular' => false,
+	'autoload' => false,
 	'icon' => 'link',
 	'requires' => [
 		'PHP>=8.4',

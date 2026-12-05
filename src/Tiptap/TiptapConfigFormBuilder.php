@@ -16,6 +16,7 @@ use ProcessWire\InputfieldSelect;
 use ProcessWire\InputfieldText;
 use ProcessWire\InputfieldTextarea;
 use ProcessWire\InputfieldTiptap;
+use ProcessWire\InputfieldTiptapConfig;
 use ProcessWire\InputfieldWrapper;
 use function ProcessWire\__;
 
@@ -83,7 +84,7 @@ final class TiptapConfigFormBuilder
 	 * Append module-wide default configuration fields (`Modules > Configure > InputfieldTiptap`).
 	 */
 	public static function buildModuleConfigInputfields(
-		InputfieldTiptap $inputfield,
+		InputfieldTiptap|InputfieldTiptapConfig $inputfield,
 		InputfieldWrapper $inputfields,
 	): void {
 		$modules = $inputfield->wire()->modules;
@@ -123,7 +124,7 @@ final class TiptapConfigFormBuilder
 	 * Build shared configuration Inputfields used by both module-level and field-level config forms.
 	 */
 	private static function appendSharedEditorConfigFields(
-		InputfieldTiptap $inputfield,
+		InputfieldTiptap|InputfieldTiptapConfig $inputfield,
 		InputfieldWrapper $container,
 		bool $isModuleConfig,
 	): void {
@@ -131,7 +132,9 @@ final class TiptapConfigFormBuilder
 		$defaults = InputfieldTiptap::getDefaultConfig();
 
 		$readVal = static function (string $key) use ($inputfield, $isModuleConfig, $defaults): mixed {
-			$val = $isModuleConfig ? $inputfield->get($key) : $inputfield->getSetting($key);
+			$val = ($isModuleConfig || !$inputfield instanceof InputfieldTiptap)
+				? $inputfield->get($key)
+				: $inputfield->getSetting($key);
 
 			return $val ?? ($defaults[$key] ?? null);
 		};
@@ -242,7 +245,8 @@ final class TiptapConfigFormBuilder
 		$fMiniBlocks->label = self::str(__('Inline Content Blocks (Optional)', __FILE__));
 		$fMiniBlocks->description = self::str(__('Select inline content blocks editors can insert via the "/" slash menu or toolbar.', __FILE__));
 		$fMiniBlocks->notes = self::str(__('Add custom inline content blocks in ./site/tiptap/*.yaml or register them in PHP.', __FILE__));
-		$catalog = $inputfield->getAvailableMiniBlocks();
+		$tiptapMod = $inputfield instanceof InputfieldTiptap ? $inputfield : $modules->get('InputfieldTiptap');
+		$catalog = $tiptapMod instanceof InputfieldTiptap ? $tiptapMod->getAvailableMiniBlocks() : [];
 		foreach ($catalog as $bName => $bDef) {
 			$suffix = ($bDef['kind'] ?? '') === 'custom' ? " [{$bName}]" : '';
 			$fMiniBlocks->addOption($bName, (string) ($bDef['label'] ?? $bName) . $suffix);

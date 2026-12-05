@@ -9,6 +9,8 @@ return [
 	'version' => 36,
 	'summary' => __('Manage ordered key-value pairs for custom attributes, metadata, or specifications.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
+	'singular' => false,
+	'autoload' => false,
 	'icon' => 'list-ul',
 	'requires' => [
 		'PHP>=8.4',

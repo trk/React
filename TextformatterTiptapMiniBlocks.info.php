@@ -9,6 +9,8 @@ return [
 	'version' => 33,
 	'summary' => __('Renders inline content blocks from the Tiptap rich text editor using templates in ./site/templates/tiptap/.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
+	'singular' => true,
+	'autoload' => false,
 	'icon' => 'cubes',
 	'requires' => [
 		'PHP>=8.4',

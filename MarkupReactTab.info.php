@@ -9,6 +9,8 @@ return [
 	'version' => 36,
 	'summary' => __('Organize fields and panels into accessible tabs (line, segmented, or vertical layout).', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
+	'singular' => false,
+	'autoload' => false,
 	'icon' => 'folder-o',
 	'requires' => [
 		'PHP>=8.4',
