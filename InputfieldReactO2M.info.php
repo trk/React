@@ -6,7 +6,7 @@ namespace ProcessWire;
 
 return [
 	'title' => __('React Relation (O2M — Reverse / Incoming)', __FILE__),
-	'version' => 37,
+	'version' => 38,
 	'summary' => __('Display and manage records linking back to this item (as a table, cards, or list), with quick create, link, and unlink actions.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
 	'singular' => false,

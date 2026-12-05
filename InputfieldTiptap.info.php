@@ -6,7 +6,7 @@ namespace ProcessWire;
 
 return [
 	'title' => __('Tiptap', __FILE__),
-	'version' => 37,
+	'version' => 38,
 	'summary' => __('Rich text editor with customizable toolbars, content blocks, HTML cleanup, and multi-language support.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
 	'singular' => false,
