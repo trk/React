@@ -78,7 +78,7 @@ class ReactConfig extends ModuleConfig
 		/** @var InputfieldTextarea $customTokens */
 		$customTokens = $modules->get('InputfieldTextarea');
 		$customTokens->attr('name', 'themeCustomTokens');
-		$customTokens->label = $this->_('Custom Theme Tokens (CSS)');
+		$customTokens->label = $this->_('Custom Theme Tokens');
 		$customTokens->description = $this->_('Paste Tailwind CSS v4 theme variables (`:root { ... }` for light mode and `.dark { ... }` for dark mode). Only recognized color, radius, font, and shadow tokens with safe values are applied; everything else is ignored.');
 		$customTokens->attr('rows', 12);
 		$customTokens->showIf = 'themePreset=' . ThemePreset::Custom->value;
@@ -139,7 +139,7 @@ class ReactConfig extends ModuleConfig
 		/** @var InputfieldInteger $adminIconSize */
 		$adminIconSize = $modules->get('InputfieldInteger');
 		$adminIconSize->attr('name', 'adminIconPreviewSize');
-		$adminIconSize->label = $this->_('Admin Icon Picker Preview Size (px)');
+		$adminIconSize->label = $this->_('Admin Icon Preview Size');
 		$adminIconSize->description = $this->_('Preview icon size on Edit Template and Edit Field screens (16–64).');
 		$adminIconSize->val(IconManager::clampSize($data['adminIconPreviewSize'] ?? 28, 28));
 		$adminIconSize->showIf = 'enableAdminVectorIcons=1';

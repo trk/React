@@ -983,21 +983,23 @@ abstract class MarkupReactViewport extends MarkupInertia
 	 */
 	public function configure(string|array|Closure|PageArray|ReactDataProviderInterface $provider = '', array $props = []): static
 	{
-		if ($provider !== '' || $props !== []) {
-			$this->resetViewportState();
-		}
+		return Inertia::withoutEntityEncoding(function () use ($provider, $props): static {
+			if ($provider !== '' || $props !== []) {
+				$this->resetViewportState();
+			}
 
-		$normalizedProps = $this->normalizeRenderProps($provider, $props);
-		$this->fill($normalizedProps);
+			$normalizedProps = $this->normalizeRenderProps($provider, $props);
+			$this->fill($normalizedProps);
 
-		if ($this->componentId === '') {
-			$seed = $this->provider !== '' ? $this->provider : $this->className();
-			$this->componentId = strtolower(preg_replace('/[^a-zA-Z0-9_-]/', '-', $seed) ?: 'viewport');
-		}
+			if ($this->componentId === '') {
+				$seed = $this->provider !== '' ? $this->provider : $this->className();
+				$this->componentId = strtolower(preg_replace('/[^a-zA-Z0-9_-]/', '-', $seed) ?: 'viewport');
+			}
 
-		$this->loadFromProvider();
+			$this->loadFromProvider();
 
-		return $this;
+			return $this;
+		});
 	}
 
 	/**
@@ -2483,7 +2485,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 	 */
 	public function toInertiaProp(): array
 	{
-		return $this->getInertiaProps();
+		return Inertia::withoutEntityEncoding(fn(): array => $this->getInertiaProps());
 	}
 
 	/**

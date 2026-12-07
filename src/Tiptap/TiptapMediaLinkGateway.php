@@ -2174,6 +2174,8 @@ final class TiptapMediaLinkGateway extends Wire
 			];
 		}
 
+		unset($item['localPath']);
+
 		return [
 			'ok' => true,
 			'item' => $item,
@@ -2325,12 +2327,14 @@ final class TiptapMediaLinkGateway extends Wire
 
 				$finfo = new \finfo(FILEINFO_MIME_TYPE);
 				$detectedMime = (string) ($finfo->file($realCandidate) ?: 'application/octet-stream');
-				$uploadedItems[] = $provider->upload([
+				$uploadedItem = $provider->upload([
 					'path' => $realCandidate,
 					'name' => $safeBase,
 					'mimeType' => $detectedMime,
 					'size' => (int) (@filesize($realCandidate) ?: 0),
 				], $context, $user);
+				unset($uploadedItem['localPath']);
+				$uploadedItems[] = $uploadedItem;
 			}
 
 			return [
@@ -2338,10 +2342,15 @@ final class TiptapMediaLinkGateway extends Wire
 				'uploaded' => $uploadedItems,
 			];
 		} catch (\Throwable $e) {
+			$isSafeWireError = $e instanceof WireException
+				&& !$e instanceof \ProcessWire\WireDatabaseException
+				&& !$e instanceof \ProcessWire\WireDatabaseQueryException
+				&& !$e instanceof \ProcessWire\WireFilesException;
+
 			return [
 				'ok' => false,
 				'status' => 422,
-				'error' => $e instanceof WireException ? $e->getMessage() : $this->_('Image upload failed validation.'),
+				'error' => ($isSafeWireError || $this->wire()->config->debug) ? $e->getMessage() : $this->_('Image upload failed validation.'),
 			];
 		} finally {
 			$_FILES = $savedGlobalFiles;

@@ -2662,6 +2662,8 @@ final class MediaGateway extends Wire
 			];
 		}
 
+		unset($item['localPath']);
+
 		return [
 			'ok' => true,
 			'item' => $item,
@@ -2733,11 +2735,17 @@ final class MediaGateway extends Wire
 		$isImage = !empty($envelope['isImage']) || $pagefiles instanceof Pageimages;
 		$allowedExts = $this->resolveAllowedExtensions($inputfield, $envelope, $isImage);
 		$allowSvg = in_array('svg', $allowedExts, true);
-		$maxFiles = max(0, (int) ($envelope['maxFiles'] ?? $this->resolveInputfieldMaxFiles($inputfield)));
-		$overwrite = !empty($envelope['overwrite']);
+		$resolvedInputMax = $this->resolveInputfieldMaxFiles($inputfield);
+		$envelopeMax = max(0, (int) ($envelope['maxFiles'] ?? 0));
+		$maxFiles = $resolvedInputMax > 0 ? $resolvedInputMax : $envelopeMax;
+		$overwrite = (bool) $inputfield->overwrite || !empty($envelope['overwrite']);
 
 		$filename = basename(is_string($item['filename'] ?? null) && trim($item['filename']) !== '' ? $item['filename'] : $localPath);
-		$ext = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
+		$cleanFilename = (string) $this->wire()->sanitizer->filename($filename, Sanitizer::translate);
+		if ($cleanFilename === '') {
+			$cleanFilename = $filename;
+		}
+		$ext = strtolower((string) pathinfo($cleanFilename, PATHINFO_EXTENSION));
 		if ($allowedExts !== [] && !in_array($ext, $allowedExts, true)) {
 			return [
 				'ok' => false,
@@ -2746,18 +2754,25 @@ final class MediaGateway extends Wire
 			];
 		}
 
-		if ($maxFiles > 1 && !$overwrite && $pagefiles->count() >= $maxFiles) {
-			return [
-				'ok' => false,
-				'status' => 422,
-				'error' => sprintf($this->_('Maximum file limit (%d) reached.'), $maxFiles),
-			];
+		if ($maxFiles > 1 && $pagefiles->count() >= $maxFiles) {
+			$matchesExisting = $overwrite && ($pagefiles->get($cleanFilename) instanceof Pagefile || $pagefiles->get($filename) instanceof Pagefile);
+			if (!$matchesExisting) {
+				return [
+					'ok' => false,
+					'status' => 422,
+					'error' => sprintf($this->_('Maximum file limit (%d) reached.'), $maxFiles),
+				];
+			}
 		}
 
 		$tempDir = $this->wire()->files->tempDir('rw-lib-attach-' . (int) $user->id . '-' . bin2hex(random_bytes(4)));
 		$tempPath = rtrim((string) $tempDir->get(), '/\\') . '/';
+		$backupDirObj = null;
+		$backups = [];
+		$orderedNamesBefore = [];
+		$added = null;
 		try {
-			$stagedPath = $tempPath . $filename;
+			$stagedPath = $tempPath . $cleanFilename;
 			$this->wire()->files->copy($localPath, $stagedPath);
 			if (!is_file($stagedPath) || is_link($stagedPath)) {
 				return [
@@ -2784,14 +2799,91 @@ final class MediaGateway extends Wire
 				];
 			}
 
+			// Pre-validate raster image bounds before touching live Pagefiles
+			if ($isImage && $ext !== 'svg') {
+				$imgInfo = @getimagesize($stagedPath);
+				if (!is_array($imgInfo) || (int) $imgInfo[0] <= 0 || (int) $imgInfo[1] <= 0) {
+					return [
+						'ok' => false,
+						'status' => 422,
+						'error' => $this->_('File upload failed validation.'),
+					];
+				}
+				$imgW = (int) $imgInfo[0];
+				$imgH = (int) $imgInfo[1];
+				if ($imgW > self::MAX_RASTER_AXIS || $imgH > self::MAX_RASTER_AXIS || ($imgW * $imgH) > self::MAX_RASTER_PIXELS) {
+					return [
+						'ok' => false,
+						'status' => 422,
+						'error' => $this->_('File upload failed validation.'),
+					];
+				}
+				$bounds = $this->resolveImageDimensionBounds($imgW, $imgH, $envelope, $inputfield);
+				if (($bounds['minW'] > 0 && $imgW < $bounds['minW']) || ($bounds['minH'] > 0 && $imgH < $bounds['minH'])) {
+					return [
+						'ok' => false,
+						'status' => 422,
+						'error' => sprintf($this->_('Image (%dx%d) does not meet minimum size (%dx%d).'), $imgW, $imgH, $bounds['minW'], $bounds['minH']),
+					];
+				}
+				if (
+					$bounds['maxReject']
+					&& (($bounds['maxW'] > 0 && $imgW > $bounds['maxW']) || ($bounds['maxH'] > 0 && $imgH > $bounds['maxH']))
+				) {
+					return [
+						'ok' => false,
+						'status' => 422,
+						'error' => sprintf($this->_('Image (%dx%d) exceeds maximum allowed dimensions (%dx%d).'), $imgW, $imgH, $bounds['maxW'], $bounds['maxH']),
+					];
+				}
+			}
+
+			// Snapshot existing live files before mutating for rollback safety
+			if (($maxFiles === 1 || $overwrite) && $pagefiles->count() > 0) {
+				$backupDirObj = $this->wire()->files->tempDir('rw-lib-bak-' . bin2hex(random_bytes(4)));
+				$backupDir = (string) $backupDirObj->get();
+				if (!is_dir($backupDir)) {
+					$this->wire()->files->mkdir($backupDir, true);
+				}
+				$idxPos = 0;
+				foreach ($pagefiles as $pfExisting) {
+					if (!$pfExisting instanceof Pagefile) {
+						continue;
+					}
+					$existingBase = (string) $pfExisting->basename;
+					$orderedNamesBefore[] = $existingBase;
+					if ($maxFiles === 1 || strcasecmp($existingBase, $cleanFilename) === 0) {
+						$snap = $this->snapshotPagefileForRollback($pfExisting, $backupDir, $noLang, $idxPos);
+						if ($snap !== null) {
+							$backups[] = $snap;
+						}
+					}
+					$idxPos++;
+				}
+			}
+
 			if ($maxFiles === 1 && $pagefiles->count() > 0) {
 				$pagefiles->removeAll();
-				$pagefiles->hookPageSave();
+				$this->flushPagefilesSaveHooks($resolved, $pagefiles);
+			} elseif ($overwrite && $pagefiles->count() > 0) {
+				$removedMatch = false;
+				foreach ($pagefiles as $pfExisting) {
+					if ($pfExisting instanceof Pagefile && strcasecmp((string) $pfExisting->basename, $cleanFilename) === 0) {
+						$pagefiles->remove($pfExisting);
+						$removedMatch = true;
+					}
+				}
+				if ($removedMatch) {
+					$this->flushPagefilesSaveHooks($resolved, $pagefiles);
+				}
 			}
 
 			$pagefiles->add($stagedPath);
 			$added = $pagefiles->last();
 			if (!$added instanceof Pagefile) {
+				if ($backups !== []) {
+					$this->restoreUploadBackups($resolved, $pagefiles, [], $backups, $orderedNamesBefore, $maxFiles);
+				}
 				return [
 					'ok' => false,
 					'status' => 422,
@@ -2820,13 +2912,35 @@ final class MediaGateway extends Wire
 				'uploaded' => [$serialized],
 			];
 		} catch (\Throwable $e) {
+			if ($added instanceof Pagefile) {
+				if ($added instanceof Pageimage) {
+					$added->removeVariations();
+				}
+				$addedPath = (string) $added->filename();
+				$pagefiles->remove($added);
+				if ($addedPath !== '' && is_file($addedPath)) {
+					$this->wire()->files->unlink($addedPath);
+				}
+			}
+			if ($backups !== []) {
+				$this->restoreUploadBackups($resolved, $pagefiles, [], $backups, $orderedNamesBefore, $maxFiles);
+			}
+			$isInternalWireException = $e instanceof WireDatabaseException
+				|| $e instanceof WireDatabaseQueryException
+				|| $e instanceof WireFilesException;
+			$isSafeClientException = ($e instanceof WireException && !$isInternalWireException)
+				|| (bool) $this->wire()->config->debug;
+
 			return [
 				'ok' => false,
 				'status' => 422,
-				'error' => $e instanceof WireException ? $e->getMessage() : $this->_('File upload failed validation.'),
+				'error' => $isSafeClientException ? $e->getMessage() : $this->_('File upload failed validation.'),
 			];
 		} finally {
 			$tempDir->remove();
+			if ($backupDirObj !== null) {
+				$backupDirObj->remove();
+			}
 		}
 	}
 

@@ -421,7 +421,14 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 			];
 		}
 
-		if (!$record->isTrash() && !$record->isLocked() && !$isSystemProtected && $canEdit && (int) $record->id > 1) {
+		$tplNoUnpublish = $p instanceof Page && $p->template instanceof Template && !empty($p->template->noUnpublish);
+		$canToggleStatus = !$p instanceof Page
+			|| (
+				$p->publishable()
+				&& $p->editable('status', false)
+				&& (!$record->isPublished() || !$tplNoUnpublish)
+			);
+		if (!$record->isTrash() && !$record->isLocked() && !$isSystemProtected && $canEdit && $canToggleStatus && (int) $record->id > 1) {
 			$toggleLabel = $record->isPublished()
 				? $this->_('Unpublish')
 				: $this->_('Publish');
@@ -1367,7 +1374,7 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 			try {
 				switch ($operation) {
 					case 'publish':
-						if (!$p->publishable()) {
+						if (!$p->publishable() || !$p->editable('status', false)) {
 							break;
 						}
 						$p->removeStatus(Page::statusUnpublished);
@@ -1375,17 +1382,24 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 						$affected++;
 						break;
 					case 'draft':
+						$draftNoUnpublish = $p->template instanceof Template && !empty($p->template->noUnpublish);
+						if (!$p->publishable() || !$p->editable('status', false) || $draftNoUnpublish) {
+							break;
+						}
 						$p->addStatus(Page::statusUnpublished);
 						$pages->save($p, ['quiet' => true]);
 						$affected++;
 						break;
 					case 'toggle_status':
+						if (!$p->publishable() || !$p->editable('status', false)) {
+							break;
+						}
 						if ($p->isUnpublished()) {
-							if (!$p->publishable()) {
-								break;
-							}
 							$p->removeStatus(Page::statusUnpublished);
 						} else {
+							if ($p->template instanceof Template && !empty($p->template->noUnpublish)) {
+								break;
+							}
 							$p->addStatus(Page::statusUnpublished);
 						}
 						$pages->save($p, ['quiet' => true]);

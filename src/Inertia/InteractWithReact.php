@@ -375,7 +375,7 @@ trait InteractWithReact
 		$normalizedItems = [];
 		foreach (array_values($items) as $idx => $item) {
 			$rawUrl = trim((string) ($item['url'] ?? ''));
-			$resolvedUrl = ($rawUrl === '' || $rawUrl === './') ? $rootUrl : $rawUrl;
+			$resolvedUrl = $this->sanitizeAdminNavUrl($rawUrl, $rootUrl);
 			$label = $decode((string) ($item['label'] ?? ''));
 			$rawBadge = $item['badge'] ?? '';
 			$badge = is_int($rawBadge) ? (string) $rawBadge : $decode((string) $rawBadge);
@@ -398,7 +398,8 @@ trait InteractWithReact
 
 			$normalizedItems[] = [
 				'id' => $resolvedUrl,
-				'name' => $label,
+				'name' => '',
+				'label' => $label,
 				'label2' => $badge,
 				'icon' => $resolvedIcon,
 				'_class' => implode(' ', $classes),
@@ -408,7 +409,7 @@ trait InteractWithReact
 		$wantsArray = !empty($options['getArray']);
 		$mergedOptions = $options;
 		$mergedOptions['items'] = $normalizedItems;
-		$mergedOptions['itemLabel'] = 'name';
+		$mergedOptions['itemLabel'] = 'label';
 		$mergedOptions['itemLabel2'] = 'label2';
 		$mergedOptions['edit'] = '{id}';
 		$mergedOptions['iconKey'] = 'icon';
@@ -420,13 +421,18 @@ trait InteractWithReact
 		if (!is_string($rawAdd) || trim($rawAdd) === '') {
 			$mergedOptions['add'] = null;
 		} else {
-			$mergedOptions['add'] = trim($rawAdd);
-			$rawAddIcon = is_string($options['addIcon'] ?? null) ? trim($options['addIcon']) : '';
-			$mergedOptions['addIcon'] = $this->resolveAdminNavIcon($rawAddIcon !== '' ? $rawAddIcon : 'circle-plus', 'plus-circle');
-			if (isset($options['addLabel']) && is_string($options['addLabel']) && trim($options['addLabel']) !== '') {
-				$sanitizer = $this instanceof Wire ? $this->wire()->sanitizer : null;
-				$plainAddLabel = $decode(trim($options['addLabel']));
-				$mergedOptions['addLabel'] = $sanitizer !== null ? $sanitizer->entities1($plainAddLabel) : htmlspecialchars($plainAddLabel, ENT_QUOTES, 'UTF-8');
+			$safeAdd = $this->sanitizeAdminNavUrl(trim($rawAdd), '');
+			if ($safeAdd === '') {
+				$mergedOptions['add'] = null;
+			} else {
+				$mergedOptions['add'] = $safeAdd;
+				$rawAddIcon = is_string($options['addIcon'] ?? null) ? trim($options['addIcon']) : '';
+				$mergedOptions['addIcon'] = $this->resolveAdminNavIcon($rawAddIcon !== '' ? $rawAddIcon : 'circle-plus', 'plus-circle');
+				if (isset($options['addLabel']) && is_string($options['addLabel']) && trim($options['addLabel']) !== '') {
+					$sanitizer = $this instanceof Wire ? $this->wire()->sanitizer : null;
+					$plainAddLabel = $decode(trim($options['addLabel']));
+					$mergedOptions['addLabel'] = $sanitizer !== null ? $sanitizer->entities1($plainAddLabel) : htmlspecialchars($plainAddLabel, ENT_QUOTES, 'UTF-8');
+				}
 			}
 		}
 
@@ -449,5 +455,205 @@ trait InteractWithReact
 			$data,
 			JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
 		);
+	}
+
+	/**
+	 * Flatten canonical `AppShellNavSection[]` descriptors into ProcessWire `executeNavJSON()`
+	 * flyout items, automatically inserting section separators and optionally flattening
+	 * nested `children` sub-items.
+	 *
+	 * @param list<array<string, mixed>> $sections
+	 * @param array<string, mixed> $options Supports `includeChildren` (bool, default true), `baseUrl` (string), plus all `buildAdminNavJSON()` options.
+	 * @return string|array<string, mixed>
+	 */
+	protected function buildAdminNavJSONFromSections(array $sections, array $options = []): string|array
+	{
+		$includeChildren = array_key_exists('includeChildren', $options) ? (bool) $options['includeChildren'] : true;
+		$baseUrl = is_string($options['baseUrl'] ?? null) ? trim($options['baseUrl']) : '';
+		$rootUrl = $this->resolveAdminProcessRootUrl();
+
+		$forwardOptions = $options;
+		unset($forwardOptions['includeChildren'], $forwardOptions['baseUrl']);
+
+		$items = [];
+		foreach ($sections as $section) {
+			if (!is_array($section)) {
+				continue;
+			}
+			$sectionItems = $section['items'] ?? null;
+			if (!is_array($sectionItems) || $sectionItems === []) {
+				continue;
+			}
+
+			$sectionStarted = false;
+			foreach ($sectionItems as $entry) {
+				if (!is_array($entry)) {
+					continue;
+				}
+				$this->appendAdminNavSectionItem(
+					$items,
+					$entry,
+					$rootUrl,
+					$baseUrl,
+					$includeChildren,
+					$items !== [] && !$sectionStarted,
+					0
+				);
+				$sectionStarted = true;
+			}
+		}
+
+		return $this->buildAdminNavJSON($items, $forwardOptions);
+	}
+
+	/**
+	 * Normalize a single `AppShellNavItem` (and optional nested `children`) for `buildAdminNavJSON()`.
+	 *
+	 * @param list<array{
+	 *   url: string,
+	 *   label: string,
+	 *   badge?: string|int|null,
+	 *   icon?: string,
+	 *   fallbackIcon?: string,
+	 *   dynamicIcon?: bool,
+	 *   separator?: bool,
+	 *   class?: string
+	 * }> $items
+	 * @param array<string, mixed> $entry
+	 */
+	private function appendAdminNavSectionItem(
+		array &$items,
+		array $entry,
+		string $rootUrl,
+		string $baseUrl,
+		bool $includeChildren,
+		bool $sectionSeparator,
+		int $depth
+	): void {
+		if ($depth > 6) {
+			return;
+		}
+
+		$rawUrl = trim((string) ($entry['url'] ?? $entry['href'] ?? ''));
+		$url = $this->normalizeAdminNavSectionUrl($rawUrl, $rootUrl, $baseUrl);
+		$label = trim((string) ($entry['label'] ?? ''));
+		$hasExplicitSeparator = array_key_exists('separator', $entry);
+
+		$row = [
+			'url' => $url,
+			'label' => $label,
+		];
+
+		$badge = $entry['badge'] ?? null;
+		if (is_int($badge) || (is_string($badge) && trim($badge) !== '')) {
+			$row['badge'] = $badge;
+		}
+
+		$icon = trim((string) ($entry['icon'] ?? ''));
+		if ($icon !== '') {
+			$row['icon'] = $icon;
+		}
+
+		$fallbackIcon = trim((string) ($entry['fallbackIcon'] ?? ''));
+		if ($fallbackIcon !== '') {
+			$row['fallbackIcon'] = $fallbackIcon;
+		}
+
+		if (!empty($entry['dynamicIcon'])) {
+			$row['dynamicIcon'] = true;
+		}
+
+		$extraClass = trim((string) ($entry['class'] ?? ''));
+		if ($extraClass !== '') {
+			$row['class'] = $extraClass;
+		}
+
+		if ($hasExplicitSeparator ? !empty($entry['separator']) : ($sectionSeparator || !empty($entry['dividerBefore']))) {
+			$row['separator'] = true;
+		}
+
+		$items[] = $row;
+
+		if (!$includeChildren) {
+			return;
+		}
+
+		$children = $entry['children'] ?? null;
+		if (!is_array($children) || $children === []) {
+			return;
+		}
+
+		foreach ($children as $child) {
+			if (!is_array($child)) {
+				continue;
+			}
+			$this->appendAdminNavSectionItem(
+				$items,
+				$child,
+				$rootUrl,
+				$baseUrl,
+				true,
+				false,
+				$depth + 1
+			);
+		}
+	}
+
+	/**
+	 * Convert a section item's `href`/`url` into a clean relative admin path (or `''` for root).
+	 */
+	private function normalizeAdminNavSectionUrl(string $rawUrl, string $rootUrl, string $baseUrl): string
+	{
+		$url = trim($rawUrl);
+		if ($url === '' || $url === './') {
+			return '';
+		}
+
+		if ($baseUrl !== '') {
+			$trimmedBase = rtrim($baseUrl, '/');
+			$normalizedBase = $trimmedBase . '/';
+			if ($url === $normalizedBase || $url === $trimmedBase) {
+				return '';
+			}
+			if (str_starts_with($url, $normalizedBase)) {
+				$url = substr($url, strlen($normalizedBase));
+			}
+		}
+
+		$trimmedRoot = rtrim($rootUrl, '/');
+		$normalizedRoot = $trimmedRoot . '/';
+		if ($url === $normalizedRoot || ($trimmedRoot !== '' && $url === $trimmedRoot)) {
+			return '';
+		}
+		if ($normalizedRoot !== '/' && str_starts_with($url, $normalizedRoot)) {
+			$url = substr($url, strlen($normalizedRoot));
+		}
+
+		if (str_starts_with($url, './')) {
+			$url = substr($url, 2);
+		}
+
+		return $this->sanitizeAdminNavUrl($url, '');
+	}
+
+	/**
+	 * Ensure an admin flyout URL is a safe relative or same-origin path free of protocol-relative
+	 * prefixes, unsafe URI schemes, control characters, or HTML attribute breakout characters.
+	 */
+	private function sanitizeAdminNavUrl(string $rawUrl, string $fallback): string
+	{
+		$url = trim($rawUrl);
+		if ($url === '' || $url === './') {
+			return $fallback;
+		}
+		if (
+			str_starts_with($url, '//')
+			|| preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:/', $url) === 1
+			|| preg_match('/[\x00-\x1F\x7F\'"<>\\\\]/', $url) === 1
+		) {
+			return $fallback;
+		}
+
+		return $url;
 	}
 }

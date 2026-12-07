@@ -1540,12 +1540,22 @@ class FormSchemaSerializer extends Wire
 
 		if ($inputfield instanceof InputfieldReact) {
 			$inputfield->renderReady(null, false);
+			$islandScriptAssets = array_values(array_filter(
+				$inputfield->getModuleScriptAssets(),
+				static fn(string $u): bool => trim($u) !== ''
+			));
+			$islandStyleAssets = array_values(array_filter(
+				$inputfield->getModuleStyleAssets(),
+				static fn(string $u): bool => trim($u) !== ''
+			));
 			$directIsland = $inputfield->toSchemaFormIsland();
 			if (is_array($directIsland) && isset($directIsland['component'])) {
 				return array_merge($this->extractCommonFieldMeta($inputfield, $errors), [
 					'kind' => 'island',
 					'component' => (string) $directIsland['component'],
 					'props' => isset($directIsland['props']) && is_array($directIsland['props']) ? $directIsland['props'] : [],
+					'scriptAssets' => $islandScriptAssets,
+					'styleAssets' => $islandStyleAssets,
 				]);
 			}
 
@@ -1572,6 +1582,8 @@ class FormSchemaSerializer extends Wire
 						'kind' => 'island',
 						'component' => html_entity_decode($rawCmp, ENT_QUOTES, 'UTF-8'),
 						'props' => is_array($decodedProps) ? $decodedProps : [],
+						'scriptAssets' => $islandScriptAssets,
+						'styleAssets' => $islandStyleAssets,
 					]);
 				}
 			}

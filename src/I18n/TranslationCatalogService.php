@@ -241,6 +241,7 @@ final class TranslationCatalogService extends Wire
 				'searchPlaceholderShort' => $this->_('Search...'),
 				'filters' => $this->_('Filters'),
 				'filterViews' => $this->_('Filter view'),
+				'layout' => $this->_('Layout'),
 				'viewMode' => $this->_('View mode'),
 				'filterOptions' => $this->_('Filter options...'),
 				'clearFilters' => $this->_('Clear filters'),
