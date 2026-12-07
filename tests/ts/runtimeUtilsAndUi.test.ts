@@ -1613,5 +1613,38 @@ describe('Runtime Utilities, Formula Engine, i18n, Sortable Tree & Media Helpers
 		expect(activeSelectsHtml).not.toContain('aria-label="Ignored"');
 		expect(activeSelectsHtml).toContain('Category');
 		expect(activeSelectsHtml).toContain('Reset');
+
+		// Multi-layout viewports render a compact Layout dropdown trigger instead of a segmented view bar
+		const multiLayoutHtml = renderToStaticMarkup(
+			React.createElement(ViewportToolbar, {
+				...noopProps,
+				state: {
+					...baseState,
+					viewMode: 'cards',
+					allowedViewModes: ['table', 'cards'],
+					viewModeMeta: {
+						table: { label: 'Table', icon: 'table' },
+						cards: { label: 'Cards', icon: 'layout-grid' },
+					},
+				},
+			})
+		);
+		expect(multiLayoutHtml).toContain('data-rw-viewport-layout-trigger=""');
+		expect(multiLayoutHtml).toContain('aria-label="Layout: Cards"');
+		expect(multiLayoutHtml).toContain('Layout:');
+		expect(multiLayoutHtml).not.toContain('role="group"');
+
+		// Single-layout viewports omit the Layout dropdown trigger
+		const singleLayoutHtml = renderToStaticMarkup(
+			React.createElement(ViewportToolbar, {
+				...noopProps,
+				state: {
+					...baseState,
+					viewMode: 'table',
+					allowedViewModes: ['table'],
+				},
+			})
+		);
+		expect(singleLayoutHtml).not.toContain('data-rw-viewport-layout-trigger');
 	});
 });

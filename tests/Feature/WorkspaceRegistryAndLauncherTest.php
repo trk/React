@@ -96,6 +96,53 @@ if (!class_exists('RwRawNavDemoProcessFixture', false)) {
 	}
 }
 
+if (!class_exists('RwSectionNavDemoProcessFixture', false)) {
+	class RwSectionNavDemoProcessFixture extends ProcessReact
+	{
+		public static function getModuleInfo(): array
+		{
+			return [
+				'title' => 'Section Nav Demo',
+				'version' => 1,
+				'useNavJSON' => true,
+			];
+		}
+
+		public function ___executeNavJSON(array $options = []): string|array
+		{
+			IconManager::registerAdminIcons(['layout-dashboard', 'database', 'settings']);
+			$base = '/processwire/setup/demo/';
+			$sections = [
+				[
+					'id' => 'content',
+					'label' => 'Content',
+					'items' => [
+						['key' => 'overview', 'label' => 'Overview', 'icon' => 'layout-dashboard', 'href' => $base],
+						[
+							'key' => 'collections',
+							'label' => 'Collections',
+							'icon' => 'database',
+							'href' => $base . 'collections/',
+							'children' => [
+								['key' => 'collection:posts', 'label' => 'Posts', 'icon' => 'database', 'href' => $base . 'collections/?type=posts', 'badge' => 5],
+							],
+						],
+					],
+				],
+				[
+					'id' => 'configuration',
+					'label' => 'Configuration',
+					'items' => [
+						['key' => 'settings', 'label' => 'Settings', 'icon' => 'settings', 'href' => './settings/'],
+					],
+				],
+			];
+
+			return $this->buildAdminNavJSONFromSections($sections, array_merge(['baseUrl' => $base, 'add' => null], $options));
+		}
+	}
+}
+
 function rwSetSuperuser(): ?User
 {
 	$users = wire('users');
@@ -1461,6 +1508,25 @@ test('ProcessReact executes Setup > Module inline via EmbeddedAdminPageResponse 
 		expect($rawNav['list'][0]['url'] ?? '')->toStartWith('/')
 			->and($rawNav['list'][1]['url'] ?? '')->toStartWith('/')
 			->and($rawNav['list'][2]['url'] ?? '')->toBe('sub/');
+
+		// buildAdminNavJSONFromSections() flattens sections + children with section separators and baseUrl stripping
+		$sectionNavProc = new RwSectionNavDemoProcessFixture();
+		wire($sectionNavProc);
+		$sectionNav = $sectionNavProc->executeNavJSON(['getArray' => true]);
+		expect($sectionNav['list'] ?? [])->toHaveCount(4)
+			->and($sectionNav['list'][0]['url'] ?? '')->toStartWith('/')
+			->and($sectionNav['list'][0]['className'] ?? '')->toBe('')
+			->and($sectionNav['list'][1]['url'] ?? '')->toBe('collections/')
+			->and($sectionNav['list'][2]['url'] ?? '')->toBe('collections/?type=posts')
+			->and($sectionNav['list'][2]['className'] ?? '')->toBe('')
+			->and($sectionNav['list'][3]['url'] ?? '')->toBe('settings/')
+			->and($sectionNav['list'][3]['className'] ?? '')->toBe('separator')
+			->and($sectionNav['list'][3]['icon'] ?? '')->toBe('rwv--settings');
+
+		$sectionNavFlat = $sectionNavProc->executeNavJSON(['getArray' => true, 'includeChildren' => false]);
+		expect($sectionNavFlat['list'] ?? [])->toHaveCount(3)
+			->and($sectionNavFlat['list'][2]['url'] ?? '')->toBe('settings/')
+			->and($sectionNavFlat['list'][2]['className'] ?? '')->toBe('separator');
 	} finally {
 		$react->setWorkspaceHubEnabled(null);
 		if ($prevWsGet === null) {
