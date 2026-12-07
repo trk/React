@@ -64,23 +64,39 @@ export function SchemaIslandNode({
 			: undefined;
 
 	useEffect(() => {
-		if (typeof window === 'undefined' || !window.ReactWorkspaceRuntime?.subscribeIslands) {
+		const rt = typeof window !== 'undefined' ? window.ReactWorkspaceRuntime : undefined;
+		if (!rt) {
 			return;
 		}
-		return window.ReactWorkspaceRuntime.subscribeIslands(() => {
-			setRegistryTick((t) => t + 1);
-		});
-	}, []);
-
-	useEffect(() => {
-		if (InlineIslandComponent) {
-			return;
+		const styles = [
+			...(Array.isArray(field.styleAssets) ? field.styleAssets : []),
+			...(typeof field.styleAsset === 'string' && field.styleAsset.trim() !== '' ? [field.styleAsset] : []),
+		];
+		for (const href of styles) {
+			if (typeof href === 'string' && href.trim() !== '') {
+				rt.loadRuntimeStyle?.(href);
+			}
 		}
-		const el = hostRef.current;
-		if (el && typeof window !== 'undefined') {
-			window.ReactWorkspaceRuntime?.mountIslands(el.parentElement || el);
+		const scripts = [
+			...(Array.isArray(field.scriptAssets) ? field.scriptAssets : []),
+			...(typeof field.scriptAsset === 'string' && field.scriptAsset.trim() !== '' ? [field.scriptAsset] : []),
+		];
+		let unsub: (() => void) | undefined;
+		if (rt.subscribeIslands) {
+			unsub = rt.subscribeIslands(() => {
+				setRegistryTick((t) => t + 1);
+			});
+			if (field.component && rt.getIsland?.(field.component)) {
+				setRegistryTick((t) => t + 1);
+			}
 		}
-	}, [field.component, serializedProps, InlineIslandComponent]);
+		for (const src of scripts) {
+			if (typeof src === 'string' && src.trim() !== '') {
+				void rt.loadRuntimeScript?.(src);
+			}
+		}
+		return unsub;
+	}, [field.component, field.scriptAsset, field.scriptAssets, field.styleAsset, field.styleAssets]);
 
 	const inlineSettingsNode =
 		Array.isArray(field.inlineSettings) && field.inlineSettings.length > 0 ? (
@@ -180,8 +196,7 @@ export function SchemaIslandNode({
 				) : (
 					<div
 						ref={hostRef}
-						data-inertia-island={field.component}
-						data-react-island={field.component}
+						data-rw-pending-island={field.component}
 						data-props={serializedProps}
 					/>
 				)}

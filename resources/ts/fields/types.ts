@@ -745,6 +745,10 @@ export interface SchemaFieldDefinition {
 	activeTab?: string;
 	component?: string;
 	props?: Record<string, unknown>;
+	scriptAssets?: string[];
+	styleAssets?: string[];
+	scriptAsset?: string;
+	styleAsset?: string;
 	html?: string;
 	isFile?: boolean;
 	header?: boolean;

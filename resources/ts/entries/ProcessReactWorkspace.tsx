@@ -597,23 +597,29 @@ export function WorkspaceLauncher({
 			title={title}
 			subtitle={subtitle}
 			icon="layout-grid"
-			navItems={[
+			sections={[
 				{
-					key: 'overview',
-					label: t('launcher.overview', 'Overview'),
-					icon: 'layout-grid',
-					badge: visibleWidgets.length,
-					onClick: () => setActiveSection('overview'),
-				},
-				{
-					key: 'directory',
-					label: t('launcher.moduleDirectory', 'Module Directory'),
-					icon: 'layers',
-					badge: workspaces.length,
-					onClick: () => {
-						setCustomizerOpen(false);
-						setActiveSection('directory');
-					},
+					id: 'workspace',
+					label: t('launcher.title', 'Workspace'),
+					items: [
+						{
+							key: 'overview',
+							label: t('launcher.overview', 'Overview'),
+							icon: 'layout-dashboard',
+							badge: visibleWidgets.length,
+							onClick: () => setActiveSection('overview'),
+						},
+						{
+							key: 'directory',
+							label: t('launcher.moduleDirectory', 'Module Directory'),
+							icon: 'apps',
+							badge: workspaces.length,
+							onClick: () => {
+								setCustomizerOpen(false);
+								setActiveSection('directory');
+							},
+						},
+					],
 				},
 			]}
 			activeNav={activeSection}

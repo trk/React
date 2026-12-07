@@ -1327,6 +1327,49 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 		return () => window.removeEventListener(LANGUAGE_SELECT_ALL_EVENT, onSelectAll);
 	}, [hasLanguages, rawLanguages, scopeId, handleSelectLanguage]);
 
+	useEffect(() => {
+		if (typeof window === 'undefined' || !editor || editor.isDestroyed) {
+			return;
+		}
+		const onExternalSetValue = (event: Event) => {
+			if (event.defaultPrevented) {
+				return;
+			}
+			const detail = (
+				event as CustomEvent<{
+					fieldName?: string;
+					text?: string;
+					mode?: 'replace' | 'append';
+					languageId?: number | null;
+				}>
+			).detail;
+			if (!detail || typeof detail.fieldName !== 'string' || typeof detail.text !== 'string') {
+				return;
+			}
+			const incomingField = detail.fieldName.trim();
+			if (incomingField === '' || (incomingField !== fieldName && !fieldName.endsWith(`_${incomingField}`))) {
+				return;
+			}
+			if (hasLanguages && typeof detail.languageId === 'number' && detail.languageId > 0) {
+				if (
+					rawLanguages.some((l) => l.id === detail.languageId) &&
+					activeLangIdRef.current !== detail.languageId
+				) {
+					handleSelectLanguage(detail.languageId, false);
+				}
+			}
+			const cur = editor.getHTML().trim();
+			const nextHtml =
+				detail.mode === 'append' && cur !== '' && cur !== '<p></p>'
+					? `${cur}\n<p>${detail.text}</p>`
+					: detail.text;
+			editor.commands.setContent(nextHtml, { emitUpdate: true });
+			event.preventDefault();
+		};
+		window.addEventListener('rw:field-set-value', onExternalSetValue);
+		return () => window.removeEventListener('rw:field-set-value', onExternalSetValue);
+	}, [editor, fieldName, hasLanguages, rawLanguages, handleSelectLanguage]);
+
 	const handleCopyFromDefaultLanguage = () => {
 		if (!hasLanguages || !defaultLang || !activeLangObj || activeLangObj.isDefault || !isCurrentLangEditable) {
 			return;

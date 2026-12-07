@@ -1,7 +1,19 @@
 import React, { useId, useState } from 'react';
 import { t } from '../lib/i18n';
 import { cn, DynamicIcon, sanitizeHref } from '../lib/utils';
-import { Badge, Button, Input, Popover, PopoverContent, PopoverTrigger, Select } from '../ui';
+import {
+	Badge,
+	Button,
+	Input,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+	Select,
+} from '../ui';
 import type { ViewportFilter, ViewportPillOption, ViewportState } from './types';
 import { ViewportPillStrip } from './ViewportPillStrip';
 import { ensureViewportModeScriptLoaded, ensureViewportModeStylesLoaded, getViewport } from './ViewportRegistry';
@@ -434,58 +446,92 @@ export function ViewportToolbar({
 							)}
 						</form>
 
-						{state.allowedViewModes && state.allowedViewModes.length > 1 && (
-							<div
-								role="group"
-								aria-label={t('viewport.viewMode', 'View mode')}
-								className="inline-flex shrink-0 items-center rounded-md border border-border bg-card p-0.5"
-							>
-								{state.allowedViewModes.map((mode) => {
-									const isActive = state.viewMode === mode;
-									const meta = state.viewModeMeta?.[mode];
-									const iconName =
-										meta?.icon ||
-										(mode === 'table'
-											? 'table'
-											: mode === 'cards'
-												? 'layout-grid'
-												: 'layout-grid');
-									const modeLabel = meta?.label || mode;
-									const preloadMode = () => {
-										const target = mode.toLowerCase();
-										if (state.viewStyles?.[target]?.length) {
-											ensureViewportModeStylesLoaded(target, state.viewStyles);
-										}
-										if (!getViewport(target)) {
-											if (state.viewScripts?.[target]?.length) {
-												ensureViewportModeScriptLoaded(target, state.viewScripts);
-											} else {
-												void window.ReactWorkspaceRuntime?.ensureViewportModeLoaded?.(target);
-											}
-										}
-									};
-									return (
-										<button
-											key={mode}
+						{state.allowedViewModes && state.allowedViewModes.length > 1 && (() => {
+							const resolveModeIcon = (mode: string): string => {
+								const meta = state.viewModeMeta?.[mode];
+								if (meta?.icon) {
+									return meta.icon;
+								}
+								return mode === 'table' ? 'table' : 'layout-grid';
+							};
+							const activeMode = state.viewMode || state.allowedViewModes[0] || 'table';
+							const activeMeta = state.viewModeMeta?.[activeMode];
+							const activeLabel = activeMeta?.label || activeMode;
+							const activeIcon = resolveModeIcon(activeMode);
+							const layoutLabel = t('viewport.layout', 'Layout');
+							const triggerLabel = `${layoutLabel}: ${activeLabel}`;
+
+							return (
+								<Menu>
+									<MenuTrigger asChild>
+										<Button
 											type="button"
-											aria-pressed={isActive}
-											onClick={() => dispatch('switch_view_mode', { mode })}
-											onMouseEnter={preloadMode}
-											onFocus={preloadMode}
-											className={cn(
-												'inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
-												isActive
-													? 'bg-primary text-primary-foreground'
-													: 'text-muted-foreground hover:text-foreground'
-											)}
+											variant="outline"
+											size="sm"
+											icon={activeIcon}
+											disabled={busy}
+											data-rw-viewport-layout-trigger=""
+											aria-label={triggerLabel}
+											title={triggerLabel}
+											className="shrink-0"
 										>
-											<DynamicIcon name={iconName} className="size-3.5" />
-											<span>{modeLabel}</span>
-										</button>
-									);
-								})}
-							</div>
-						)}
+											<span className="hidden md:inline text-muted-foreground">{layoutLabel}:</span>
+											<span className="capitalize">{activeLabel}</span>
+											<DynamicIcon name="chevron-down" className="size-3 opacity-80" aria-hidden="true" />
+										</Button>
+									</MenuTrigger>
+									<MenuContent align="end" data-rw-viewport-layout-menu="">
+										{state.allowedViewModes.map((mode) => {
+											const isActive = activeMode === mode;
+											const meta = state.viewModeMeta?.[mode];
+											const iconName = resolveModeIcon(mode);
+											const modeLabel = meta?.label || mode;
+											const preloadMode = () => {
+												const target = mode.toLowerCase();
+												if (state.viewStyles?.[target]?.length) {
+													ensureViewportModeStylesLoaded(target, state.viewStyles);
+												}
+												if (!getViewport(target)) {
+													if (state.viewScripts?.[target]?.length) {
+														ensureViewportModeScriptLoaded(target, state.viewScripts);
+													} else {
+														void window.ReactWorkspaceRuntime?.ensureViewportModeLoaded?.(target);
+													}
+												}
+											};
+											return (
+												<MenuItem
+													key={mode}
+													data-rw-viewport-layout-option={mode}
+													aria-current={isActive ? 'true' : undefined}
+													onMouseEnter={preloadMode}
+													onFocus={preloadMode}
+													onClick={() => {
+														if (!isActive) {
+															void dispatch('switch_view_mode', { mode });
+														}
+													}}
+												>
+													<DynamicIcon
+														name={iconName}
+														className="size-3.5 text-muted-foreground"
+														aria-hidden="true"
+													/>
+													<span className="flex-1 capitalize">{modeLabel}</span>
+													{isActive ? (
+														<DynamicIcon
+															name="check"
+															className="size-3.5 text-primary"
+															aria-hidden="true"
+														/>
+													) : null}
+												</MenuItem>
+											);
+										})}
+									</MenuContent>
+								</Menu>
+							);
+						})()}
 
 						{state.columnPickerEnabled !== false &&
 							(!state.viewMode || state.viewMode === 'table' || state.viewMode === 'cards') &&
