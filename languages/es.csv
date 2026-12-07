@@ -412,7 +412,6 @@ Ocean,Océano,,site/modules/React/ReactConfig.php,f41054884f4a8c8cb596222e2a31f0
 Indigo,Índigo,,site/modules/React/ReactConfig.php,8b7b9806e715b01b9021912e0f86935f
 Teal,Turquesa,,site/modules/React/ReactConfig.php,e20385a2b41df1743f787ebef18222b8
 "Custom Theme Tokens","Variables de tema personalizadas",,site/modules/React/ReactConfig.php,835e1684f9e7b41e3f32514392e01de6
-"Custom Theme Tokens (CSS)","Variables de tema personalizadas (CSS)",,site/modules/React/ReactConfig.php,72c18f2bfda2c0faf7618ec2c6eff66b
 "Paste Tailwind CSS v4 theme variables (`:root { ... }` for light mode and `.dark { ... }` for dark mode). Only recognized color, radius, font, and shadow tokens with safe values are applied; everything else is ignored.","Pegue las variables de tema de Tailwind CSS v4 (`:root { ... }` para el modo claro y `.dark { ... }` para el modo oscuro). Solo se aplican las variables reconocidas de color, radio, fuente y sombra con valores seguros; todo lo demás se ignora.",,site/modules/React/ReactConfig.php,96eaf33ba9bf3f58cdcad2cffe6a0dd6
 "Custom theme tokens must define at least --background, --foreground, --primary, and --primary-foreground. The native admin theme is used until they are valid.","Las variables de tema personalizadas deben definir al menos --background, --foreground, --primary y --primary-foreground. Se usa el tema nativo del administrador hasta que sean válidas.",,site/modules/React/ReactConfig.php,5be5495e394bc3269980fd6e45366ab3
 "Enable Keyboard Shortcuts","Activar atajos de teclado",,site/modules/React/ReactConfig.php,b6a366ab30c40f2933bcb2376a180f6b
@@ -424,7 +423,7 @@ Teal,Turquesa,,site/modules/React/ReactConfig.php,e20385a2b41df1743f787ebef18222
 "Individual fields can also select React Image or React File under Setup > Fields > Details > Inputfield Type.","Los campos individuales también pueden seleccionar Imagen React o Archivo React en Configuración > Campos > Detalles > Tipo de Inputfield.",,site/modules/React/ReactConfig.php,49ec2a6f572106f9310cc651f81c0aed
 "Enable Vector Icons for ProcessWire Templates, Fields & Admin Pages","Habilitar iconos vectoriales para plantillas, campos y páginas de administración de ProcessWire",,site/modules/React/ReactConfig.php,05911916e0fdd97d90ff878dbcfc043b
 "Adds a Vector Icon picker below the standard Icon field on Setup > Templates and Setup > Fields (as well as admin page settings), showing your chosen icon in crisp vector quality across the admin panel.","Agrega un selector de iconos vectoriales debajo del campo Icono estándar en Configuración > Plantillas y Configuración > Campos (y en páginas de administración), mostrando su icono con nitidez vectorial en todo el panel.",,site/modules/React/ReactConfig.php,cc7cc9430d73719467c1b7e9e68f84c3
-"Admin Icon Picker Preview Size (px)","Tamaño de vista previa del selector en administración (px)",,site/modules/React/ReactConfig.php,9d920b0b473219ed4c53e831fac3688f
+"Admin Icon Preview Size","Tamaño de vista previa de iconos",,site/modules/React/ReactConfig.php,b83fd2807df2629bfcbe825d31034d42
 "Preview icon size on Edit Template and Edit Field screens (16–64).","Tamaño del icono de vista previa en las pantallas Editar plantilla y Editar campo (16–64).",,site/modules/React/ReactConfig.php,6230677443f310b60dfb59d7c228f10f
 "Tiptap Mini-Blocks Renderer","Renderizador de minibloques Tiptap",,site/modules/React/TextformatterTiptapMiniBlocks.info.php,7c3faead0795ac6b3010fb3c157f2feb
 "Renders inline content blocks from the Tiptap rich text editor using templates in ./site/templates/tiptap/.","Renderiza bloques de contenido del editor Tiptap usando las plantillas de ./site/templates/tiptap/.",,site/modules/React/TextformatterTiptapMiniBlocks.info.php,41713bc7294132fb564cbd8708c8b016
@@ -814,6 +813,7 @@ Customize,Personalizar,,site/modules/React/src/I18n/TranslationCatalogService.ph
 Search...,Buscar...,,site/modules/React/src/I18n/TranslationCatalogService.php,2a37324bb4c331c859044121df3f576b
 Filters,Filtros,,site/modules/React/src/I18n/TranslationCatalogService.php,f3f43e30c8c7d78c6ac0173515e57a00
 "Filter view","Filtrar vista",,site/modules/React/src/I18n/TranslationCatalogService.php,5f2338679d4a0e08885fd7c0176eb6e6
+Layout,Diseño,,site/modules/React/src/I18n/TranslationCatalogService.php,ebd9bec4d70abc789d439c1f136b0538
 "View mode","Modo de vista",,site/modules/React/src/I18n/TranslationCatalogService.php,dc685a0197537ef7458717765c8e4c55
 "Filter options...","Filtrar opciones...",,site/modules/React/src/I18n/TranslationCatalogService.php,e6c46618cf501e7229c8bba662560b1c
 "Clear filters","Limpiar filtros",,site/modules/React/src/I18n/TranslationCatalogService.php,0b275442d6556cff30b75f37f1918899
