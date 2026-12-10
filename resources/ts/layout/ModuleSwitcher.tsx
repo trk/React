@@ -285,32 +285,34 @@ export function ModuleSwitcher({
 					</a>
 				)}
 
-				<button
-					type="button"
-					onClick={(e) => toggleFavoriteWorkspace(ws.id, e)}
-					aria-label={
-						isFav
-							? t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')
-							: t('launcher.pinWorkspace', { title: ws.title }, 'Pin {title}')
-					}
-					title={
-						isFav
-							? t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')
-							: t('launcher.pinWorkspace', { title: ws.title }, 'Pin {title}')
-					}
-					className={cn(
-						'inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer',
-						isFav
-							? 'text-warning hover:bg-muted'
-							: 'text-muted-foreground/50 hover:bg-muted hover:text-foreground'
-					)}
-				>
-					<DynamicIcon
-						name="star"
-						className={cn('size-3.5', isFav && 'fill-current')}
-						aria-hidden="true"
-					/>
-				</button>
+				{!workspace?.demoMode ? (
+					<button
+						type="button"
+						onClick={(e) => toggleFavoriteWorkspace(ws.id, e)}
+						aria-label={
+							isFav
+								? t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')
+								: t('launcher.pinWorkspace', { title: ws.title }, 'Pin {title}')
+						}
+						title={
+							isFav
+								? t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')
+								: t('launcher.pinWorkspace', { title: ws.title }, 'Pin {title}')
+						}
+						className={cn(
+							'inline-flex size-7 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer',
+							isFav
+								? 'text-warning hover:bg-muted'
+								: 'text-muted-foreground/50 hover:bg-muted hover:text-foreground'
+						)}
+					>
+						<DynamicIcon
+							name="star"
+							className={cn('size-3.5', isFav && 'fill-current')}
+							aria-hidden="true"
+						/>
+					</button>
+				) : null}
 			</li>
 		);
 	};

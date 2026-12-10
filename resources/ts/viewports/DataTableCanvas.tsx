@@ -210,7 +210,17 @@ export const DataTableCanvas: React.FC<ViewportCanvasProps> = ({
 						const recordId = String(record.id ?? idx);
 						const isSelected = selectedIds.includes(recordId);
 						const menuItems = rowMenuMap[idx] || [];
-						const rowLabel = String(record.title || record.label || record.name || recordId);
+						const rawTitle = record.title ?? record.label ?? record.name;
+						const rowLabel =
+							rawTitle &&
+							typeof rawTitle === 'object' &&
+							'label' in rawTitle &&
+							typeof (rawTitle as { label?: unknown }).label === 'string' &&
+							(rawTitle as { label: string }).label.trim() !== ''
+								? (rawTitle as { label: string }).label.trim()
+								: typeof rawTitle === 'string' || typeof rawTitle === 'number'
+									? String(rawTitle)
+									: recordId;
 						const recordDepth = Math.max(
 							0,
 							Math.min(5, Number(record._depth ?? record.depth ?? 0) || 0)

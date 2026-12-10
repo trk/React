@@ -74,14 +74,15 @@ export function useEditPresence({
 }: UseEditPresenceOptions): UseEditPresenceResult {
 	const normalizedKey = (resourceKey ?? '').trim();
 	const normalizedToken = (presenceToken ?? '').trim();
-	const isActive = Boolean(enabled && normalizedKey !== '' && typeof window !== 'undefined');
 
 	let sharedUserId = 0;
 	let sharedEndpointFromPage = '';
 	const page = safeUsePage();
 	const ws = (page?.props as Record<string, unknown> | undefined)?.workspace as
-		| { user?: { id?: unknown }; presenceEndpoint?: unknown }
+		| { user?: { id?: unknown }; presenceEndpoint?: unknown; demoMode?: unknown }
 		| undefined;
+	const isDemoMode = Boolean(ws?.demoMode);
+	const isActive = Boolean(enabled && !isDemoMode && normalizedKey !== '' && typeof window !== 'undefined');
 	if (ws?.user?.id) {
 		sharedUserId = Number(ws.user.id) || 0;
 	}

@@ -32,6 +32,7 @@ export interface RenderViewportCellContext {
 	colDef: ViewportColumn;
 	options?: RenderCellOptions;
 	dense?: boolean;
+	viewportLocked?: boolean;
 	editingCell: EditingCellState | null;
 	setEditingCell: (next: EditingCellState | null) => void;
 	hasDedicatedIconColumn: boolean;
@@ -66,6 +67,7 @@ export function renderViewportCellValue({
 	colDef,
 	options,
 	dense,
+	viewportLocked = false,
 	editingCell,
 	setEditingCell,
 	hasDedicatedIconColumn,
@@ -84,9 +86,11 @@ export function renderViewportCellValue({
 				? 'justify-center'
 				: 'justify-start';
 
+	const isEditable = Boolean(colDef.editable) && !viewportLocked;
+
 	if (colType === 'boolean' || colType === 'toggle' || colType === 'switch') {
 		const checked = Boolean(rawVal && rawVal !== '0' && rawVal !== 'false');
-		if (colDef.editable) {
+		if (isEditable) {
 			return (
 				<Switch
 					checked={checked}
@@ -403,7 +407,7 @@ export function renderViewportCellValue({
 	const hasComposition =
 		hasLeading || hasSubtitle || badges.length > 0 || copyValue !== '' || resolvedHref !== '' || locked;
 
-	if (colDef.editable && !hasLeading && !hasSubtitle && badges.length === 0 && copyValue === '' && !locked) {
+	if (isEditable && !hasLeading && !hasSubtitle && badges.length === 0 && copyValue === '' && !locked) {
 		const editableRawScalar =
 			rawVal !== null && typeof rawVal === 'object' ? displayStr : String(rawVal ?? '');
 		return (
@@ -442,7 +446,7 @@ export function renderViewportCellValue({
 
 	const editableRawScalar =
 		rawVal !== null && typeof rawVal === 'object' ? displayStr : String(rawVal ?? '');
-	const primaryNode = colDef.editable ? (
+	const primaryNode = isEditable ? (
 		<button
 			type="button"
 			data-rw-inline-edit-trigger={`${recordId}:${colKey}`}

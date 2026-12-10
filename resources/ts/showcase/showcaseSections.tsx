@@ -6,6 +6,10 @@ const { React, UI, Fields, Viewports, Utils } = runtime;
 const { cn, DynamicIcon } = Utils;
 const { useState } = React;
 const {
+	Accordion,
+	AccordionContent,
+	AccordionItem,
+	AccordionTrigger,
 	Alert,
 	AlertDescription,
 	AlertTitle,
@@ -18,6 +22,7 @@ const {
 	CardTitle,
 	CliBox,
 	CodePreview,
+	ConfirmDialog,
 	CopyValueButton,
 	Dialog,
 	EmptyState,
@@ -35,7 +40,10 @@ const {
 	PopoverTrigger,
 	Progress,
 	Skeleton,
+	SortableHandle,
+	SortableStatusRegion,
 	StatCard,
+	Stepper,
 	Table,
 	TableBody,
 	TableCell,
@@ -46,10 +54,19 @@ const {
 	TabsContent,
 	TabsList,
 	TabsTrigger,
+	Timeline,
+	ToastProvider,
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+	useSortableList,
+	useToast,
 } = UI;
 
 const { SchemaForm, FileFieldControl, ImageFieldControl, LinkFieldControl, RelationFieldControl } = Fields;
 const { DataViewport } = Viewports;
+const { DataGrid } = runtime.Grid;
 
 function CaseCard({
 	caseId,
@@ -713,7 +730,7 @@ export function OtherControlsShowcaseSection({ fixtures }: { fixtures: ShowcaseF
 				id="rw-sec-controls"
 				icon="sliders"
 				title="All Form Inputfield Controls"
-				subtitle="Text affixes, Secret, Number, Color, Tags, Combobox, Unit/Currency, Segmented, Spacing, Dual Range, OTP, Password, Markdown, Datetime, Choices, Tiptap, Icon, Rating, KeyValue, Repeater & Signature."
+				subtitle="Text affixes, Secret, Number, Color, Tags, Combobox, Unit/Currency, Segmented, Spacing, Dual Range, OTP, Password, Markdown, Phone, Intl Catalogs, Heading/Slug/Submit, ConditionBuilder, Choices, Tiptap Presets, Icon, Rating, KeyValue, Repeater & Signature."
 			/>
 
 			<CaseCard caseId="ctrl-text-datetime" title="Text, Secret, Number, Color, Datetime & Code Textarea" badge="inputs">
@@ -754,6 +771,22 @@ export function OtherControlsShowcaseSection({ fixtures }: { fixtures: ShowcaseF
 
 			<CaseCard caseId="ctrl-rich-structured" title="Tiptap, Custom Icon Picker, Rating, KeyValue, Repeater & Signature" badge="structured">
 				<SchemaForm schema={fixtures.controls.richAndStructuredSchema} />
+			</CaseCard>
+
+			<CaseCard caseId="ctrl-condition-builder" title="ConditionBuilderField · Empty, Multi-Group AND/OR + Field Comparison & Read-Only" badge="condition_builder">
+				<SchemaForm schema={fixtures.controls.conditionBuilderSchema} />
+			</CaseCard>
+
+			<CaseCard caseId="ctrl-phone-intl" title="PhoneField & Intl Catalog Selectors · Country, Countries, Timezone & Currency Code" badge="phone + intl">
+				<SchemaForm schema={fixtures.controls.phoneAndIntlSchema} />
+			</CaseCard>
+
+			<CaseCard caseId="ctrl-heading-submit" title="HeadingField, Connected SlugField & Split SubmitField Variants" badge="heading + slug + submit">
+				<SchemaForm schema={fixtures.controls.headingAndSubmitSchema} onSubmit={() => undefined} />
+			</CaseCard>
+
+			<CaseCard caseId="ctrl-tiptap-presets" title="Tiptap Preset Matrix · Core, Canvas (Slash + Handles) & Blocks (Mini-Blocks)" badge="tiptap presets">
+				<SchemaForm schema={fixtures.controls.tiptapPresetsSchema} />
 			</CaseCard>
 		</section>
 	);
@@ -862,9 +895,50 @@ export function DateTimeShowcaseSection({ fixtures }: { fixtures: ShowcaseFixtur
 	);
 }
 
-export function PrimitivesShowcaseSection({ fixtures }: { fixtures: ShowcaseFixtures }) {
+function PrimitivesShowcaseContent({ fixtures }: { fixtures: ShowcaseFixtures }) {
 	const [tabVal, setTabVal] = useState('overview');
 	const [dialogOpen, setDialogOpen] = useState(false);
+	const [confirmOpen, setConfirmOpen] = useState(false);
+	const [activeStep, setActiveStep] = useState(1);
+	const [gridDense, setGridDense] = useState(false);
+	const [gridSelection, setGridSelection] = useState<Record<string, boolean>>({});
+	const [sortableItems, setSortableItems] = useState([
+		{ id: 'slot-hero', label: 'Hero Banner', badge: 'Visible' },
+		{ id: 'slot-metrics', label: 'Key Metrics Strip', badge: 'Visible' },
+		{ id: 'slot-gallery', label: 'Project Gallery', badge: 'Draft' },
+		{ id: 'slot-faq', label: 'Technical FAQ Accordion', badge: 'Visible' },
+	]);
+	const toast = useToast();
+	const sortableList = useSortableList({
+		items: sortableItems,
+		getId: (item) => item.id,
+		getLabel: (item) => item.label,
+		onReorder: (next) => setSortableItems(next),
+	});
+
+	const gridRows = [
+		{ id: 'dg-1', control: 'ConditionBuilderField', bundle: 'InputfieldReactCondition.js', status: 'Ready', coverage: '100%' },
+		{ id: 'dg-2', control: 'PhoneField + Intl', bundle: 'ReactExtraFields.js', status: 'Ready', coverage: '100%' },
+		{ id: 'dg-3', control: 'Tiptap Canvas & Blocks', bundle: 'TiptapCanvas.js / TiptapBlocks.js', status: 'Ready', coverage: '100%' },
+		{ id: 'dg-4', control: 'DataGrid Engine', bundle: 'ReactGrid.js', status: 'Verified', coverage: '100%' },
+	];
+
+	const gridColumns = [
+		{ accessorKey: 'control' as const, header: 'Control / Engine', sortable: true },
+		{
+			accessorKey: 'bundle' as const,
+			header: 'Isolated Bundle',
+			sortable: true,
+			cell: ({ value }: { value: unknown }) => <span className="font-mono text-xs text-muted-foreground">{String(value ?? '')}</span>,
+		},
+		{
+			accessorKey: 'status' as const,
+			header: 'State',
+			align: 'center' as const,
+			cell: ({ value }: { value: unknown }) => <Badge variant="success">{String(value ?? '')}</Badge>,
+		},
+		{ accessorKey: 'coverage' as const, header: 'Coverage', align: 'right' as const },
+	];
 
 	return (
 		<section data-rw-showcase-section="primitives" aria-labelledby="rw-sec-primitives" className="space-y-4">
@@ -872,7 +946,7 @@ export function PrimitivesShowcaseSection({ fixtures }: { fixtures: ShowcaseFixt
 				id="rw-sec-primitives"
 				icon="layout-grid"
 				title="UI Primitives, Patterns & Viewports"
-				subtitle="Buttons, Badges, Alerts, StatCards, DataViewport (Table & Cards), Tabs, Progress, Skeleton, CliBox, CodePreview, EmptyState, Dialog, Popover, and Menu."
+				subtitle="Buttons, Badges, Alerts, StatCards, Accordion, Stepper, Timeline, Tooltip, ConfirmDialog, Toast, DataGrid, Sortable List, DataViewport (Table & Cards with Bulk Selection), Tabs, Progress, Skeleton, CliBox, CodePreview, EmptyState, Dialog, Popover, and Menu."
 			/>
 
 			<CaseCard caseId="prim-stats" title="StatCard 4-Column Dashboard Strip" badge="StatCard">
@@ -1016,13 +1090,162 @@ export function PrimitivesShowcaseSection({ fixtures }: { fixtures: ShowcaseFixt
 				</CaseCard>
 			</div>
 
-			<CaseCard caseId="prim-viewport-table" title="DataViewport · Table Mode" badge="MarkupReactTable">
+			<CaseCard caseId="prim-patterns-extended" title="Accordion, Stepper, Timeline, Tooltip, ConfirmDialog & Toast" badge="patterns">
+				<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+					<div className="space-y-4 min-w-0">
+						<Stepper
+							currentStep={activeStep}
+							onStepClick={(idx) => setActiveStep(idx)}
+							steps={[
+								{ id: 'audit', title: 'Discovery', description: 'Inventory surfaces' },
+								{ id: 'fix', title: 'Remediation', description: 'Apply surgical fixes' },
+								{ id: 'verify', title: 'Sign-Off', description: 'Pixel & E2E check' },
+							]}
+						/>
+						<Accordion defaultValue={['acc-layering']}>
+							<AccordionItem value="acc-layering">
+								<AccordionTrigger icon="layers">Strict Asset Isolation</AccordionTrigger>
+								<AccordionContent>
+									Companion sub-modules compile to dedicated entry bundles and load strictly on demand.
+								</AccordionContent>
+							</AccordionItem>
+							<AccordionItem value="acc-a11y">
+								<AccordionTrigger icon="shield-check">Keyboard & Focus Discipline</AccordionTrigger>
+								<AccordionContent>
+									Interactive overlays mount inside PortalRoot with Escape dismissal and visible focus rings.
+								</AccordionContent>
+							</AccordionItem>
+						</Accordion>
+						<div className="flex flex-wrap items-center gap-2">
+							<TooltipProvider>
+								<Tooltip>
+									<TooltipTrigger render={<Button type="button" variant="outline" size="xs" icon="info">Hover Tooltip</Button>} />
+									<TooltipContent>Tooltip verifies floating contrast and viewport clamping.</TooltipContent>
+								</Tooltip>
+							</TooltipProvider>
+							<Button type="button" variant="outline" size="xs" icon="alert-triangle" onClick={() => setConfirmOpen(true)}>
+								Open ConfirmDialog
+							</Button>
+							<Button
+								type="button"
+								variant="secondary"
+								size="xs"
+								icon="bell"
+								onClick={() =>
+									toast.add({
+										title: 'Showcase Notification',
+										description: 'Toast rendered cleanly through PortalRoot.',
+										type: 'success',
+									})
+								}
+							>
+								Trigger Toast
+							</Button>
+						</div>
+					</div>
+					<div className="min-w-0">
+						<Timeline
+							items={[
+								{
+									id: 'tl-1',
+									title: 'Schema Contract Validated',
+									description: 'All 40+ field controls verified against strict TypeScript definitions.',
+									timestamp: '10:15',
+									icon: 'check',
+									tone: 'success',
+								},
+								{
+									id: 'tl-2',
+									title: 'Responsive Breakpoints Audited',
+									description: 'Direct, 375px, 420px, 768px, and 1280px frames scanned with zero overflow.',
+									timestamp: '10:32',
+									icon: 'monitor',
+									tone: 'primary',
+								},
+								{
+									id: 'tl-3',
+									title: 'Bundle Cap Guarded',
+									description: 'ReactInertia.js stays under the 700 KB budget while optional engines lazy-load.',
+									timestamp: '10:48',
+									icon: 'shield-check',
+									tone: 'default',
+								},
+							]}
+						/>
+					</div>
+				</div>
+			</CaseCard>
+
+			<CaseCard caseId="prim-datagrid-sortable" title="DataGrid Engine & Interactive Sortable List" badge="DataGrid + Sortable">
+				<div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+					<div className="lg:col-span-8 min-w-0 space-y-2">
+						<div className="flex items-center justify-between gap-2">
+							<span className="text-xs font-medium text-muted-foreground">DataGrid (Sortable & Selectable)</span>
+							<Button type="button" size="xs" variant="outline" onClick={() => setGridDense((prev) => !prev)}>
+								{gridDense ? 'Standard Density' : 'Compact Density'}
+							</Button>
+						</div>
+						<DataGrid
+							data={gridRows}
+							columns={gridColumns}
+							getRowId={(row) => row.id}
+							dense={gridDense}
+							enableRowSelection={true}
+							rowSelection={gridSelection}
+							onRowSelectionChange={setGridSelection}
+						/>
+					</div>
+					<div className="lg:col-span-4 min-w-0 space-y-2">
+						<span className="text-xs font-medium text-muted-foreground">useSortableList + SortableHandle</span>
+						<SortableStatusRegion message={sortableList.statusMessage} />
+						<div
+							{...sortableList.getContainerProps()}
+							className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
+						>
+							{sortableItems.map((item, idx) => (
+								<div
+									key={item.id}
+									{...sortableList.getItemProps(item)}
+									className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs"
+								>
+									<div className="flex min-w-0 items-center gap-2">
+										<SortableHandle size="xs" {...sortableList.getHandleProps(item, idx)} />
+										<span className="truncate font-medium text-foreground">{item.label}</span>
+									</div>
+									<Badge variant={item.badge === 'Visible' ? 'success' : 'secondary'} className="shrink-0 text-[10px]">
+										{item.badge}
+									</Badge>
+								</div>
+							))}
+						</div>
+					</div>
+				</div>
+			</CaseCard>
+
+			<CaseCard caseId="prim-viewport-table" title="DataViewport · Table Mode (Bulk Selection)" badge="MarkupReactTable">
 				<DataViewport state={fixtures.primitives.viewportTableState} />
 			</CaseCard>
 
-			<CaseCard caseId="prim-viewport-cards" title="DataViewport · Cards Mode" badge="MarkupReactCards">
+			<CaseCard caseId="prim-viewport-cards" title="DataViewport · Cards Mode (Bulk Selection)" badge="MarkupReactCards">
 				<DataViewport state={fixtures.primitives.viewportCardsState} />
 			</CaseCard>
+
+			<ConfirmDialog
+				open={confirmOpen}
+				onOpenChange={setConfirmOpen}
+				title="Confirm Destructive Action"
+				description="Verifies acknowledgement checkbox gating, focus management, and high-contrast danger button styling."
+				variant="danger"
+				confirmLabel="Proceed"
+				onConfirm={() => {
+					setConfirmOpen(false);
+					toast.add({
+						title: 'Confirmed',
+						description: 'ConfirmDialog action completed in Showcase sandbox.',
+						type: 'warning',
+					});
+				}}
+			/>
 
 			<Dialog
 				open={dialogOpen}
@@ -1041,5 +1264,13 @@ export function PrimitivesShowcaseSection({ fixtures }: { fixtures: ShowcaseFixt
 				</p>
 			</Dialog>
 		</section>
+	);
+}
+
+export function PrimitivesShowcaseSection({ fixtures }: { fixtures: ShowcaseFixtures }) {
+	return (
+		<ToastProvider>
+			<PrimitivesShowcaseContent fixtures={fixtures} />
+		</ToastProvider>
 	);
 }

@@ -77,6 +77,10 @@ export interface ShowcaseFixtures {
 		spacingAndRangeSchema: SchemaFormPayload;
 		otpAndPasswordSchema: SchemaFormPayload;
 		markdownSchema: SchemaFormPayload;
+		conditionBuilderSchema: SchemaFormPayload;
+		phoneAndIntlSchema: SchemaFormPayload;
+		headingAndSubmitSchema: SchemaFormPayload;
+		tiptapPresetsSchema: SchemaFormPayload;
 	};
 	datetime: {
 		dateSchema: SchemaFormPayload;
@@ -988,7 +992,7 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 			id: '105',
 			label: 'Modular Field Assembly Kits',
 			subtitle: 'sector · #105',
-			icon: 'package',
+			icon: 'layers',
 		},
 	];
 
@@ -1153,7 +1157,8 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 			{
 				name: 'ctx_featured',
 				type: 'toggle',
-				label: 'Pin to Hero (4 cols)',
+				label: 'Hero Placement (4 cols)',
+				checkboxLabel: 'Pin to Hero',
 				colSpan: 4,
 				checked: true,
 				value: true,
@@ -1849,7 +1854,7 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 			title: { label: 'ImageField Multi Grid', subtitle: '0 / 1 / 4 items + cropper', thumb: sampleUrls.landscape, href: '#rec-media' },
 			category: { badge: { label: 'Media', variant: 'primary' as const } },
 			status: { badge: { label: 'Verified', variant: 'success' as const, dot: true } },
-			updated: '375 · 420 · 768 · 1280px',
+			updated: '375–1280px',
 		},
 		{
 			id: 'rec_link',
@@ -1867,6 +1872,11 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 		},
 	];
 
+	const viewportBulkActions = {
+		verify: { label: 'Mark Verified', icon: 'check-circle-2' },
+		archive: { label: 'Archive Selected', icon: 'trash-2', variant: 'destructive' },
+	};
+
 	const viewportTableState: ViewportState = {
 		componentId: 'showcase_table',
 		title: 'Component Coverage',
@@ -1876,7 +1886,8 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 		total: 3,
 		page: 1,
 		limit: 10,
-		selectable: false,
+		selectable: true,
+		bulkActions: viewportBulkActions,
 		showCreateButton: false,
 	};
 
@@ -1889,7 +1900,8 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 		total: 3,
 		page: 1,
 		limit: 10,
-		selectable: false,
+		selectable: true,
+		bulkActions: viewportBulkActions,
 		showCreateButton: false,
 	};
 
@@ -2406,7 +2418,7 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 			{
 				name: 'dt_date_bounded',
 				type: 'date',
-				label: 'Booking Date (Bounded Nov–Dec 2026)',
+				label: 'Booking Date (Bounded)',
 				min: '2026-11-01',
 				max: '2026-12-31',
 				colSpan: 4,
@@ -2571,6 +2583,300 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 		],
 	};
 
+	const showcaseConditionFields = [
+		{ key: 'status', label: 'Status', type: 'select' as const, options: [
+			{ value: 'published', label: 'Published' },
+			{ value: 'draft', label: 'Draft' },
+			{ value: 'archived', label: 'Archived' },
+		] },
+		{ key: 'price', label: 'Unit Price', type: 'number' as const },
+		{ key: 'budget', label: 'Max Budget', type: 'number' as const },
+		{ key: 'country', label: 'Country', type: 'text' as const },
+		{ key: 'featured', label: 'Featured', type: 'boolean' as const },
+		{ key: 'publish_date', label: 'Publish Date', type: 'date' as const },
+	];
+
+	const conditionBuilderSchema: SchemaFormPayload = {
+		id: 'sc_ctrl_condition_builder',
+		isFragment: true,
+		dirtyGuard: false,
+		fields: [
+			{
+				name: 'ctrl_cond_empty',
+				type: 'condition_builder',
+				label: 'Visibility Rules (Empty)',
+				colSpan: 12,
+				conditionFields: showcaseConditionFields,
+				allowFieldComparison: true,
+				allowNegate: true,
+				showSummary: true,
+				emptyMessage: 'No visibility conditions configured yet. Add a rule to target specific records.',
+				value: { match: 'all', groups: [] },
+			},
+			{
+				name: 'ctrl_cond_populated',
+				type: 'condition_builder',
+				label: 'Eligibility Matrix (2 Groups · AND/OR · Negate · Field Comparison)',
+				colSpan: 12,
+				conditionFields: showcaseConditionFields,
+				allowFieldComparison: true,
+				allowNegate: true,
+				showSummary: true,
+				value: {
+					match: 'all',
+					groups: [
+						{
+							id: 'grp_primary',
+							match: 'all',
+							rules: [
+								{ id: 'rule_1', field: 'status', operator: 'eq', value: 'published' },
+								{ id: 'rule_2', field: 'price', operator: 'lte', value: 'budget', valueSource: 'field' },
+							],
+						},
+						{
+							id: 'grp_exclusion',
+							match: 'any',
+							negate: true,
+							rules: [
+								{ id: 'rule_3', field: 'country', operator: 'contains', value: 'XX' },
+								{ id: 'rule_4', field: 'featured', operator: 'is_false', value: '' },
+							],
+						},
+					],
+				},
+			},
+			{
+				name: 'ctrl_cond_readonly',
+				type: 'condition_builder',
+				label: 'Locked Policy Rules (Read-Only)',
+				colSpan: 12,
+				readOnly: true,
+				conditionFields: showcaseConditionFields,
+				showSummary: true,
+				value: {
+					match: 'all',
+					groups: [
+						{
+							id: 'grp_ro',
+							match: 'all',
+							rules: [
+								{ id: 'rule_ro_1', field: 'status', operator: 'eq', value: 'published' },
+							],
+						},
+					],
+				},
+			},
+		],
+	};
+
+	const phoneAndIntlSchema: SchemaFormPayload = {
+		id: 'sc_ctrl_phone_intl',
+		isFragment: true,
+		dirtyGuard: false,
+		fields: [
+			{
+				name: 'ctrl_phone_empty',
+				type: 'phone',
+				label: 'Support Phone (Empty · Default TR)',
+				defaultCountry: 'TR',
+				preferredCountries: ['TR', 'DE', 'GB', 'US'],
+				colSpan: 6,
+				value: '',
+			},
+			{
+				name: 'ctrl_phone_populated',
+				type: 'phone',
+				label: 'Primary Contact (Populated E.164)',
+				defaultCountry: 'TR',
+				preferredCountries: ['TR', 'DE', 'GB', 'US'],
+				colSpan: 6,
+				value: '+905321234567',
+			},
+			{
+				name: 'ctrl_phone_readonly',
+				type: 'phone',
+				label: 'Verified Dispatch Line (Read-Only)',
+				defaultCountry: 'DE',
+				readOnly: true,
+				colSpan: 6,
+				value: '+4930901820',
+			},
+			{
+				name: 'ctrl_phone_error',
+				type: 'phone',
+				label: 'Emergency Number (Validation Error)',
+				defaultCountry: 'US',
+				required: true,
+				colSpan: 6,
+				value: '+1555',
+				error: 'Enter a complete international phone number.',
+			},
+			{
+				name: 'ctrl_intl_country',
+				type: 'country',
+				label: 'Origin Country (Single)',
+				colSpan: 3,
+				value: 'TR',
+				options: [
+					{ value: 'TR', label: 'TR — Türkiye' },
+					{ value: 'DE', label: 'DE — Germany' },
+					{ value: 'GB', label: 'GB — United Kingdom' },
+					{ value: 'FR', label: 'FR — France' },
+					{ value: 'US', label: 'US — United States' },
+					{ value: 'NL', label: 'NL — Netherlands' },
+				],
+			},
+			{
+				name: 'ctrl_intl_countries',
+				type: 'countries',
+				label: 'Shipping Markets (Multi)',
+				colSpan: 3,
+				value: ['TR', 'DE', 'GB'],
+				options: [
+					{ value: 'TR', label: 'TR — Türkiye' },
+					{ value: 'DE', label: 'DE — Germany' },
+					{ value: 'GB', label: 'GB — United Kingdom' },
+					{ value: 'FR', label: 'FR — France' },
+					{ value: 'ES', label: 'ES — Spain' },
+					{ value: 'IT', label: 'IT — Italy' },
+				],
+			},
+			{
+				name: 'ctrl_intl_timezone',
+				type: 'timezone',
+				label: 'Reporting Timezone',
+				colSpan: 3,
+				value: 'Europe/Istanbul',
+				options: [
+					{ value: 'UTC', label: 'UTC (UTC+00:00)' },
+					{ value: 'Europe/London', label: 'Europe/London (UTC+00:00)' },
+					{ value: 'Europe/Berlin', label: 'Europe/Berlin (UTC+01:00)' },
+					{ value: 'Europe/Istanbul', label: 'Europe/Istanbul (UTC+03:00)' },
+					{ value: 'America/New_York', label: 'America/New_York (UTC-05:00)' },
+				],
+			},
+			{
+				name: 'ctrl_intl_currency_code',
+				type: 'currency_code',
+				label: 'Settlement Currency',
+				colSpan: 3,
+				value: 'EUR',
+				options: [
+					{ value: 'EUR', label: 'EUR — Euro (€)' },
+					{ value: 'USD', label: 'USD — US Dollar ($)' },
+					{ value: 'GBP', label: 'GBP — British Pound (£)' },
+					{ value: 'TRY', label: 'TRY — Turkish Lira (₺)' },
+					{ value: 'CHF', label: 'CHF — Swiss Franc (CHF)' },
+				],
+			},
+		],
+	};
+
+	const headingAndSubmitSchema: SchemaFormPayload = {
+		id: 'sc_ctrl_heading_submit',
+		isFragment: true,
+		dirtyGuard: false,
+		fields: [
+			{
+				name: 'ctrl_section_heading',
+				type: 'heading',
+				label: 'Publishing Metadata & Action Controls',
+				description: 'HeadingField visually separates logical form groups without introducing nested card borders.',
+				colSpan: 12,
+			},
+			{
+				name: 'slug_source_title',
+				type: 'text',
+				label: 'Document Title (Slug Source)',
+				colSpan: 6,
+				value: 'Coastal Architecture Field Guide 2026',
+			},
+			{
+				name: 'ctrl_connected_slug',
+				type: 'slug',
+				label: 'URL Slug (Live Connected)',
+				colSpan: 6,
+				connection: {
+					type: 'slug',
+					sourceField: 'slug_source_title',
+				},
+				value: 'coastal-architecture-field-guide-2026',
+			},
+			{
+				name: 'ctrl_submit_primary',
+				type: 'submit',
+				label: 'Save & Publish',
+				icon: 'check',
+				colSpan: 4,
+				actions: [
+					{ value: 'save_exit', label: 'Save + Exit', icon: 'log-out' },
+					{ value: 'save_next', label: 'Save + Next', icon: 'arrow-right' },
+					{ value: 'save_draft', label: 'Save as Draft', icon: 'file-text' },
+				],
+			},
+			{
+				name: 'ctrl_submit_secondary',
+				type: 'submit',
+				label: 'Save Draft',
+				icon: 'file-text',
+				colSpan: 4,
+			},
+			{
+				name: 'ctrl_submit_danger',
+				type: 'submit',
+				label: 'Delete Record',
+				icon: 'trash-2',
+				danger: true,
+				colSpan: 4,
+			},
+		],
+	};
+
+	const tiptapPresetsSchema: SchemaFormPayload = {
+		id: 'sc_ctrl_tiptap_presets',
+		isFragment: true,
+		dirtyGuard: false,
+		fields: [
+			{
+				name: 'ctrl_tiptap_core',
+				type: 'tiptap',
+				label: 'Tiptap · Core Preset (Minimal Inline Formatting)',
+				colSpan: 6,
+				tiptapConfig: {
+					preset: 'core',
+					height: 150,
+				},
+				value: '<p>Lightweight <strong>core</strong> rich-text preset for concise summaries, captions, and inline notes.</p>',
+			},
+			{
+				name: 'ctrl_tiptap_canvas',
+				type: 'tiptap',
+				label: 'Tiptap · Canvas Preset (Inline Mode + Slash Menu + Block Handles)',
+				colSpan: 6,
+				tiptapConfig: {
+					preset: 'canvas',
+					inlineMode: 1,
+					slashMenu: 1,
+					blockHandles: true,
+					height: 150,
+				},
+				value: '<h3>Document Canvas</h3><p>Type <code>/</code> to trigger the slash command palette or drag blocks via handles.</p>',
+			},
+			{
+				name: 'ctrl_tiptap_blocks',
+				type: 'tiptap',
+				label: 'Tiptap · Blocks Preset (Callout, Details & Pullquote Mini-Blocks)',
+				colSpan: 12,
+				tiptapConfig: {
+					preset: 'blocks',
+					miniBlocks: ['callout', 'details', 'pullquote'],
+					height: 220,
+				},
+				value: '<div data-mini-block="callout" data-tone="info"><p><strong>Editorial Callout:</strong> Structured mini-blocks remain isolated inside semantic HTML containers.</p></div><details data-mini-block="details"><summary>Technical Specification Summary</summary><p>Expandable details blocks verify nested typography and keyboard disclosure behavior.</p></details>',
+			},
+		],
+	};
+
 	return {
 		languages: baseLanguages,
 		sampleUrls,
@@ -2636,6 +2942,10 @@ export function buildShowcaseFixtures(sampleBaseUrl: string): ShowcaseFixtures {
 			spacingAndRangeSchema,
 			otpAndPasswordSchema,
 			markdownSchema,
+			conditionBuilderSchema,
+			phoneAndIntlSchema,
+			headingAndSubmitSchema,
+			tiptapPresetsSchema,
 		},
 		datetime: {
 			dateSchema: dtDateSchema,

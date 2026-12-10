@@ -339,58 +339,53 @@ export function DatetimeField(props: ReactInputfieldProps): React.ReactElement {
 
 	return (
 		<div
-			className="flex items-center gap-1.5 min-w-0 max-w-full"
+			className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full"
 			data-rw-control="datetime"
 			data-rw-datetime-kind={kind}
 		>
-			<div className="relative flex-1 min-w-0">
-				<Input
-					ref={inputRef}
-					id={props.id}
-					name={props.name}
-					type="text"
-					value={textValue}
-					onChange={(e) => {
-						const next = e.target.value;
-						const parts = resolveDatetimeParts(next, dt, kind === 'time' ? 'time' : htmlType);
-						setTextValue(next);
-						setDatePart(parts.date);
-						setTimePart(parts.time);
-						props.onValueChange?.(props.name, next);
-					}}
-					placeholder={props.placeholder || defaultPlaceholder}
-					readOnly={props.readOnly}
-					disabled={props.disabled}
-					required={props.required}
-					aria-invalid={hasError || undefined}
-					aria-describedby={props.describedBy}
-					className={cn(
-						'font-mono text-xs tabular-nums min-w-0',
-						!locked && textValue && 'pr-7',
-						hasError && 'border-destructive focus-visible:ring-destructive/40',
-					)}
-					{...(props.dataAttributes ?? {})}
-				/>
-				{!locked && textValue ? (
-					<button
-						type="button"
-						onClick={clearDate}
-						aria-label={kind === 'time' ? t('calendar.clearTime', 'Clear time') : t('form.clearDate', 'Clear date')}
-						title={kind === 'time' ? t('calendar.clearTime', 'Clear time') : t('form.clearDate', 'Clear date')}
-						className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-					>
-						<DynamicIcon name="x" aria-hidden="true" className="size-3.5" />
-					</button>
-				) : null}
-			</div>
+			<div className="flex flex-1 items-center gap-1.5 min-w-[11rem] max-w-full">
+				<div className="relative flex-1 min-w-0">
+					<Input
+						ref={inputRef}
+						id={props.id}
+						name={props.name}
+						type="text"
+						value={textValue}
+						onChange={(e) => {
+							const next = e.target.value;
+							const parts = resolveDatetimeParts(next, dt, kind === 'time' ? 'time' : htmlType);
+							setTextValue(next);
+							setDatePart(parts.date);
+							setTimePart(parts.time);
+							props.onValueChange?.(props.name, next);
+						}}
+						placeholder={props.placeholder || defaultPlaceholder}
+						readOnly={props.readOnly}
+						disabled={props.disabled}
+						required={props.required}
+						aria-invalid={hasError || undefined}
+						aria-describedby={props.describedBy}
+						className={cn(
+							'font-mono text-xs tabular-nums min-w-0',
+							!locked && textValue && 'pr-8',
+							hasError && 'border-destructive focus-visible:ring-destructive/40',
+						)}
+						{...(props.dataAttributes ?? {})}
+					/>
+					{!locked && textValue ? (
+						<button
+							type="button"
+							onClick={clearDate}
+							aria-label={kind === 'time' ? t('calendar.clearTime', 'Clear time') : t('form.clearDate', 'Clear date')}
+							title={kind === 'time' ? t('calendar.clearTime', 'Clear time') : t('form.clearDate', 'Clear date')}
+							className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+						>
+							<DynamicIcon name="x" aria-hidden="true" className="size-3.5" />
+						</button>
+					) : null}
+				</div>
 
-			{timezone ? (
-				<Badge variant="outline" mono className="hidden sm:inline-flex shrink-0 text-[10px]">
-					{timezone}
-				</Badge>
-			) : null}
-
-			{!locked ? (
+				{!locked ? (
 				<Popover
 					open={open}
 					onOpenChange={(nextOpen) => {
@@ -520,6 +515,13 @@ export function DatetimeField(props: ReactInputfieldProps): React.ReactElement {
 						)}
 					</PopoverContent>
 				</Popover>
+			) : null}
+			</div>
+
+			{timezone ? (
+				<Badge variant="outline" mono className="shrink-0 text-[10px]">
+					{timezone}
+				</Badge>
 			) : null}
 		</div>
 	);

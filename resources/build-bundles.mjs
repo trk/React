@@ -34,4 +34,4 @@ for (const fileName of readdirSync(DIST_DIR)) {
 	}
 }
 
-console.log(`Built core runtime and ${ISOLATED_BUILD_ENTRIES.length} isolated submodule bundles cleanly.`);
+process.stdout.write(`Built core runtime and ${ISOLATED_BUILD_ENTRIES.length} isolated submodule bundles cleanly.\n`);

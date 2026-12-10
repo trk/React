@@ -72,8 +72,11 @@ export function withWorkspaceShellUrl(
 		const adminRootAttr =
 			explicitAdminRoot ||
 			(typeof document !== 'undefined'
-				? document.documentElement.getAttribute('data-rw-admin-root') || '/processwire/'
-				: '/processwire/');
+				? document.documentElement.getAttribute('data-rw-admin-root') || ''
+				: '');
+		if (!adminRootAttr) {
+			return rawUrl;
+		}
 		let launcherAttr =
 			explicitLauncherUrl ||
 			(typeof document !== 'undefined'
@@ -196,8 +199,11 @@ export function visitSameModuleHref(rawUrl: string): boolean {
 		}
 		const adminRootAttr =
 			typeof document !== 'undefined'
-				? document.documentElement.getAttribute('data-rw-admin-root') || '/processwire/'
-				: '/processwire/';
+				? document.documentElement.getAttribute('data-rw-admin-root') || ''
+				: '';
+		if (!adminRootAttr) {
+			return false;
+		}
 		const adminRoot = adminRootAttr.replace(/\/+$/, '') + '/';
 		const curPath = window.location.pathname.replace(/\/+$/, '') + '/';
 		const tgtPath = target.pathname.replace(/\/+$/, '') + '/';

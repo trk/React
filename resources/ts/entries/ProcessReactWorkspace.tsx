@@ -120,6 +120,7 @@ export function WorkspaceLauncher({
 	const page = usePage<{ workspace?: WorkspaceSharedContext }>();
 	const { t } = useTranslations('core');
 	const workspace = page.props.workspace;
+	const isDemoMode = Boolean(workspace?.demoMode);
 	const prefsEndpoint = rawPrefsEndpoint || workspace?.prefsEndpoint || '/_react/workspace-prefs';
 	const safeShowcaseUrl = debugShowcaseUrl ? sanitizeHref(debugShowcaseUrl) : '';
 
@@ -460,6 +461,9 @@ export function WorkspaceLauncher({
 	});
 
 	const handleExportLayout = async () => {
+		if (isDemoMode) {
+			return;
+		}
 		const preset = buildLayoutPresetObject();
 		const serialized = JSON.stringify(preset, null, 2);
 
@@ -504,6 +508,9 @@ export function WorkspaceLauncher({
 	};
 
 	const handleApplyImportedLayout = async () => {
+		if (isDemoMode) {
+			return;
+		}
 		setImportError('');
 		const trimmed = importJsonText.trim();
 		if (!trimmed) {
@@ -643,20 +650,22 @@ export function WorkspaceLauncher({
 							<span>{debugShowcaseLabel || 'UI Showcase'}</span>
 						</a>
 					) : null}
-					<Button
-						variant={customizerOpen ? 'primary' : 'outline'}
-						size="sm"
-						icon="sliders"
-						onClick={() => {
-							setActiveSection('overview');
-							setCustomizerOpen((prev) => !prev);
-						}}
-						data-rw-customize-dashboard
-					>
-						{customizerOpen
-							? t('launcher.doneCustomizing', 'Done Customizing')
-							: t('launcher.customizeLayout', 'Customize Layout')}
-					</Button>
+					{!isDemoMode ? (
+						<Button
+							variant={customizerOpen ? 'primary' : 'outline'}
+							size="sm"
+							icon="sliders"
+							onClick={() => {
+								setActiveSection('overview');
+								setCustomizerOpen((prev) => !prev);
+							}}
+							data-rw-customize-dashboard
+						>
+							{customizerOpen
+								? t('launcher.doneCustomizing', 'Done Customizing')
+								: t('launcher.customizeLayout', 'Customize Layout')}
+						</Button>
+					) : null}
 					<Button
 						variant="outline"
 						size="sm"
@@ -796,22 +805,24 @@ export function WorkspaceLauncher({
 											<span>{ws.title}</span>
 										</span>
 									)}
-									<button
-										type="button"
-										onClick={() => handleToggleFavorite(ws.id)}
-										title={t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')}
-										aria-label={t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')}
-										className="inline-flex size-6 pointer-coarse:size-9 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-									>
-										<DynamicIcon name="x" className="size-3" />
-									</button>
+									{!isDemoMode ? (
+										<button
+											type="button"
+											onClick={() => handleToggleFavorite(ws.id)}
+											title={t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')}
+											aria-label={t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}')}
+											className="inline-flex size-6 pointer-coarse:size-9 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+										>
+											<DynamicIcon name="x" className="size-3" />
+										</button>
+									) : null}
 								</div>
 							))}
 						</section>
 					) : null}
 
 					{/* Dashboard Customizer & Layout Export/Import Panel */}
-					{customizerOpen ? (
+					{!isDemoMode && customizerOpen ? (
 						<Card className="p-4 sm:p-5 border-primary/30 bg-muted/15" data-rw-dashboard-customizer>
 							<div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between border-b border-border pb-3.5">
 								<div>
@@ -959,7 +970,7 @@ export function WorkspaceLauncher({
 
 					{/* Live Operational Bento Grid */}
 					<section aria-label={t('launcher.operationalOverview', 'Operational Overview')} className="space-y-4" data-rw-widgets-section>
-						{prefs.hiddenWidgets.length > 0 && !customizerOpen ? (
+						{!isDemoMode && prefs.hiddenWidgets.length > 0 && !customizerOpen ? (
 							<div className="flex items-center justify-end">
 								<button
 									type="button"
@@ -1428,24 +1439,26 @@ export function WorkspaceLauncher({
 															{ws.badge}
 														</Badge>
 													) : null}
-													<button
-														type="button"
-														data-rw-favorite-toggle={ws.id}
-														onClick={() => handleToggleFavorite(ws.id)}
-														title={isFav ? t('launcher.unpinFromSidebar', 'Unpin from sidebar') : t('launcher.pinToSidebar', 'Pin to sidebar')}
-														aria-label={isFav ? t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}') : t('launcher.pinWorkspace', { title: ws.title }, 'Pin {title}')}
-														className={cn(
-															'inline-flex size-8 items-center justify-center rounded-md border transition-colors cursor-pointer',
-															isFav
-																? 'border-warning/40 bg-warning/10 text-warning'
-																: 'border-border bg-background text-muted-foreground hover:text-foreground'
-														)}
-													>
-														<DynamicIcon
-															name="star"
-															className={cn('size-4', isFav && 'fill-current')}
-														/>
-													</button>
+													{!isDemoMode ? (
+														<button
+															type="button"
+															data-rw-favorite-toggle={ws.id}
+															onClick={() => handleToggleFavorite(ws.id)}
+															title={isFav ? t('launcher.unpinFromSidebar', 'Unpin from sidebar') : t('launcher.pinToSidebar', 'Pin to sidebar')}
+															aria-label={isFav ? t('launcher.unpinWorkspace', { title: ws.title }, 'Unpin {title}') : t('launcher.pinWorkspace', { title: ws.title }, 'Pin {title}')}
+															className={cn(
+																'inline-flex size-8 items-center justify-center rounded-md border transition-colors cursor-pointer',
+																isFav
+																	? 'border-warning/40 bg-warning/10 text-warning'
+																	: 'border-border bg-background text-muted-foreground hover:text-foreground'
+															)}
+														>
+															<DynamicIcon
+																name="star"
+																className={cn('size-4', isFav && 'fill-current')}
+															/>
+														</button>
+													) : null}
 												</div>
 											</div>
 

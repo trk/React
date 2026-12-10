@@ -47,6 +47,11 @@ export * from './types';
 export * from './shared';
 export * from './mediaUtils';
 export * from './controls';
+export {
+	DatetimeField as DatetimeFieldControl,
+	DateRangeField as DateRangeFieldControl,
+	RangeField as RangeFieldControl,
+} from './controls';
 export * from './validation';
 export { valibot };
 export {

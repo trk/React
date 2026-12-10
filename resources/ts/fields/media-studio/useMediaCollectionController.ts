@@ -173,9 +173,10 @@ export function useMediaCollectionController({
 		(nextItems: StudioMediaItem[], nextQueued: QueuedMediaEntry[] = queuedEntriesRef.current) => {
 			const activeNames = nextItems.filter((i) => !i.markedForDelete).map((i) => i.name);
 			props.onValueChange?.(props.name, [...activeNames, ...nextQueued.map((q) => q.file.name)]);
+			props.onQueuedFilesChange?.(nextQueued.map((q) => q.file));
 			notifyHostFormChanged(rootRef.current);
 		},
-		[props.name, props.onValueChange]
+		[props.name, props.onValueChange, props.onQueuedFilesChange]
 	);
 
 	const sortable = useSortableList({

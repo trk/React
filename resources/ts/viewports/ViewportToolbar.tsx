@@ -309,15 +309,17 @@ export function ViewportToolbar({
 										>
 											{sDef.label}
 										</Button>
-										<button
-											type="button"
-											onClick={() => onRequestDeleteView({ key: fullKey, label: sDef.label })}
-											className="inline-flex min-h-6 min-w-6 pointer-coarse:min-h-9 pointer-coarse:min-w-9 items-center justify-center rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-											aria-label={t('viewport.deleteSavedView', 'Delete saved view')}
-											title={t('viewport.deleteSavedView', 'Delete saved view')}
-										>
-											<DynamicIcon name="x" className="size-3" />
-										</button>
+										{state.saveViewEnabled && !state.locked ? (
+											<button
+												type="button"
+												onClick={() => onRequestDeleteView({ key: fullKey, label: sDef.label })}
+												className="inline-flex min-h-6 min-w-6 pointer-coarse:min-h-9 pointer-coarse:min-w-9 items-center justify-center rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+												aria-label={t('viewport.deleteSavedView', 'Delete saved view')}
+												title={t('viewport.deleteSavedView', 'Delete saved view')}
+											>
+												<DynamicIcon name="x" className="size-3" />
+											</button>
+										) : null}
 									</div>
 								);
 							})}

@@ -189,6 +189,31 @@ export const DataViewport: React.FC<ViewportState | Record<string, unknown>> = (
 		async (action: string, payload: Record<string, unknown> = {}) => {
 			const safeEndpoint = sanitizeSameOriginUrl(state.endpoint);
 			if (!safeEndpoint || !state.stateToken) {
+				if (action === 'select_row') {
+					const rowId = String(payload.id ?? '');
+					if (rowId !== '') {
+						setState((prev) => {
+							const current = Array.isArray(prev.selectedIds) ? prev.selectedIds : [];
+							const next = current.includes(rowId)
+								? current.filter((id) => id !== rowId)
+								: [...current, rowId];
+							return { ...prev, selectedIds: next };
+						});
+					}
+					return;
+				}
+				if (action === 'select_all') {
+					setState((prev) => {
+						const ids = Array.isArray(payload.ids)
+							? payload.ids.map(String)
+							: prev.records.map((r, i) => String(r.id ?? i));
+						return { ...prev, selectedIds: ids };
+					});
+					return;
+				}
+				if (action === 'clear_selection' || action === 'bulk_action') {
+					setState((prev) => ({ ...prev, selectedIds: [] }));
+				}
 				return;
 			}
 			if (searchDebounceRef.current) {
@@ -345,6 +370,7 @@ export const DataViewport: React.FC<ViewportState | Record<string, unknown>> = (
 				colDef,
 				options,
 				dense: state.dense,
+				viewportLocked: Boolean(state.locked),
 				editingCell,
 				setEditingCell,
 				hasDedicatedIconColumn,
@@ -356,7 +382,7 @@ export const DataViewport: React.FC<ViewportState | Record<string, unknown>> = (
 					void dispatch('update_field', { id, field, value });
 				},
 			}),
-		[dispatch, editingCell, hasDedicatedIconColumn, hasDedicatedThumbColumn, state.dense]
+		[dispatch, editingCell, hasDedicatedIconColumn, hasDedicatedThumbColumn, state.dense, state.locked]
 	);
 
 	const [pendingDeleteView, setPendingDeleteView] = useState<{ key: string; label: string } | null>(null);

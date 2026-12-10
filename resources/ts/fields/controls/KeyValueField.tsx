@@ -27,6 +27,7 @@ export interface KeyValueFieldProps {
 	keyPattern?: string | null;
 	keyPatternMessage?: string | null;
 	allowEmptyValues?: boolean;
+	sensitiveValues?: boolean;
 	required?: boolean;
 	readOnly?: boolean;
 	disabled?: boolean;
@@ -187,6 +188,8 @@ export const KeyValueFieldControl: React.FC<KeyValueFieldProps> = (rawProps) => 
 
 	const maxItems = typeof resolved.maxItems === 'number' && resolved.maxItems > 0 ? resolved.maxItems : 0;
 	const allowEmptyValues = resolved.allowEmptyValues !== false;
+	const sensitiveValues = Boolean(rawProps.sensitiveValues ?? resolved.sensitiveValues);
+	const [revealedRows, setRevealedRows] = useState<Record<string, boolean>>({});
 	const isReadOnly = Boolean(rawProps.readOnly ?? resolved.readOnly);
 	const isDisabled = Boolean(rawProps.disabled ?? resolved.disabled ?? isReadOnly);
 	const rawConfiguredPattern = typeof resolved.keyPattern === 'string' ? resolved.keyPattern.trim() : '';
@@ -703,58 +706,78 @@ export const KeyValueFieldControl: React.FC<KeyValueFieldProps> = (rawProps) => 
 											rowKeyError && 'border-destructive focus-visible:ring-destructive'
 										)}
 									/>
-									<Input
-										ref={(el) => {
-											if (el) {
-												valInputRefs.current[rowId] = el;
-											} else {
-												delete valInputRefs.current[rowId];
-											}
-										}}
-										name={inputName ? `${inputName}_val[]` : undefined}
-										value={pair.value}
-										disabled={isDisabled}
-										placeholder={valuePlaceholder}
-										aria-label={valAriaLabel}
-										aria-invalid="false"
-										onPaste={(e) => {
-											if (pair.key.trim() === '') {
-												handleBulkPaste(e, idx);
-											}
-										}}
-										onKeyDown={(e) => {
-											if (e.nativeEvent.isComposing || e.keyCode === 229) {
-												return;
-											}
-											if (e.altKey && e.key === 'ArrowUp' && idx > 0) {
-												e.preventDefault();
-												handleMoveRow(idx, idx - 1, 'val');
-												return;
-											}
-											if (e.altKey && e.key === 'ArrowDown' && idx < pairs.length - 1) {
-												e.preventDefault();
-												handleMoveRow(idx, idx + 1, 'val');
-												return;
-											}
-											if (e.key === 'Enter') {
-												e.preventDefault();
-												if (idx < pairs.length - 1) {
-													const nextRow = pairs[idx + 1];
-													if (nextRow?._rowId) {
-														keyInputRefs.current[nextRow._rowId]?.focus();
-													}
-												} else if (canAddMore && pair.key.trim() !== '') {
-													handleAddRow();
+									<div className={cn('relative flex min-w-0 items-center', sensitiveValues && 'gap-1')}>
+										<Input
+											ref={(el) => {
+												if (el) {
+													valInputRefs.current[rowId] = el;
+												} else {
+													delete valInputRefs.current[rowId];
 												}
-											}
-										}}
-										onChange={(e) => {
-											const next = [...pairs];
-											next[idx] = { ...pair, _rowId: rowId, value: e.target.value };
-											emit(next);
-										}}
-										className="h-8 w-full min-w-0 text-xs"
-									/>
+											}}
+											type={sensitiveValues && !revealedRows[rowId] ? 'password' : 'text'}
+											autoComplete={sensitiveValues ? 'off' : undefined}
+											name={inputName ? `${inputName}_val[]` : undefined}
+											value={pair.value}
+											disabled={isDisabled}
+											placeholder={valuePlaceholder}
+											aria-label={valAriaLabel}
+											aria-invalid="false"
+											onPaste={(e) => {
+												if (pair.key.trim() === '') {
+													handleBulkPaste(e, idx);
+												}
+											}}
+											onKeyDown={(e) => {
+												if (e.nativeEvent.isComposing || e.keyCode === 229) {
+													return;
+												}
+												if (e.altKey && e.key === 'ArrowUp' && idx > 0) {
+													e.preventDefault();
+													handleMoveRow(idx, idx - 1, 'val');
+													return;
+												}
+												if (e.altKey && e.key === 'ArrowDown' && idx < pairs.length - 1) {
+													e.preventDefault();
+													handleMoveRow(idx, idx + 1, 'val');
+													return;
+												}
+												if (e.key === 'Enter') {
+													e.preventDefault();
+													if (idx < pairs.length - 1) {
+														const nextRow = pairs[idx + 1];
+														if (nextRow?._rowId) {
+															keyInputRefs.current[nextRow._rowId]?.focus();
+														}
+													} else if (canAddMore && pair.key.trim() !== '') {
+														handleAddRow();
+													}
+												}
+											}}
+											onChange={(e) => {
+												const next = [...pairs];
+												next[idx] = { ...pair, _rowId: rowId, value: e.target.value };
+												emit(next);
+											}}
+											className="h-8 w-full min-w-0 text-xs"
+										/>
+										{sensitiveValues ? (
+											<Button
+												type="button"
+												variant="ghost"
+												size="icon"
+												aria-pressed={Boolean(revealedRows[rowId])}
+												aria-label={revealedRows[rowId] ? t('password.hide', 'Hide password') : t('password.reveal', 'Reveal password')}
+												title={revealedRows[rowId] ? t('password.hide', 'Hide password') : t('password.reveal', 'Reveal password')}
+												onClick={() =>
+													setRevealedRows((prev) => ({ ...prev, [rowId]: !prev[rowId] }))
+												}
+												className="h-8 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+											>
+												<DynamicIcon name={revealedRows[rowId] ? 'eye-off' : 'eye'} aria-hidden="true" className="h-3.5 w-3.5" />
+											</Button>
+										) : null}
+									</div>
 								</div>
 
 								{!isDisabled ? (

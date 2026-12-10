@@ -51,6 +51,9 @@ export const Fields = requireReactRuntime().Fields;
 export const {
 	SchemaForm,
 	SchemaField,
+	DatetimeFieldControl,
+	DateRangeFieldControl,
+	RangeFieldControl,
 	SchemaFormContext,
 	useSchemaFormContext,
 	FileFieldControl,

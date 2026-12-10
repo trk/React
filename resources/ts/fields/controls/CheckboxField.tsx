@@ -28,7 +28,7 @@ export function CheckboxField(props: ReactInputfieldProps): React.ReactElement {
 
 	return (
 		<div
-			className="flex items-center gap-3 py-1"
+			className="flex min-h-9 items-center gap-3"
 			data-rw-control="checkbox"
 		>
 			<input

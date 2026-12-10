@@ -573,6 +573,7 @@ export interface ReactInputfieldProps {
 	errors?: string[];
 	props?: Record<string, unknown>;
 	onValueChange?: (name: string, value: unknown) => void;
+	onQueuedFilesChange?: (files: File[]) => void;
 }
 
 export interface SchemaFieldOption {

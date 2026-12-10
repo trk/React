@@ -277,14 +277,15 @@ export function buildCommandPaletteItems({
 		}
 	}
 
-	if (showGlobalWorkspaceBar) {
+	const adminReturnUrl = sanitizeHref(workspace?.adminUrl);
+	if (showGlobalWorkspaceBar && adminReturnUrl) {
 		localItems.push({
 			id: 'global-admin-return',
 			label: t('shell.returnToTarget', { target: returnLabel }, 'Return to {target}'),
-			subtitle: workspace?.adminUrl || '/processwire/',
+			subtitle: adminReturnUrl,
 			group: actionsGroup,
 			icon: 'arrow-left',
-			href: workspace?.adminUrl || '/processwire/',
+			href: adminReturnUrl,
 			isInertia: false,
 		});
 	}

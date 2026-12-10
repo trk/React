@@ -1876,7 +1876,7 @@ export function InputfieldTiptap(rawProps: InputfieldTiptapComponentProps): Reac
 						{...({ focusgroup: 'toolbar wrap' } as Record<string, string>)}
 						className={cn(
 							'flex flex-wrap items-center gap-1 border-b border-border bg-muted/25 px-2 py-1.5 rounded-t-lg',
-							isStickyToolbar && 'sticky top-0 z-20 backdrop-blur-xs bg-background/92'
+							isStickyToolbar && 'sticky top-(--rw-shell-sticky-top,0px) z-10 backdrop-blur-xs bg-background/92'
 						)}
 					>
 						{renderToolbar(toolbarGroups, 'top', 'top')}

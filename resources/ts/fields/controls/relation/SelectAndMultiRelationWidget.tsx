@@ -61,10 +61,11 @@ export function SelectAndMultiRelationWidget({
 	const [filter, setFilter] = useState('');
 	const [activeIdx, setActiveIdx] = useState(0);
 	const wrapRef = useRef<HTMLDivElement | null>(null);
+	const triggerAnchorRef = useRef<HTMLDivElement | null>(null);
 	const popupRef = useRef<HTMLDivElement | null>(null);
 	const comboboxRef = useRef<HTMLDivElement | null>(null);
 	const listboxId = useId();
-	const dropdownCoords = useAnchoredFixedDropdown(open && !(disabled || (multiple && maxItems > 0 && multiValues.length >= maxItems)), wrapRef);
+	const dropdownCoords = useAnchoredFixedDropdown(open && !(disabled || (multiple && maxItems > 0 && multiValues.length >= maxItems)), triggerAnchorRef);
 
 	useEffect(() => {
 		setActiveIdx(0);
@@ -180,7 +181,7 @@ export function SelectAndMultiRelationWidget({
 
 	return (
 		<div ref={wrapRef} className="space-y-1.5">
-			<div data-rw-field-slot="input" className="relative">
+			<div ref={triggerAnchorRef} data-rw-field-slot="input" className="relative">
 				<div className="flex items-center gap-1.5">
 					<div
 						ref={comboboxRef}
@@ -313,7 +314,7 @@ export function SelectAndMultiRelationWidget({
 				</div>
 
 				{open && !inputDisabled && dropdownCoords ? (
-					<PortalRoot anchor={wrapRef.current} ssrFallback={false}>
+					<PortalRoot anchor={triggerAnchorRef.current ?? wrapRef.current} ssrFallback={false}>
 						<div
 							ref={popupRef}
 							data-rw-portal-overlay=""

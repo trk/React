@@ -269,6 +269,7 @@ export const SchemaField: React.FC<SchemaFieldComponentProps> = ({
 							keyPattern: field.keyPattern,
 							keyPatternMessage: field.keyPatternMessage,
 							allowEmptyValues: field.allowEmptyValues,
+							sensitiveValues: Boolean((field as unknown as Record<string, unknown>).sensitiveValues ?? (field as unknown as Record<string, unknown>).sensitive),
 							required: effectiveRequired,
 							readOnly: isReadOnly,
 							disabled: isDisabled || isReadOnly,

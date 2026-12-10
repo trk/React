@@ -165,10 +165,14 @@ export function AppShell({
 		return () => window.removeEventListener('rw:workspace-prefs-updated', onPrefsUpdated);
 	}, []);
 
+	const isDemoMode = Boolean(workspace?.demoMode);
 	const toggleFavoriteWorkspace = async (workspaceId: string, e?: React.MouseEvent) => {
 		if (e) {
 			e.preventDefault();
 			e.stopPropagation();
+		}
+		if (isDemoMode) {
+			return;
 		}
 		const cleanId = workspaceId.toLowerCase();
 		const previousFavorites = favorites;
@@ -197,7 +201,7 @@ export function AppShell({
 		initialUserPreset: workspace?.userThemePreset,
 		siteDefaultPreset: workspace?.siteDefaultThemePreset,
 		prefsEndpoint,
-		syncToServer: Boolean(workspace),
+		syncToServer: Boolean(workspace) && !isDemoMode,
 	});
 
 	const availableThemePresets = useMemo(
@@ -215,7 +219,7 @@ export function AppShell({
 		initialSidebarCollapsed: workspace?.sidebarCollapsed,
 		prefsEndpoint,
 		csrfSource: pageCsrf ? { csrf: pageCsrf } : undefined,
-		syncToServer: Boolean(workspace),
+		syncToServer: Boolean(workspace) && !isDemoMode,
 	});
 
 	const workspaces = useMemo(

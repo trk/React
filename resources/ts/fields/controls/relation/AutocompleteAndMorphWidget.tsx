@@ -71,10 +71,11 @@ export function AutocompleteAndMorphWidget({
 	const [activeIdx, setActiveIdx] = useState(0);
 	const [morphTab, setMorphTab] = useState<string>('_all');
 	const wrapRef = useRef<HTMLDivElement | null>(null);
+	const triggerAnchorRef = useRef<HTMLDivElement | null>(null);
 	const popupRef = useRef<HTMLDivElement | null>(null);
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const listboxId = useId();
-	const dropdownCoords = useAnchoredFixedDropdown(open && !(disabled || (multiple && maxItems > 0 && multiValues.length >= maxItems)), wrapRef);
+	const dropdownCoords = useAnchoredFixedDropdown(open && !(disabled || (multiple && maxItems > 0 && multiValues.length >= maxItems)), triggerAnchorRef);
 
 	useEffect(() => {
 		if (!open) return;
@@ -273,7 +274,7 @@ export function AutocompleteAndMorphWidget({
 
 	return (
 		<div ref={wrapRef} className="space-y-1.5">
-			<div data-rw-field-slot="input" className="relative space-y-1.5">
+			<div ref={triggerAnchorRef} data-rw-field-slot="input" className="relative space-y-1.5">
 				{!multiple && selectedSingle && !open ? (
 					<div className="flex h-9 items-center justify-between gap-2 rounded-md border border-input bg-input-surface px-3 text-xs shadow-2xs">
 						<div className="flex min-w-0 flex-1 items-center gap-2">
@@ -483,7 +484,7 @@ export function AutocompleteAndMorphWidget({
 				) : null}
 
 				{open && !inputLocked && dropdownCoords ? (
-					<PortalRoot anchor={wrapRef.current} ssrFallback={false}>
+					<PortalRoot anchor={triggerAnchorRef.current ?? wrapRef.current} ssrFallback={false}>
 						<div
 							ref={popupRef}
 							data-rw-portal-overlay=""

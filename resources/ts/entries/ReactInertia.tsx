@@ -960,6 +960,9 @@ function createLazyFieldComponent<
 	K extends
 		| 'SchemaForm'
 		| 'SchemaField'
+		| 'DatetimeFieldControl'
+		| 'DateRangeFieldControl'
+		| 'RangeFieldControl'
 		| 'FileFieldControl'
 		| 'IconFieldControl'
 		| 'ImageFieldControl'
@@ -1025,6 +1028,9 @@ function lazyFieldFn<
 const FieldsProxy = {
 	SchemaForm: createLazyFieldComponent('SchemaForm', ensureFieldsLoaded, 'h-32'),
 	SchemaField: createLazyFieldComponent('SchemaField', ensureFieldsLoaded, 'h-9'),
+	DatetimeFieldControl: createLazyFieldComponent('DatetimeFieldControl', ensureFieldsLoaded, 'h-9'),
+	DateRangeFieldControl: createLazyFieldComponent('DateRangeFieldControl', ensureFieldsLoaded, 'h-9'),
+	RangeFieldControl: createLazyFieldComponent('RangeFieldControl', ensureFieldsLoaded, 'h-9'),
 	SchemaFormContext,
 	useSchemaFormContext,
 	evaluateShowIfCondition,

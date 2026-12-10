@@ -1033,7 +1033,7 @@ export function LinkField(props: ReactInputfieldProps & { __isIslandHost?: boole
 				className="flex flex-col gap-1.5 @sm/rw-link:flex-row @sm/rw-link:items-center"
 			>
 				{cfg.types.length > 1 ? (
-					<div className="w-full @sm/rw-link:w-28 @sm/rw-link:shrink-0">
+					<div className="w-full @sm/rw-link:w-auto @sm/rw-link:min-w-24 @sm/rw-link:max-w-36 @sm/rw-link:shrink-0">
 						<Select
 							id={`${props.id}_type`}
 							aria-label={t('link.typeLabel', 'Link type')}
@@ -1320,19 +1320,21 @@ export function LinkField(props: ReactInputfieldProps & { __isIslandHost?: boole
 										aria-describedby={targetDescribedBy}
 										className="flex h-full w-full min-w-0 items-center justify-between gap-2 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed"
 									>
-										<span className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-button) bg-(--button-bg) px-2.5 py-1 text-[11px] font-medium text-(--button-fg) transition-colors hover:bg-(--button-hover-bg) hover:text-(--button-hover-fg)">
-											<DynamicIcon
-												name={activeMediaProfile.icon || TYPE_ICONS[current.type] || 'upload'}
-												className="size-3.5 shrink-0"
-												aria-hidden="true"
-											/>
-											<span>{chooseMediaButtonLabel}</span>
-										</span>
-										{extensionsSummary ? (
-											<span className="truncate font-mono text-[11px] text-muted-foreground">
-												{extensionsSummary}
+										<span className="flex min-w-0 flex-1 items-center gap-2.5">
+											<span className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-button) bg-(--button-bg) px-2.5 py-1 text-[11px] font-medium text-(--button-fg) transition-colors hover:bg-(--button-hover-bg) hover:text-(--button-hover-fg)">
+												<DynamicIcon
+													name={activeMediaProfile.icon || TYPE_ICONS[current.type] || 'upload'}
+													className="size-3.5 shrink-0"
+													aria-hidden="true"
+												/>
+												<span>{chooseMediaButtonLabel}</span>
 											</span>
-										) : null}
+											{extensionsSummary ? (
+												<span className="truncate font-mono text-[11px] text-muted-foreground">
+													{extensionsSummary}
+												</span>
+											) : null}
+										</span>
 										<span className="hidden shrink-0 items-center gap-1 text-[11px] text-muted-foreground @xl/rw-link:inline-flex">
 											<DynamicIcon name="upload-cloud" className="size-3" aria-hidden="true" />
 											<span>{t('link.dropHint', 'Drop')}</span>

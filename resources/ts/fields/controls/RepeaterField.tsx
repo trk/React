@@ -135,12 +135,27 @@ export function RepeaterField(props: ReactInputfieldProps): React.ReactElement {
 							) : null}
 							<div className="grid min-w-0 flex-1 grid-cols-1 gap-2.5 @lg/rw-repeater:grid-cols-12">
 								{subfields.map((sub) => {
-									const span =
-										sub.width && sub.width <= 34
-											? '@lg/rw-repeater:col-span-4'
-											: sub.width && sub.width <= 50
-												? '@lg/rw-repeater:col-span-6'
-												: '@lg/rw-repeater:col-span-12';
+									const autoSpan =
+										subfields.length === 2
+											? '@lg/rw-repeater:col-span-6'
+											: subfields.length === 3
+												? '@lg/rw-repeater:col-span-4'
+												: subfields.length === 4
+													? '@lg/rw-repeater:col-span-3'
+													: '@lg/rw-repeater:col-span-12';
+									const span = sub.width
+										? sub.width <= 25
+											? '@lg/rw-repeater:col-span-3'
+											: sub.width <= 34
+												? '@lg/rw-repeater:col-span-4'
+												: sub.width <= 50
+													? '@lg/rw-repeater:col-span-6'
+													: sub.width <= 67
+														? '@lg/rw-repeater:col-span-8'
+														: sub.width <= 75
+															? '@lg/rw-repeater:col-span-9'
+															: '@lg/rw-repeater:col-span-12'
+										: autoSpan;
 									const subInputName = `${props.name}[${rowIdx}][${sub.name}]`;
 									const subInputId = `${repeaterBaseId}-${rowItem._rowId}-${sub.name}`;
 									const cellError = props.subErrors?.[subInputName];

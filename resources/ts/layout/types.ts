@@ -128,6 +128,7 @@ export interface WorkspaceSharedContext {
 	adminUrl: string;
 	adminReturnLabel?: string;
 	shellMode?: 'workspace' | 'admin';
+	demoMode?: boolean;
 	launcherUrl: string;
 	prefsEndpoint?: string;
 	commandSearchEndpoint?: string;

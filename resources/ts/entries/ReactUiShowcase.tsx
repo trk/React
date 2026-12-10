@@ -86,7 +86,7 @@ const VIEWPORT_OPTIONS: Array<{ key: ShowcaseViewportMode; label: string; icon: 
 	{ key: 'direct', label: 'Direct', icon: 'maximize-2' },
 	{ key: 'desktop', label: '1280px', icon: 'monitor' },
 	{ key: 'tablet', label: '768px', icon: 'tablet' },
-	{ key: 'inspector', label: '420px', icon: 'panel-right' },
+	{ key: 'inspector', label: '420px', icon: 'layout-sidebar-right' },
 	{ key: 'mobile', label: '375px', icon: 'smartphone' },
 	{ key: 'compare', label: 'Compare 375·420·768', icon: 'columns-3' },
 ];
@@ -109,7 +109,7 @@ const SECTION_OPTIONS: Array<{ key: ShowcaseSectionKey; label: string }> = [
 ];
 
 const SCROLL_ALLOWLIST_SELECTOR =
-	'.overflow-x-auto, .overflow-x-scroll, [data-rw-viewport-table], [data-rw-scroll], pre, code';
+	'.overflow-auto, .overflow-x-auto, .overflow-x-scroll, [data-rw-viewport-table], [data-rw-scroll], pre, code';
 
 const runtime = getReactWorkspaceRuntime();
 const { React, UI, Layout, Utils, registerPages } = runtime;
@@ -453,6 +453,12 @@ function EmbeddedUiShowcaseCanvas({
 		return () => window.removeEventListener('message', handleMessage);
 	}, []);
 
+	useEffect(() => {
+		if (!runtime.Grid.isLoaded()) {
+			void runtime.ensureGridLoaded();
+		}
+	}, []);
+
 	return (
 		<main
 			ref={canvasRef}
@@ -610,6 +616,12 @@ function UiShowcaseStudio({
 		},
 		[postToFrame, section, theme]
 	);
+
+	useEffect(() => {
+		if (!runtime.Grid.isLoaded()) {
+			void runtime.ensureGridLoaded();
+		}
+	}, []);
 
 	useEffect(() => {
 		const activeFrameIds = Object.keys(frameRefs.current).filter((id) => Boolean(frameRefs.current[id]));
@@ -842,7 +854,7 @@ function UiShowcaseStudio({
 									type="button"
 									size="xs"
 									variant="outline"
-									icon="scan-line"
+									icon="scan"
 									data-rw-showcase-check-overflow=""
 									onClick={handleCheckOverflow}
 								>

@@ -106,7 +106,17 @@ export const DataCardsCanvas: React.FC<ViewportCanvasProps> = ({
 						dispatch,
 						onRequestConfirm
 					);
-					const rowLabel = String(record.title || record.label || record.name || recordId);
+					const rawTitle = record.title ?? record.label ?? record.name;
+					const rowLabel =
+						rawTitle &&
+						typeof rawTitle === 'object' &&
+						'label' in rawTitle &&
+						typeof (rawTitle as { label?: unknown }).label === 'string' &&
+						(rawTitle as { label: string }).label.trim() !== ''
+							? (rawTitle as { label: string }).label.trim()
+							: typeof rawTitle === 'string' || typeof rawTitle === 'number'
+								? String(rawTitle)
+								: recordId;
 					const cardVisuals = resolveRecordVisuals(record);
 					const cardEditHref = typeof record._editUrl === 'string' ? sanitizeHref(record._editUrl) : '';
 					const recordCells =
