@@ -165,7 +165,7 @@ final class TemplateResourceAdapter extends AbstractRelationResource
 		$icon = trim((string) ($tpl->getIcon() ?: 'layers'));
 
 		$user = $this->wire()->user;
-		$adminUrl = rtrim((string) ($this->wire()->config->urls->admin ?: '/processwire/'), '/');
+		$adminUrl = rtrim((string) $this->wire()->config->urls->admin, '/');
 		$editUrl = $user->isSuperuser()
 			? "{$adminUrl}/setup/template/edit?id=" . (int) $tpl->id
 			: '';

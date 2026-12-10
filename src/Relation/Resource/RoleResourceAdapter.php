@@ -153,7 +153,7 @@ final class RoleResourceAdapter extends AbstractRelationResource
 		$permCount = is_iterable($role->permissions) ? count($role->permissions) : 0;
 		$title = trim((string) ($role->title ?: $role->name));
 		$user = $this->wire()->user;
-		$adminUrl = rtrim((string) ($this->wire()->config->urls->admin ?: '/processwire/'), '/');
+		$adminUrl = rtrim((string) $this->wire()->config->urls->admin, '/');
 		$editUrl = $user->isSuperuser()
 			? "{$adminUrl}/access/roles/edit/?id=" . (int) $role->id
 			: '';

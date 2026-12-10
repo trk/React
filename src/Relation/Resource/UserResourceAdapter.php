@@ -311,7 +311,7 @@ final class UserResourceAdapter extends AbstractRelationResource
 		$showEmail = $this->canViewUserEmail();
 		$email = $showEmail ? trim((string) ($user->get('email') ?? '')) : '';
 
-		$adminUrl = rtrim((string) ($this->wire()->config->urls->admin ?: '/processwire/'), '/');
+		$adminUrl = rtrim((string) $this->wire()->config->urls->admin, '/');
 		$editUrl = $showEmail ? "{$adminUrl}/access/users/edit/?id=" . (int) $user->id : '';
 
 		return new RelationItem(

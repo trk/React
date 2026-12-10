@@ -69,11 +69,15 @@ abstract class WorkspaceLauncherProcess extends ProcessReact implements Module
 			'InputfieldReactRelation.js',
 			'InputfieldReactKeyValue.js',
 			'InputfieldReactIcon.js',
+			'InputfieldReactCondition.js',
 			'MarkupReactTab.js',
 			'MarkupReactTable.js',
 			'MarkupReactCards.js',
+			'ReactGrid.js',
 			'TiptapCore.js',
 			'TiptapEditor.js',
+			'TiptapCanvas.js',
+			'TiptapBlocks.js',
 			'ReactUiShowcase.js',
 		] as $asset) {
 			foreach ($react->resolveModuleAssetUrl($asset) as $url) {

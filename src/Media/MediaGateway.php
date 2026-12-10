@@ -1997,7 +1997,7 @@ final class MediaGateway extends Wire
 		return [
 			'ok' => true,
 			'status' => 200,
-			'item' => $this->serializeMediaItem($targetFile, $inputfield, $inputName, $sortIdx, $noLang, true),
+			'item' => $this->serializeMediaItem($targetFile, $inputfield, $inputName, $sortIdx, $noLang, !(bool) $this->wire()->config->demo),
 		];
 	}
 

@@ -289,7 +289,7 @@ final class WorkspaceRegistry extends Wire
 			return $this->resolvedUrlCache[$def->id];
 		}
 
-		$adminRoot = rtrim((string) ($this->wire()->config->urls->admin ?: '/processwire/'), '/') . '/';
+		$adminRoot = rtrim((string) $this->wire()->config->urls->admin, '/') . '/';
 		$url = '';
 
 		if ($def->process !== '') {
@@ -313,7 +313,7 @@ final class WorkspaceRegistry extends Wire
 	 */
 	public function launcherUrl(): string
 	{
-		$adminRoot = rtrim((string) ($this->wire()->config->urls->admin ?: '/processwire/'), '/') . '/';
+		$adminRoot = rtrim((string) $this->wire()->config->urls->admin, '/') . '/';
 		$url = $this->resolveProcessUrlByName('ProcessReactWorkspace');
 		if ($url !== '') {
 			return $url;

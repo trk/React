@@ -135,7 +135,7 @@ abstract class InputfieldReact extends InputfieldInertia
 	 */
 	public function isEffectivelyReadOnly(): bool
 	{
-		if ((bool) $this->getSetting('readOnly') || (bool) $this->get('readOnly') || (bool) $this->get('renderValueMode')) {
+		if ((bool) $this->wire()->config->demo || (bool) $this->getSetting('readOnly') || (bool) $this->get('readOnly') || (bool) $this->get('renderValueMode')) {
 			return true;
 		}
 

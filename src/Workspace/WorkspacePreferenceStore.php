@@ -111,7 +111,7 @@ final class WorkspacePreferenceStore extends Wire
 			'userId' => $userId,
 		]);
 
-		if ($userId <= 0) {
+		if ($userId <= 0 || (bool) $this->wire()->config->demo) {
 			return $defaults;
 		}
 
@@ -230,9 +230,14 @@ final class WorkspacePreferenceStore extends Wire
 		};
 
 		$loaded = $this->load($user);
-		$prefs = $pruneMutator($loaded) !== null
-			? $this->mutate($user, $pruneMutator, true)
-			: $loaded;
+		$pruned = $pruneMutator($loaded);
+		if ($pruned !== null) {
+			$prefs = (bool) $this->wire()->config->demo
+				? $pruned
+				: $this->mutate($user, $pruneMutator, true);
+		} else {
+			$prefs = $loaded;
+		}
 
 		$favorites = array_values(array_filter(
 			$prefs['favorites'],
@@ -554,6 +559,11 @@ final class WorkspacePreferenceStore extends Wire
 	public function reset(?User $user = null): array
 	{
 		$userId = $this->resolveUserId($user);
+		if ((bool) $this->wire()->config->demo) {
+			return array_merge(self::DEFAULT_PREFERENCES, [
+				'userId' => $userId,
+			]);
+		}
 		if ($userId > 0) {
 			unset($this->memoryCache[$userId]);
 			$dir = $this->directoryPath();
@@ -599,6 +609,10 @@ final class WorkspacePreferenceStore extends Wire
 	 */
 	public function purgeAll(): void
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return;
+		}
+
 		$this->memoryCache = [];
 		$dir = $this->directoryPath();
 		if (!is_dir($dir)) {
@@ -664,7 +678,7 @@ final class WorkspacePreferenceStore extends Wire
 		$defaults = array_merge(self::DEFAULT_PREFERENCES, [
 			'userId' => $userId,
 		]);
-		if ($userId <= 0) {
+		if ($userId <= 0 || (bool) $this->wire()->config->demo) {
 			return $defaults;
 		}
 

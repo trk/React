@@ -241,6 +241,10 @@ class MarkupReactTab extends InputfieldFieldset implements InertiaSerializable
 	 */
 	public function ___processInput(WireInputData $input): self
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return $this;
+		}
+
 		if ($this->renderingAsPane || !$this->hasTabChildren()) {
 			parent::___processInput($input);
 

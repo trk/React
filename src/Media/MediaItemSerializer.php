@@ -198,7 +198,7 @@ final class MediaItemSerializer extends Wire
 	 */
 	private function resolveAdminThumbUrl(Pageimage $pagefile, int $width, int $height, int $mtime, string $fallbackUrl): string
 	{
-		if ($width <= 0 || $height <= 0 || ($width <= 360 && $height <= 260)) {
+		if ((bool) $this->wire()->config->demo || $width <= 0 || $height <= 0 || ($width <= 360 && $height <= 260)) {
 			return $fallbackUrl;
 		}
 
@@ -232,6 +232,9 @@ final class MediaItemSerializer extends Wire
 	 */
 	private function extractVisualMetadata(Pageimage $pagefile, string $filename, bool $computeIfMissing): array
 	{
+		if ((bool) $this->wire()->config->demo) {
+			$computeIfMissing = false;
+		}
 		$dominantColor = '';
 		$palette = [];
 		$lqip = '';

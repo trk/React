@@ -66,6 +66,21 @@ final class ReactGatewayRouter extends Wire
 	];
 
 	/**
+	 * View-preference viewport actions that require POST + CSRF but are safe in demo mode
+	 * because `ReactViewPreferenceStore` keeps them volatile in session without writing `$user->meta()`.
+	 *
+	 * @var list<string>
+	 */
+	private const array DEMO_SAFE_VIEWPORT_ACTIONS = [
+		'sort',
+		'switch_view_mode',
+		'select_view',
+		'reset_filters',
+		'toggle_column',
+		'reset_columns',
+	];
+
+	/**
 	 * Base client state keys accepted on `/_react/viewport` round-trips.
 	 *
 	 * @var list<string>
@@ -260,7 +275,9 @@ final class ReactGatewayRouter extends Wire
 				'error' => $msg !== '' ? $msg : $this->_('Access denied.'),
 			], $cacheControl);
 		} catch (\Throwable $e) {
-			$this->wire()->log->error($logPrefix . ': ' . $e->getMessage());
+			if (!(bool) $this->wire()->config->demo) {
+				$this->wire()->log->error($logPrefix . ': ' . $e->getMessage());
+			}
 			$isSafe = $this->isClientSafeException($e);
 
 			return $this->respondJson([
@@ -383,7 +400,7 @@ final class ReactGatewayRouter extends Wire
 					'error' => $this->_('Method not allowed. POST required.'),
 				];
 			}
-			if ((bool) $this->wire()->config->demo) {
+			if ((bool) $this->wire()->config->demo && !in_array($action, self::DEMO_SAFE_VIEWPORT_ACTIONS, true)) {
 				return [
 					'ok' => false,
 					'status' => 403,
@@ -446,7 +463,7 @@ final class ReactGatewayRouter extends Wire
 					'error' => $this->_('Method not allowed. POST required.'),
 				];
 			}
-			if ((bool) $this->wire()->config->demo) {
+			if ((bool) $this->wire()->config->demo && !in_array($action, self::DEMO_SAFE_VIEWPORT_ACTIONS, true)) {
 				return [
 					'ok' => false,
 					'status' => 403,
@@ -527,7 +544,9 @@ final class ReactGatewayRouter extends Wire
 		} catch (WirePermissionException $e) {
 			throw $e;
 		} catch (\Throwable $e) {
-			$this->wire()->log->error('React viewport error: ' . $e->getMessage());
+			if (!(bool) $this->wire()->config->demo) {
+				$this->wire()->log->error('React viewport error: ' . $e->getMessage());
+			}
 			$isSafe = $this->isClientSafeException($e) || (bool) $this->wire()->config->debug;
 
 			return [
@@ -662,7 +681,7 @@ final class ReactGatewayRouter extends Wire
 				'error' => $this->_('Unsupported workspace preference action.'),
 			];
 		}
-		if ($action !== 'export_layout' && (bool) $this->wire()->config->demo) {
+		if ((bool) $this->wire()->config->demo) {
 			return [
 				'ok' => false,
 				'status' => 403,
@@ -1455,7 +1474,7 @@ final class ReactGatewayRouter extends Wire
 			$isClientException = ($e instanceof WireException && !$isInternalWireException)
 				|| $e instanceof \InvalidArgumentException
 				|| $e instanceof \DomainException;
-			if (!$isClientException) {
+			if (!$isClientException && !(bool) $this->wire()->config->demo) {
 				$this->wire()->log->error('React relation error: ' . $e->getMessage());
 			}
 			$isSafeClientException = $isClientException || (bool) $this->wire()->config->debug;

@@ -99,7 +99,7 @@ final class EditPresenceStore extends Wire
 		$now = $nowOverride ?? time();
 		$effectiveTtl = max(10, min(300, $ttlSeconds));
 
-		if ($cleanKey === '' || $userId <= 0) {
+		if ($cleanKey === '' || $userId <= 0 || (bool) $this->wire()->config->demo) {
 			return $this->emptySnapshot($cleanKey, $now, $effectiveTtl);
 		}
 
@@ -182,7 +182,7 @@ final class EditPresenceStore extends Wire
 		$now = $nowOverride ?? time();
 		$effectiveTtl = max(10, min(300, $ttlSeconds));
 
-		if ($cleanKey === '' || $userId <= 0) {
+		if ($cleanKey === '' || $userId <= 0 || (bool) $this->wire()->config->demo) {
 			return $this->emptySnapshot($cleanKey, $now, $effectiveTtl);
 		}
 
@@ -227,7 +227,7 @@ final class EditPresenceStore extends Wire
 		$now = $nowOverride ?? time();
 		$effectiveTtl = max(10, min(300, $ttlSeconds));
 
-		if ($cleanKey === '' || $userId <= 0) {
+		if ($cleanKey === '' || $userId <= 0 || (bool) $this->wire()->config->demo) {
 			return $this->emptySnapshot($cleanKey, $now, $effectiveTtl);
 		}
 
@@ -278,6 +278,10 @@ final class EditPresenceStore extends Wire
 	 */
 	public function pruneExpiredFiles(?int $nowOverride = null, int $maxAgeSeconds = self::STALE_FILE_MAX_AGE_SECONDS): int
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return 0;
+		}
+
 		$dir = $this->directoryPath();
 		if (!is_dir($dir)) {
 			return 0;
@@ -368,6 +372,10 @@ final class EditPresenceStore extends Wire
 	 */
 	public function purgeAll(): void
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return;
+		}
+
 		$dir = $this->directoryPath();
 		if (!is_dir($dir)) {
 			return;
@@ -433,6 +441,10 @@ final class EditPresenceStore extends Wire
 		callable $mutator,
 		int $currentUserId,
 	): array {
+		if ((bool) $this->wire()->config->demo) {
+			return $this->emptySnapshot($cleanKey, $now, $ttlSeconds);
+		}
+
 		$dir = $this->directoryPath();
 		$dirTrimmed = rtrim($dir, '/\\');
 		if (is_link($dirTrimmed)) {

@@ -368,13 +368,14 @@ class FormSchemaSerializer extends Wire
 			}
 		}
 
-		$presenceKey = trim((string) ($options['presenceKey'] ?? $wrapper->attr('data-rw-presence-key') ?? ''));
+		$isDemoMode = (bool) $this->wire()->config->demo;
+		$presenceKey = $isDemoMode ? '' : trim((string) ($options['presenceKey'] ?? $wrapper->attr('data-rw-presence-key') ?? ''));
 		$rootUrl = rtrim((string) ($this->wire()->config->urls->root ?: '/'), '/');
-		$presenceEndpoint = !$isFragment && $presenceKey !== ''
+		$presenceEndpoint = !$isFragment && !$isDemoMode && $presenceKey !== ''
 			? trim((string) ($options['presenceEndpoint'] ?? ($rootUrl . '/_react/presence')))
 			: '';
 		$presenceToken = '';
-		if (!$isFragment && $presenceKey !== '') {
+		if (!$isFragment && !$isDemoMode && $presenceKey !== '') {
 			try {
 				$presenceToken = React::instance($this)->issuePresenceToken(
 					$presenceKey,
@@ -1000,13 +1001,14 @@ class FormSchemaSerializer extends Wire
 			}
 		}
 
-		$presenceKey = trim((string) ($options['presenceKey'] ?? ''));
+		$isDemoMode = (bool) $this->wire()->config->demo;
+		$presenceKey = $isDemoMode ? '' : trim((string) ($options['presenceKey'] ?? ''));
 		$rootUrl = rtrim((string) ($this->wire()->config->urls->root ?: '/'), '/');
-		$presenceEndpoint = !$isFragment && $presenceKey !== ''
+		$presenceEndpoint = !$isFragment && !$isDemoMode && $presenceKey !== ''
 			? trim((string) ($options['presenceEndpoint'] ?? ($rootUrl . '/_react/presence')))
 			: '';
 		$presenceToken = '';
-		if (!$isFragment && $presenceKey !== '') {
+		if (!$isFragment && !$isDemoMode && $presenceKey !== '') {
 			try {
 				$presenceToken = React::instance($this)->issuePresenceToken(
 					$presenceKey,
@@ -1366,6 +1368,7 @@ class FormSchemaSerializer extends Wire
 				'maxItems' => (int) ($kvData['maxItems'] ?? $validation['maxItems'] ?? 0),
 				'keyPattern' => $kvData['keyPattern'] ?? $validation['keyPattern'] ?? null,
 				'keyPatternMessage' => $kvData['keyPatternMessage'] ?? (is_array($validation['messages'] ?? null) ? ($validation['messages']['keyPattern'] ?? null) : null),
+				'sensitiveValues' => (bool) ($kvData['sensitiveValues'] ?? $kvData['sensitive'] ?? $inputfield->getSetting('sensitive') ?? ($this->findDataAttribute($attrs, 'rw-sensitive') === '1')),
 				'allowEmptyValues' => array_key_exists('allowEmptyValues', $kvData) ? (bool) $kvData['allowEmptyValues'] : true,
 				'disabled' => $disabled,
 				'readOnly' => $readOnly,
@@ -1498,10 +1501,11 @@ class FormSchemaSerializer extends Wire
 			$ttData = $inputfield->inertiaWithData();
 			$isDynamicReadOnly = (bool) $inputfield->get('_rwDynamicReadOnly');
 			$isLockedCollapsed = in_array((int) ($inputfield->collapsed ?? 0), [Inputfield::collapsedNoLocked, Inputfield::collapsedYesLocked], true);
-			if ($isDynamicReadOnly && !$isLockedCollapsed) {
+			$isDemoMode = (bool) $this->wire()->config->demo;
+			if ($isDynamicReadOnly && !$isLockedCollapsed && !$isDemoMode) {
 				$ttData['disabled'] = false;
 				$ttData['readOnly'] = (bool) $inputfield->getSetting('readOnly');
-			} elseif ($isLockedCollapsed) {
+			} elseif ($isLockedCollapsed || $isDemoMode) {
 				$ttData['readOnly'] = true;
 			}
 			$common = $this->extractCommonFieldMeta($inputfield, $errors);
@@ -1949,9 +1953,16 @@ class FormSchemaSerializer extends Wire
 				]);
 			} else {
 				$codeLang = (string) $this->findDataAttribute($attrs, 'code-editor', '');
+				if ($codeLang === '') {
+					$rawCodeLang = $inputfield->get('codeLanguage');
+					if (is_string($rawCodeLang) && trim($rawCodeLang) !== '') {
+						$codeLang = trim($rawCodeLang);
+					}
+				}
 				$explicitMode = strtolower((string) ($inputfield->get('editorMode') ?? ''));
 				$isMarkdown = $rwTextareaControl === 'markdown' || $this->findDataAttribute($attrs, 'md-editor') === '1' || $explicitMode === 'markdown';
 				$isJson = $this->findDataAttribute($attrs, 'json-editor') === '1' || $explicitMode === 'json';
+				$isCode = !$isMarkdown && !$isJson && ($codeLang !== '' || $explicitMode === 'code');
 				$rows = (int) ($attrs['rows'] ?? $inputfield->getSetting('rows') ?? 5);
 
 				$control = array_merge($base, [
@@ -1959,8 +1970,8 @@ class FormSchemaSerializer extends Wire
 					'defaultValue' => $val,
 					'value' => $val,
 					'rows' => $rows > 0 ? $rows : 5,
-					'monospace' => !$isMarkdown && ($codeLang !== '' || $isJson || str_contains((string) ($attrs['class'] ?? ''), 'mono')),
-					'editorMode' => $isMarkdown ? 'markdown' : ($isJson ? 'json' : ($codeLang !== '' ? 'code' : 'plain')),
+					'monospace' => !$isMarkdown && ($isCode || $isJson || str_contains((string) ($attrs['class'] ?? ''), 'mono')),
+					'editorMode' => $isMarkdown ? 'markdown' : ($isJson ? 'json' : ($isCode ? 'code' : 'plain')),
 					'codeLanguage' => $codeLang,
 				]);
 				if ($isMarkdown) {

@@ -90,7 +90,7 @@ trait InteractWithReactMediaInputfield
 	 */
 	public function isReactMediaReadOnly(): bool
 	{
-		if ((bool) $this->getSetting('readOnly') || (bool) $this->renderValueMode) {
+		if ((bool) $this->wire()->config->demo || (bool) $this->getSetting('readOnly') || (bool) $this->renderValueMode) {
 			return true;
 		}
 		$collapsed = (int) ($this->collapsed ?? 0);

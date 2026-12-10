@@ -77,10 +77,12 @@ final class EmbeddedAdminPageResponse extends PageResponse
 			: $react->resolveInertiaScriptAssets();
 		$this->enqueueOrderedScripts($requestedScripts, $react);
 
-		try {
-			$react->icons()->ensureAdminCss();
-		} catch (\Throwable) {
-			// Ignore optional icon CSS failures
+		if (!(bool) $config->demo) {
+			try {
+				$react->icons()->ensureAdminCss();
+			} catch (\Throwable) {
+				// Ignore optional icon CSS failures
+			}
 		}
 
 		$wire->wire('processHeadline', '');
@@ -101,7 +103,7 @@ final class EmbeddedAdminPageResponse extends PageResponse
 		$colorSchemeCss = is_string($viewData['colorSchemeCss'] ?? null)
 			? (string) $viewData['colorSchemeCss']
 			: $react->theme()->resolveAdminColorSchemeCss();
-		$adminRootAttr = (string) ($config->urls->admin ?: '/processwire/');
+		$adminRootAttr = (string) $config->urls->admin;
 		$launcherPathAttr = (string) (parse_url($react->resolveLauncherUrl(), PHP_URL_PATH) ?: '');
 
 		$safeThemeJson = (string) json_encode($resolvedThemeMode, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES);

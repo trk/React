@@ -551,11 +551,11 @@ final class MiniBlockHtmlSanitizer
 
 	private static function escapeAttr(string $val): string
 	{
-		return htmlspecialchars($val, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		return \Totoglu\React\Support\IslandMarkup::encodeAttribute($val);
 	}
 
 	private static function escapeHtml(string $val): string
 	{
-		return htmlspecialchars($val, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		return \Totoglu\React\Support\IslandMarkup::encodeAttribute($val, ENT_NOQUOTES | ENT_SUBSTITUTE);
 	}
 }

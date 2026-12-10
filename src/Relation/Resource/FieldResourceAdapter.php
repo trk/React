@@ -291,7 +291,7 @@ final class FieldResourceAdapter extends AbstractRelationResource
 		$icon = trim((string) ($ctxField->getIcon() ?: 'sliders-horizontal'));
 
 		$user = $this->wire()->user;
-		$adminUrl = rtrim((string) ($this->wire()->config->urls->admin ?: '/processwire/'), '/');
+		$adminUrl = rtrim((string) $this->wire()->config->urls->admin, '/');
 		$editUrl = $user->isSuperuser()
 			? "{$adminUrl}/setup/field/edit?id=" . (int) $field->id
 			: '';

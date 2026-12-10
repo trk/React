@@ -412,7 +412,7 @@ final class TiptapAssetCatalog extends Wire
 		$w = self::readImgWidth($img);
 		$h = self::readImgHeight($img);
 
-		if ($ext !== 'svg' && $w > 320 && is_file((string) $img->filename())) {
+		if ($ext !== 'svg' && $w > 320 && is_file((string) $img->filename()) && !(bool) $this->wire()->config->demo) {
 			try {
 				$thumb = $img->size(320, 240, ['upscaling' => false, 'delayed' => false]);
 				if ($thumb instanceof Pageimage) {
@@ -652,6 +652,9 @@ final class TiptapAssetCatalog extends Wire
 	 */
 	public function canCreateImageVariation(Page $imagePage, User $user): bool
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return false;
+		}
 		if ($user->isSuperuser()) {
 			return true;
 		}

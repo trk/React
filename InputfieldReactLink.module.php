@@ -1101,11 +1101,11 @@ class InputfieldReactLink extends InputfieldReact
 			$propVal = $resolved[$property] ?? '';
 			$strVal = is_bool($propVal) ? ($propVal ? '1' : '0') : (string) $propVal;
 
-			return htmlspecialchars($strVal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			return \Totoglu\React\Support\IslandMarkup::encodeAttribute($strVal);
 		}
-		$safeType = htmlspecialchars(strtoupper((string) $resolved['type']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$safeType = \Totoglu\React\Support\IslandMarkup::encodeAttribute(strtoupper((string) $resolved['type']));
 		$display = trim((string) ($resolved['label'] !== '' ? $resolved['label'] : $resolved['href']));
-		$safeDisplay = htmlspecialchars($display !== '' ? $display : '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$safeDisplay = \Totoglu\React\Support\IslandMarkup::encodeAttribute($display !== '' ? $display : '—');
 
 		return "<span class=\"pw-kv-summary\"><strong>{$safeType}:</strong> {$safeDisplay}</span>";
 	}

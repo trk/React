@@ -142,7 +142,7 @@ final class PagesSelectorHelper
 
 		$src = (string) $first->url;
 		try {
-			if ($first->filename !== '' && is_file($first->filename)) {
+			if ($first->filename !== '' && is_file($first->filename) && !(bool) $first->wire()->config->demo) {
 				$src = (string) $first->size(72, 72)->url;
 			}
 		} catch (\Throwable) {

@@ -703,14 +703,14 @@ final class ConditionNormalizer
 
 		$summary = self::formatHumanSummary($tree, $fieldSpecs);
 		if ($property === 'summary') {
-			return htmlspecialchars($summary, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			return \Totoglu\React\Support\IslandMarkup::encodeAttribute($summary);
 		}
 		if ($summary === '') {
 			return '';
 		}
 
 		return '<div class="rw-condition-summary"><code>'
-			. htmlspecialchars($summary, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+			. \Totoglu\React\Support\IslandMarkup::encodeAttribute($summary)
 			. '</code></div>';
 	}
 

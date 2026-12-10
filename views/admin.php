@@ -45,7 +45,7 @@ $bodyClasses = array_values(array_filter([
 	!empty($useInputFocus) ? 'pw-use-input-focus' : '',
 ]));
 $bodyThemeClass = implode(' ', $bodyClasses);
-$adminRootAttr = (string) ($this->wire()->config->urls->admin ?: '/processwire/');
+$adminRootAttr = (string) $this->wire()->config->urls->admin;
 $reactInst = $this->wire()->fuel->get('react');
 $launcherPathAttr = $reactInst instanceof React
 	? (string) (parse_url($reactInst->resolveLauncherUrl(), PHP_URL_PATH) ?: '')
@@ -68,7 +68,7 @@ $nonceAttr = is_string($rawCspNonce) && trim($rawCspNonce) !== ''
 	: '';
 ?>
 <!DOCTYPE html>
-<html lang="<?= $safeLocale ?>" class="<?= $sanitizer->entities($htmlThemeClass) ?>" data-theme-mode="<?= $sanitizer->entities($resolvedThemeMode) ?>" data-rw-shell-mode="<?= $sanitizer->entities($resolvedShellMode) ?>" data-rw-shell-layout="sidebar" data-rw-sidebar-collapsed="<?= $sidebarCollapsedAttr ?>" data-rw-admin-root="<?= $sanitizer->entities($adminRootAttr) ?>" data-rw-launcher-path="<?= $sanitizer->entities($launcherPathAttr) ?>">
+<html lang="<?= $safeLocale ?>" class="<?= $sanitizer->entities($htmlThemeClass) ?>" data-theme-mode="<?= $sanitizer->entities($resolvedThemeMode) ?>" data-rw-shell-mode="<?= $sanitizer->entities($resolvedShellMode) ?>" data-rw-shell-layout="sidebar" data-rw-sidebar-collapsed="<?= $sidebarCollapsedAttr ?>" data-rw-admin-root="<?= $sanitizer->entities($adminRootAttr) ?>" data-rw-launcher-path="<?= $sanitizer->entities($launcherPathAttr) ?>" data-rw-demo="<?= (bool) $this->wire()->config->demo ? 'true' : 'false' ?>">
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />

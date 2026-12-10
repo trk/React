@@ -2085,7 +2085,7 @@ class React extends WireData implements Module, ConfigurableModule
 		$config = $this->wire()->config;
 		$user = $this->wire()->user;
 
-		$adminUrl = (string) ($config->urls->admin ?: '/processwire/');
+		$adminUrl = (string) $config->urls->admin;
 		$hubActive = $this->isWorkspaceHubInstalled() || ($process instanceof WorkspaceLauncherProcess);
 		$shellMode = $this->resolveShellMode($process);
 
@@ -2133,6 +2133,7 @@ class React extends WireData implements Module, ConfigurableModule
 			'appName' => (string) ($config->httpHost ?: 'ProcessWire'),
 			'adminUrl' => $adminUrl,
 			'adminReturnLabel' => $this->resolveAdminReturnLabel($user),
+			'demoMode' => (bool) $config->demo,
 			'shellMode' => $shellMode,
 			'sidebarCollapsed' => $this->resolveSidebarCollapsed($user),
 			'launcherComponent' => $hubActive ? 'ReactWorkspace/WorkspaceLauncher' : '',
@@ -2239,12 +2240,12 @@ class React extends WireData implements Module, ConfigurableModule
 					$val = $val->first();
 				}
 				if ($val instanceof Pageimage) {
-					$avatarUrl = (string) $val->size(60, 60)->url;
+					$avatarUrl = (bool) $this->wire()->config->demo ? (string) $val->url : (string) $val->size(60, 60)->url;
 				}
 			}
 		}
 
-		$normalizedAdmin = rtrim($adminUrl !== '' ? $adminUrl : '/processwire/', '/') . '/';
+		$normalizedAdmin = $adminUrl !== '' ? rtrim($adminUrl, '/') . '/' : '';
 		$normalizedRoot = $rootUrl === '' ? '/' : ($rootUrl . '/');
 
 		return [
@@ -2252,8 +2253,8 @@ class React extends WireData implements Module, ConfigurableModule
 			'avatarUrl' => $avatarUrl,
 			'avatarIcon' => $avatarIcon,
 			'viewSiteUrl' => $normalizedRoot,
-			'profileUrl' => $user->hasPermission('profile-edit') ? $normalizedAdmin . 'profile/' : '',
-			'logoutUrl' => $normalizedAdmin . 'login/logout/',
+			'profileUrl' => ($normalizedAdmin !== '' && $user->hasPermission('profile-edit')) ? $normalizedAdmin . 'profile/' : '',
+			'logoutUrl' => $normalizedAdmin !== '' ? $normalizedAdmin . 'login/logout/' : '',
 		];
 	}
 

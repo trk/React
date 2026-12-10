@@ -453,6 +453,9 @@ final class PageResourceAdapter extends AbstractRelationResource
 	 */
 	public function quickCreate(array $payload, array $config = []): RelationItem
 	{
+		if ((bool) $this->wire()->config->demo) {
+			throw new \ProcessWire\WirePermissionException('Mutations are disabled in demo mode.');
+		}
 		if (empty($config['creatable'])) {
 			throw new WireException($this->_('Quick creation is not enabled for this field.'));
 		}
@@ -631,6 +634,9 @@ final class PageResourceAdapter extends AbstractRelationResource
 	 */
 	private function mutatePageReference(int $ownerId, string $foreignField, int $targetId, bool $attach, array $config): bool
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return false;
+		}
 		$flagKey = $attach ? 'allowLink' : 'allowUnlink';
 		if (array_key_exists($flagKey, $config) && empty($config[$flagKey])) {
 			return false;
@@ -980,7 +986,7 @@ final class PageResourceAdapter extends AbstractRelationResource
 					$firstImg = $imgVal instanceof Pageimages ? $imgVal->first() : ($imgVal instanceof Pageimage ? $imgVal : null);
 					if ($firstImg instanceof Pageimage) {
 						try {
-							$thumbUrl = (string) $firstImg->size(64, 64)->url;
+							$thumbUrl = (bool) $firstImg->wire()->config->demo ? (string) $firstImg->url : (string) $firstImg->size(64, 64)->url;
 						} catch (\Throwable) {
 							$thumbUrl = (string) $firstImg->url;
 						}

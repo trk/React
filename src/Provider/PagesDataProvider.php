@@ -310,7 +310,7 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 
 	public function isLocked(): bool
 	{
-		return $this->locked;
+		return $this->locked || (bool) $this->wire()->config->demo;
 	}
 
 	public function isSortable(): bool
@@ -899,6 +899,10 @@ final class PagesDataProvider extends Wire implements ReactDataProviderInterface
 	 */
 	public function export(string $format, array $criteria = []): array
 	{
+		if ((bool) $this->wire()->config->demo) {
+			throw new \ProcessWire\WirePermissionException('Exports are disabled in demo mode.');
+		}
+
 		$fmt = strtolower(trim($format));
 		if ($fmt === '') {
 			$fmt = 'csv';

@@ -121,7 +121,9 @@ final class WorkspaceCapabilityLoader extends Wire
 					$pulled[] = $moduleName;
 				}
 			} catch (\Throwable $e) {
-				$this->wire()->log->error(sprintf('React capability discovery failed for %s: %s', $moduleName, $e->getMessage()));
+				if (!(bool) $this->wire()->config->demo) {
+					$this->wire()->log->error(sprintf('React capability discovery failed for %s: %s', $moduleName, $e->getMessage()));
+				}
 			}
 		}
 

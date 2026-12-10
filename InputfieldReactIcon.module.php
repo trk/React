@@ -180,11 +180,7 @@ class InputfieldReactIcon extends InputfieldReact
 		if ($val->isEmpty()) {
 			return '';
 		}
-		$w = ProcessWire::getCurrentInstance();
-		$sanitizer = $w instanceof ProcessWire ? $w->sanitizer : null;
-		$escape = static fn(string $v): string => $sanitizer !== null
-			? $sanitizer->entities($v)
-			: htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+		$escape = static fn(string $v): string => \Totoglu\React\Support\IslandMarkup::encodeAttribute($v);
 		if ($property !== '') {
 			$propVal = $val->data($property);
 			return is_scalar($propVal) ? $escape((string) $propVal) : '';

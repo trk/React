@@ -71,8 +71,9 @@ final class WorkspaceUrlResolver extends Wire
 			return false;
 		}
 
-		$adminUrl = rtrim((string) ($config->urls->admin ?: '/processwire/'), '/') . '/';
-		if (str_starts_with($normalizedPath, $adminUrl)) {
+		$rawAdminUrl = trim((string) $config->urls->admin);
+		$adminUrl = $rawAdminUrl !== '' ? rtrim($rawAdminUrl, '/') . '/' : '';
+		if ($adminUrl !== '' && str_starts_with($normalizedPath, $adminUrl)) {
 			return true;
 		}
 
@@ -182,7 +183,11 @@ final class WorkspaceUrlResolver extends Wire
 		}
 
 		$path = (string) ($parts['path'] ?? '');
-		$adminUrl = rtrim((string) ($config->urls->admin ?: '/processwire/'), '/') . '/';
+		$rawAdminUrl = trim((string) $config->urls->admin);
+		if ($rawAdminUrl === '') {
+			return $url;
+		}
+		$adminUrl = rtrim($rawAdminUrl, '/') . '/';
 		$launcherPath = rtrim((string) parse_url($this->resolveLauncherUrl(), PHP_URL_PATH), '/') . '/';
 		$normalizedPath = $path !== '' ? rtrim($path, '/') . '/' : '';
 
@@ -242,7 +247,11 @@ final class WorkspaceUrlResolver extends Wire
 		}
 
 		$path = (string) ($parts['path'] ?? '');
-		$adminUrl = rtrim((string) ($config->urls->admin ?: '/processwire/'), '/') . '/';
+		$rawAdminUrl = trim((string) $config->urls->admin);
+		if ($rawAdminUrl === '') {
+			return $url;
+		}
+		$adminUrl = rtrim($rawAdminUrl, '/') . '/';
 		$normalizedPath = $path !== '' ? rtrim($path, '/') . '/' : '';
 		if ($normalizedPath !== '' && !str_starts_with($normalizedPath, $adminUrl)) {
 			return $url;
@@ -269,7 +278,7 @@ final class WorkspaceUrlResolver extends Wire
 	{
 		$config = $this->wire()->config;
 		$pages = $this->wire()->pages;
-		$adminUrl = (string) ($config->urls->admin ?: '/processwire/');
+		$adminUrl = (string) $config->urls->admin;
 
 		if ($this->cachedLauncherUrl === null || $this->cachedLauncherAdminUrl !== $adminUrl) {
 			$resolvedLauncher = rtrim($adminUrl, '/') . '/workspace/';

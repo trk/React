@@ -362,7 +362,7 @@ class InputfieldReactKeyValue extends InputfieldReact implements InputfieldHasAr
 			$propVal = $map[$property];
 			$strVal = is_bool($propVal) ? ($propVal ? '1' : '0') : (string) $propVal;
 
-			return htmlspecialchars($strVal, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			return \Totoglu\React\Support\IslandMarkup::encodeAttribute($strVal);
 		}
 
 		if ($map === []) {
@@ -371,9 +371,9 @@ class InputfieldReactKeyValue extends InputfieldReact implements InputfieldHasAr
 
 		$html = '<dl class="pw-kv-summary">';
 		foreach ($map as $k => $v) {
-			$safeK = htmlspecialchars((string) $k, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			$safeK = \Totoglu\React\Support\IslandMarkup::encodeAttribute((string) $k);
 			$strV = is_bool($v) ? ($v ? 'true' : 'false') : (string) $v;
-			$safeV = htmlspecialchars($strV, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+			$safeV = \Totoglu\React\Support\IslandMarkup::encodeAttribute($strV);
 			$html .= "<div class=\"pw-kv-summary-row\"><dt>{$safeK}</dt><dd>{$safeV}</dd></div>";
 		}
 		$html .= '</dl>';

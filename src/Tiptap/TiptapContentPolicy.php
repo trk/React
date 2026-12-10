@@ -336,7 +336,9 @@ final class TiptapContentPolicy
 
 			return trim($restored);
 		} catch (\Throwable $e) {
-			$context?->wire()->log->error('InputfieldTiptap purifier error: ' . $e->getMessage());
+			if ($context !== null && !(bool) $context->wire()->config->demo) {
+				$context->wire()->log->error('InputfieldTiptap purifier error: ' . $e->getMessage());
+			}
 
 			return '';
 		}
@@ -501,7 +503,7 @@ final class TiptapContentPolicy
 	public static function runHtmlPurifier(string $html, ?Wire $context = null): string
 	{
 		$modules = $context?->wire()->modules;
-		if (!$modules instanceof Modules || !$modules->isInstalled('MarkupHTMLPurifier')) {
+		if ($modules === null || !$modules->isInstalled('MarkupHTMLPurifier')) {
 			throw new \RuntimeException('MarkupHTMLPurifier module is not installed.');
 		}
 
@@ -1095,7 +1097,7 @@ final class TiptapContentPolicy
 	private static function resolveCatalog(?Wire $context): array
 	{
 		$modules = $context?->wire()->modules;
-		if ($modules instanceof Modules && $modules->isInstalled('InputfieldTiptap')) {
+		if ($modules !== null && $modules->isInstalled('InputfieldTiptap')) {
 			if (self::$catalogProbeCache === null) {
 				self::$catalogProbeCache = new \WeakMap();
 			}

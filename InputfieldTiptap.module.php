@@ -1004,7 +1004,7 @@ class InputfieldTiptap extends InputfieldTextarea implements ConfigurableModule,
 
 	public function isEffectivelyReadOnly(): bool
 	{
-		if ((bool) $this->getSetting('readOnly') || (bool) $this->get('readOnly')) {
+		if ((bool) $this->wire()->config->demo || (bool) $this->getSetting('readOnly') || (bool) $this->get('readOnly')) {
 			return true;
 		}
 		$collapsed = (int) ($this->collapsed ?? 0);

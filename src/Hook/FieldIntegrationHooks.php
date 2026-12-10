@@ -537,6 +537,10 @@ final class FieldIntegrationHooks extends Wire
 	 */
 	public function hookPagesSavedLinkMedia(HookEvent $event): void
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return;
+		}
+
 		$page = $event->arguments(0);
 		if (!$page instanceof Page || $page->id <= 0 || !$page->template instanceof Template) {
 			return;
@@ -768,6 +772,9 @@ final class FieldIntegrationHooks extends Wire
 	 */
 	public function hookAdminIconFieldSave(HookEvent $event): void
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return;
+		}
 		if (!(bool) $this->react->get('enableAdminVectorIcons')) {
 			return;
 		}
@@ -821,6 +828,9 @@ final class FieldIntegrationHooks extends Wire
 	 */
 	public function hookAdminIconFieldContextSave(HookEvent $event): void
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return;
+		}
 		if (!(bool) $this->react->get('enableAdminVectorIcons')) {
 			return;
 		}
@@ -878,6 +888,9 @@ final class FieldIntegrationHooks extends Wire
 	 */
 	public function hookAdminIconTemplateSave(HookEvent $event): void
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return;
+		}
 		if (!(bool) $this->react->get('enableAdminVectorIcons')) {
 			return;
 		}
@@ -930,6 +943,9 @@ final class FieldIntegrationHooks extends Wire
 	 */
 	public function hookAdminIconPageSaved(HookEvent $event): void
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return;
+		}
 		if (!(bool) $this->react->get('enableAdminVectorIcons')) {
 			return;
 		}

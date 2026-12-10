@@ -166,7 +166,7 @@ final class PermissionResourceAdapter extends AbstractRelationResource
 		$title = trim((string) ($perm->getUnformatted('title') ?: $perm->title ?: ''));
 		$permName = (string) $perm->name;
 		$user = $this->wire()->user;
-		$adminUrl = rtrim((string) ($this->wire()->config->urls->admin ?: '/processwire/'), '/');
+		$adminUrl = rtrim((string) $this->wire()->config->urls->admin, '/');
 		$editUrl = $user->isSuperuser()
 			? "{$adminUrl}/access/permissions/edit/?id=" . (int) $perm->id
 			: '';

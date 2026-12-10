@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Totoglu\React\Support;
 
+use ProcessWire\ProcessWire;
+
 /**
  * Canonical React island mount markup shared by every Inputfield, viewport, tab container, and standalone island.
  */
@@ -45,10 +47,16 @@ final class IslandMarkup
 	}
 
 	/**
-	 * Encode a value for safe inclusion inside a double-quoted HTML attribute.
+	 * Encode a value for safe inclusion inside an HTML attribute or text node via ProcessWire's `Sanitizer::entities()`.
 	 */
-	public static function encodeAttribute(string $value): string
+	public static function encodeAttribute(string $value, int $flags = ENT_QUOTES | ENT_SUBSTITUTE): string
 	{
-		return htmlspecialchars(str_replace("\0", '', $value), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$clean = str_replace("\0", '', $value);
+		$wire = ProcessWire::getCurrentInstance();
+		if ($wire instanceof ProcessWire) {
+			return $wire->sanitizer->entities($clean, $flags, 'UTF-8');
+		}
+
+		return htmlentities($clean, $flags, 'UTF-8');
 	}
 }

@@ -1119,13 +1119,13 @@ class IconManager extends Wire
 				if ($k === 'key' || preg_match('/^[a-zA-Z][a-zA-Z0-9-]*$/', $k) !== 1) {
 					continue;
 				}
-				$attrStr .= ' ' . $k . '="' . htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"';
+				$attrStr .= ' ' . $k . '="' . \Totoglu\React\Support\IslandMarkup::encodeAttribute($v) . '"';
 			}
 			$inner .= '<' . $tag . $attrStr . '/>';
 		}
 
-		$safeColor = htmlspecialchars($activeColor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-		$safeClass = htmlspecialchars($classAttr, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$safeColor = \Totoglu\React\Support\IslandMarkup::encodeAttribute($activeColor);
+		$safeClass = \Totoglu\React\Support\IslandMarkup::encodeAttribute($classAttr);
 
 		if ($useFilled) {
 			return '<svg xmlns="http://www.w3.org/2000/svg" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="' . $safeColor . '" stroke="none" class="' . $safeClass . '" aria-hidden="true" focusable="false">' . $inner . '</svg>';
@@ -1170,7 +1170,7 @@ class IconManager extends Wire
 		};
 		$size = isset($overrides['size']) ? self::clampSize($overrides['size'], 24) : $norm['size'];
 		$pad = max(4, (int) round($size * 0.35));
-		$safeBg = htmlspecialchars($bg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+		$safeBg = \Totoglu\React\Support\IslandMarkup::encodeAttribute($bg);
 
 		return '<span class="rw-icon-badge" style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background-color:' . $safeBg . ';border-radius:' . $radiusCss . ';padding:' . $pad . 'px;">' . $svg . '</span>';
 	}
@@ -1343,6 +1343,16 @@ class IconManager extends Wire
 	public function ensureAdminCss(): string
 	{
 		$path = $this->getAdminCssPath();
+		if ((bool) $this->wire()->config->demo) {
+			if (!is_file($path)) {
+				$this->cachedHasActiveAdminCss = false;
+			} else {
+				$head = @file_get_contents($path, false, null, 0, 320);
+				$this->cachedHasActiveAdminCss = is_string($head) && self::parseHasActiveFromHead($head);
+			}
+
+			return $path;
+		}
 		$capSig = $this->capabilityModulesSignature();
 		$bucket = $this->instanceAdminIconsBucket();
 		$currentRevision = $bucket['revision'];
@@ -1434,6 +1444,10 @@ class IconManager extends Wire
 	 */
 	public function generateAdminCss(): string
 	{
+		if ((bool) $this->wire()->config->demo) {
+			return $this->getAdminCssPath();
+		}
+
 		$react = $this->wire()->fuel->get('react');
 		if ($react instanceof React) {
 			$react->pullCapabilities('icons');

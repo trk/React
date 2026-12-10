@@ -431,7 +431,9 @@ trait InteractWithReact
 				if (isset($options['addLabel']) && is_string($options['addLabel']) && trim($options['addLabel']) !== '') {
 					$sanitizer = $this instanceof Wire ? $this->wire()->sanitizer : null;
 					$plainAddLabel = $decode(trim($options['addLabel']));
-					$mergedOptions['addLabel'] = $sanitizer !== null ? $sanitizer->entities1($plainAddLabel) : htmlspecialchars($plainAddLabel, ENT_QUOTES, 'UTF-8');
+					$mergedOptions['addLabel'] = $sanitizer !== null
+						? $sanitizer->entities1($plainAddLabel)
+						: \Totoglu\React\Support\IslandMarkup::encodeAttribute($plainAddLabel);
 				}
 			}
 		}

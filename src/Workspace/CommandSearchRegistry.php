@@ -302,7 +302,7 @@ final class CommandSearchRegistry extends Wire
 			$adminId = (int) ($config->adminRootPageID ?: 2);
 			$trashId = (int) ($config->trashPageID ?: 7);
 			$http404Id = (int) ($config->http404PageID ?: 27);
-			$adminUrl = rtrim((string) ($config->urls->admin ?: '/processwire/'), '/') . '/';
+			$adminUrl = rtrim((string) $config->urls->admin, '/') . '/';
 
 			$titleField = $wire->fields->get('title');
 			$canSearchTitle = (bool) $user->isSuperuser() || !$titleField instanceof Field;

@@ -655,7 +655,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 	public function emptyTrash(): array
 	{
 		$provider = $this->resolveDataProvider();
-		if ($provider !== null && !$provider->isLocked()) {
+		if ($provider !== null && !$provider->isLocked() && !$this->locked && !(bool) $this->wire()->config->demo) {
 			$provider->mutate(ReactDataProviderInterface::OP_EMPTY_TRASH, ['__all__']);
 			$this->noticeMessage = $this->_('Emptied trash.');
 			$this->refreshProviderMetadataAfterMutation($provider);
@@ -689,7 +689,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 	{
 		$targetIds = $ids !== [] ? $ids : $this->selectedIds;
 		$provider = $this->resolveDataProvider();
-		if ($field !== '' && $targetIds !== [] && $provider !== null && !$provider->isLocked()) {
+		if ($field !== '' && $targetIds !== [] && $provider !== null && !$provider->isLocked() && !$this->locked && !(bool) $this->wire()->config->demo) {
 			$modified = $provider->mutate(ReactDataProviderInterface::OP_UPDATE_FIELD, $targetIds, [
 				'field' => $field,
 				'value' => $value,
@@ -1228,7 +1228,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 						? (bool) $mergedMeta['sortable']
 						: $defaultSortable,
 					'type' => $colType,
-					'editable' => !$this->locked && is_array($editDef),
+					'editable' => !$this->locked && !(bool) $this->wire()->config->demo && is_array($editDef),
 					'options' => is_array($editDef) && is_array($editDef['options'] ?? null)
 						? $editDef['options']
 						: (is_array($mergedMeta['options'] ?? null) ? $mergedMeta['options'] : []),
@@ -1255,7 +1255,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 				$editDef = $this->inlineEditableFields[$colKey] ?? null;
 				if (is_array($editDef)) {
 					if (!array_key_exists('editable', $colDef)) {
-						$this->columns[$colKey]['editable'] = !$this->locked;
+						$this->columns[$colKey]['editable'] = !$this->locked && !(bool) $this->wire()->config->demo;
 					}
 					if (!isset($colDef['type']) && isset($editDef['type'])) {
 						$this->columns[$colKey]['type'] = (string) $editDef['type'];
@@ -1742,7 +1742,15 @@ abstract class MarkupReactViewport extends MarkupInertia
 		if ($this->columns === [] && $provider !== null) {
 			$this->loadFromProvider();
 		}
-		$isLocked = $this->locked || ($provider !== null && $provider->isLocked());
+		$isDemo = (bool) $this->wire()->config->demo;
+		$isLocked = $this->locked || $isDemo || ($provider !== null && $provider->isLocked());
+		if ($isDemo && ($action === 'export' || in_array($action, $this->allMutatingActions(), true))) {
+			$this->noticeMessage = 'Mutations are disabled in demo mode.';
+			$this->noticeType = 'error';
+			$this->loadFromProvider();
+
+			return $this->toInertiaProp();
+		}
 		$store = $this->preferenceStore();
 		$refreshModeMetadata = false;
 
@@ -1943,6 +1951,11 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'save_view':
+				if ((bool) $this->wire()->config->demo) {
+					$this->noticeMessage = 'Mutations are disabled in demo mode.';
+					$this->noticeType = 'warning';
+					break;
+				}
 				$label = trim(self::scalarString($payload['label'] ?? ''));
 				if ($label !== '' && $store !== null) {
 					$allowedFilterKeys = $this->resolveAllowedClientFilterKeys();
@@ -1961,6 +1974,11 @@ abstract class MarkupReactViewport extends MarkupInertia
 				break;
 
 			case 'delete_view':
+				if ((bool) $this->wire()->config->demo) {
+					$this->noticeMessage = 'Mutations are disabled in demo mode.';
+					$this->noticeType = 'warning';
+					break;
+				}
 				$viewKey = trim(self::scalarString($payload['view'] ?? ''));
 				if ($viewKey !== '' && $store !== null) {
 					$store->deletePreset($this, $viewKey);
@@ -2504,11 +2522,14 @@ abstract class MarkupReactViewport extends MarkupInertia
 		$displayColumns = $this->resolveDisplayColumns();
 		$bulkFieldSchemas = $provider instanceof ReactBulkFieldsProvider ? $provider->bulkEditableFields() : [];
 
+		$isDemo = (bool) $this->wire()->config->demo;
+		$isLockedOrDemo = $this->locked || $isDemo;
+
 		$rowActionsMap = [];
 		if ($provider instanceof ReactRecordActionsProvider) {
 			foreach ($this->reactRecords as $reactRec) {
 				$actions = $provider->recordActions($reactRec);
-				if ($this->locked) {
+				if ($isLockedOrDemo) {
 					$actions = array_values(array_filter(
 						$actions,
 						static fn(array $act): bool => isset($act['href']) && trim($act['href']) !== ''
@@ -2516,6 +2537,14 @@ abstract class MarkupReactViewport extends MarkupInertia
 				}
 				$rowActionsMap[$reactRec->id] = $actions;
 			}
+		}
+
+		$effectiveRowActions = $this->rowActions;
+		if ($isLockedOrDemo && $effectiveRowActions !== []) {
+			$effectiveRowActions = array_values(array_filter(
+				$effectiveRowActions,
+				static fn(array $act): bool => isset($act['href']) && is_string($act['href']) && trim($act['href']) !== ''
+			));
 		}
 
 		$quickEdit = $this->resolveQuickEditState($provider);
@@ -2540,8 +2569,8 @@ abstract class MarkupReactViewport extends MarkupInertia
 		$activeStatusFilter = is_scalar($rawStatus) ? strtolower(trim((string) $rawStatus)) : '';
 		$isTrashView = $activeStatusFilter === 'trash';
 		$supportsTrash = $this->supportsTrash();
-		$effectiveBulkActions = $this->bulkActions;
-		if ($isTrashView && $supportsTrash && !$this->locked && $effectiveBulkActions !== []) {
+		$effectiveBulkActions = $isDemo ? [] : $this->bulkActions;
+		if ($isTrashView && $supportsTrash && !$isLockedOrDemo && $effectiveBulkActions !== []) {
 			$effectiveBulkActions = [
 				ReactDataProviderInterface::OP_RESTORE => [
 					'label' => $this->_('Restore'),
@@ -2554,6 +2583,20 @@ abstract class MarkupReactViewport extends MarkupInertia
 					'confirm' => $this->_('Permanently delete selected records? This cannot be undone.'),
 				],
 			];
+		}
+
+		$effectiveColumns = $this->columns;
+		if ($isLockedOrDemo) {
+			foreach ($effectiveColumns as $colKey => $colDef) {
+				if (is_array($colDef) && !empty($colDef['editable'])) {
+					$effectiveColumns[$colKey]['editable'] = false;
+				}
+			}
+			foreach ($displayColumns as $colKey => $colDef) {
+				if (is_array($colDef) && !empty($colDef['editable'])) {
+					$displayColumns[$colKey]['editable'] = false;
+				}
+			}
 		}
 
 		$rootUrl = rtrim((string) ($this->wire()->config->urls->root ?: '/'), '/');
@@ -2576,7 +2619,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 			'modeState' => $modeStatePayload,
 			'viewScripts' => $this->resolveViewScriptsMap(),
 			'viewStyles' => $this->resolveViewStylesMap(),
-			'columns' => $this->columns,
+			'columns' => $effectiveColumns,
 			'displayColumns' => $displayColumns,
 			'hiddenColumns' => array_values($this->hiddenColumns),
 			'records' => $this->records,
@@ -2584,7 +2627,7 @@ abstract class MarkupReactViewport extends MarkupInertia
 			'filterValues' => $this->filterValues,
 			'bulkActions' => $effectiveBulkActions,
 			'bulkFieldSchemas' => $bulkFieldSchemas,
-			'rowActions' => $this->rowActions,
+			'rowActions' => $effectiveRowActions,
 			'rowActionsByRecord' => $rowActionsMap,
 			'views' => $this->views,
 			'savedViews' => $this->savedViews,
@@ -2602,27 +2645,32 @@ abstract class MarkupReactViewport extends MarkupInertia
 			'isTrashView' => $isTrashView,
 			'supportsTrash' => $supportsTrash,
 			'selectedIds' => self::scalarStringList($this->selectedIds, 500),
-			'selectable' => $this->selectable && !$this->locked,
-			'locked' => $this->locked,
+			'selectable' => $this->selectable && !$this->locked && !(bool) $this->wire()->config->demo,
+			'locked' => $this->locked || (bool) $this->wire()->config->demo,
 			'dense' => $this->dense,
 			'rowValign' => $this->rowValign,
 			'showToolbar' => $this->showToolbar,
 			'showFilterBar' => $this->showFilterBar,
 			'showPagination' => $this->showPagination,
-			'saveViewEnabled' => $this->saveViewEnabled,
+			'saveViewEnabled' => $this->saveViewEnabled && !(bool) $this->wire()->config->demo,
 			'columnPickerEnabled' => $this->columnPickerEnabled,
-			'reorderEnabled' => $this->reorderEnabled,
-			'exportEnabled' => $this->exportEnabled,
-			'exportFormats' => array_values($this->exportFormats),
-			'quickEditEnabled' => $this->quickEditEnabled && !$this->locked,
+			'reorderEnabled' => $this->reorderEnabled && !(bool) $this->wire()->config->demo,
+			'exportEnabled' => $this->exportEnabled && !(bool) $this->wire()->config->demo,
+			'exportFormats' => (bool) $this->wire()->config->demo ? [] : array_values($this->exportFormats),
+			'quickEditEnabled' => $this->quickEditEnabled && !$this->locked && !(bool) $this->wire()->config->demo,
 			'quickEditUrl' => $this->quickEditUrl,
 			'quickEditRecordId' => $this->quickEditRecordId,
 			'quickEdit' => $quickEdit,
-			'showCreateButton' => $this->showCreateButton,
+			'showCreateButton' => $this->showCreateButton && !(bool) $this->wire()->config->demo,
 			'createLabel' => $this->createLabel,
-			'createUrl' => $this->createUrl,
-			'createActions' => array_values($this->createActions),
-			'toolbarActions' => array_values($this->toolbarActions),
+			'createUrl' => $isDemo ? '' : $this->createUrl,
+			'createActions' => $isDemo ? [] : array_values($this->createActions),
+			'toolbarActions' => ($isDemo || $this->locked)
+				? array_values(array_filter(
+					$this->toolbarActions,
+					static fn (array $action): bool => isset($action['href']) && is_string($action['href']) && trim($action['href']) !== ''
+				))
+				: array_values($this->toolbarActions),
 			'createModalTarget' => $this->createModalTarget,
 			'editUrl' => $this->editUrl,
 			'emptyTitle' => $this->emptyTitle,
