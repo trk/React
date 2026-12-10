@@ -206,7 +206,7 @@ echo React::instance($this)->icons()->renderSvg('sparkles', [
 
 ## Configuration
 
-Configure site-wide defaults under **Modules > Configure > React** ([`React.module.php`](./React.module.php#L2445)):
+Configure site-wide defaults under **Modules > Configure > React** ([`ReactConfig.php`](./ReactConfig.php)):
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
@@ -241,7 +241,7 @@ Downstream modules integrate lazily via `'autoload' => false` and `'reactCapabil
 <details>
 <summary>Internal HTTP gateways (<code>/_react/*</code>)</summary>
 
-Registered in [`React.module.php`](./React.module.php#L386-L393):
+Registered in [`React.module.php`](./React.module.php#L344-L351):
 
 | Endpoint | Purpose |
 |---|---|
