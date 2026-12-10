@@ -6,7 +6,7 @@ namespace ProcessWire;
 
 return [
 	'title' => __('React Icon', __FILE__),
-	'version' => 37,
+	'version' => 38,
 	'summary' => __('Searchable vector icon picker with optional style, size, color, stroke width, and badge customization.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
 	'singular' => false,

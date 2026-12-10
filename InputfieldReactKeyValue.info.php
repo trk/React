@@ -6,7 +6,7 @@ namespace ProcessWire;
 
 return [
 	'title' => __('React Key-Value Pairs', __FILE__),
-	'version' => 37,
+	'version' => 38,
 	'summary' => __('Manage ordered key-value pairs for custom attributes, metadata, or specifications.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
 	'singular' => false,

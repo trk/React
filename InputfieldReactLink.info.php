@@ -6,7 +6,7 @@ namespace ProcessWire;
 
 return [
 	'title' => __('React Link & Media Target', __FILE__),
-	'version' => 37,
+	'version' => 38,
 	'summary' => __('All-in-one link and media selector supporting Pages, URLs, Phone numbers, Email addresses, custom resources, and uploaded files, images, or videos.', __FILE__),
 	'author' => 'Iskender TOTOGLU @trk @ukyo',
 	'singular' => false,
