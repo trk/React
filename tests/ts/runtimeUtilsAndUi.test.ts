@@ -460,27 +460,27 @@ describe('Runtime Utilities, Formula Engine, i18n, Sortable Tree & Media Helpers
 		const { AppShell } = await import('../../resources/ts/layout/AppShell');
 		const { withWorkspaceShellUrl } = await import('../../resources/ts/lib/inertia-bridge');
 
-		expect(withWorkspaceShellUrl('/processwire/setup/seo/', true)).toBe(
+		expect(withWorkspaceShellUrl('/processwire/setup/seo/', true, '/processwire/')).toBe(
 			'/processwire/setup/seo/?ws=1'
 		);
-		expect(withWorkspaceShellUrl('/processwire/setup/seo/edit/?type=redirects#top', true)).toBe(
+		expect(withWorkspaceShellUrl('/processwire/setup/seo/edit/?type=redirects#top', true, '/processwire/')).toBe(
 			'/processwire/setup/seo/edit/?type=redirects&ws=1#top'
 		);
-		expect(withWorkspaceShellUrl('/processwire/workspace/', true)).toBe('/processwire/workspace/');
-		expect(withWorkspaceShellUrl('/processwire/', true)).toBe('/processwire/');
-		expect(withWorkspaceShellUrl('/processwire/setup/seo/?export=csv', true)).toBe(
+		expect(withWorkspaceShellUrl('/processwire/workspace/', true, '/processwire/')).toBe('/processwire/workspace/');
+		expect(withWorkspaceShellUrl('/processwire/', true, '/processwire/')).toBe('/processwire/');
+		expect(withWorkspaceShellUrl('/processwire/setup/seo/?export=csv', true, '/processwire/')).toBe(
 			'/processwire/setup/seo/?export=csv'
 		);
-		expect(withWorkspaceShellUrl('/processwire/setup/payments/?ws=1', false)).toBe(
+		expect(withWorkspaceShellUrl('/processwire/setup/payments/?ws=1', false, '/processwire/')).toBe(
 			'/processwire/setup/payments/'
 		);
-		expect(withWorkspaceShellUrl('/processwire/setup/payments/?tab=orders&ws=1#top', false)).toBe(
+		expect(withWorkspaceShellUrl('/processwire/setup/payments/?tab=orders&ws=1#top', false, '/processwire/')).toBe(
 			'/processwire/setup/payments/?tab=orders#top'
 		);
 		expect(
 			withWorkspaceShellUrl('/61admin/setup/payments/?ws=1', false, '/61admin/', '/61admin/workspace/')
 		).toBe('/61admin/setup/payments/');
-		expect(withWorkspaceShellUrl('https://external.example/setup/payments/?ws=1', false)).toBe(
+		expect(withWorkspaceShellUrl('https://external.example/setup/payments/?ws=1', false, '/processwire/')).toBe(
 			'https://external.example/setup/payments/?ws=1'
 		);
 		const prevDoc = (globalThis as { document?: Document }).document;
@@ -488,7 +488,11 @@ describe('Runtime Utilities, Formula Engine, i18n, Sortable Tree & Media Helpers
 			(globalThis as unknown as { document: unknown }).document = {
 				documentElement: {
 					getAttribute: (name: string) =>
-						name === 'data-rw-shell-mode' ? 'workspace' : null,
+						name === 'data-rw-shell-mode'
+							? 'workspace'
+							: name === 'data-rw-admin-root'
+								? '/processwire/'
+								: null,
 				},
 			};
 			expect(withWorkspaceShellUrl('/processwire/setup/blocks/', false)).toBe(

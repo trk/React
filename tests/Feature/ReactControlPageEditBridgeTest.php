@@ -458,3 +458,27 @@ test('processInput normalization handles multi-select arrays, empty clears via _
 	$toggleInput->processInput(new WireInputData($togglePostArr));
 	expect((string) $toggleInput->val())->toBe('1');
 });
+
+test('FormSchemaSerializer honors explicit editorMode=code and codeLanguage properties on InputfieldTextarea', function (): void {
+	$modules = wire()->modules;
+	/** @var React $react */
+	$react = $modules->get('React');
+
+	/** @var InputfieldForm $form */
+	$form = $modules->get('InputfieldForm');
+	/** @var InputfieldTextarea $codeField */
+	$codeField = $modules->get('InputfieldTextarea');
+	$codeField->attr('id+name', 'html_template');
+	$codeField->label = 'HTML Template';
+	$codeField->set('editorMode', 'code');
+	$codeField->set('codeLanguage', 'html');
+	$codeField->attr('value', '<div>Hello</div>');
+	$form->add($codeField);
+
+	$schema = $react->serializeForm($form);
+	$fields = $schema['fields'] ?? [];
+	expect($fields)->toHaveCount(1)
+		->and($fields[0]['editorMode'] ?? null)->toBe('code')
+		->and($fields[0]['codeLanguage'] ?? null)->toBe('html')
+		->and($fields[0]['monospace'] ?? null)->toBeTrue();
+});

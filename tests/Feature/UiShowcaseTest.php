@@ -136,6 +136,10 @@ test('UI Showcase isolates submodule scripts/styles from Workspace Dashboard and
 		expect($dashboardScripts)->toContain('ProcessReactWorkspace.js')
 			->and($dashboardScripts)->not->toContain('ReactUiShowcase.js')
 			->and($dashboardScripts)->not->toContain('ReactExtraFields.js')
+			->and($dashboardScripts)->not->toContain('InputfieldReactCondition.js')
+			->and($dashboardScripts)->not->toContain('ReactGrid.js')
+			->and($dashboardScripts)->not->toContain('TiptapCanvas.js')
+			->and($dashboardScripts)->not->toContain('TiptapBlocks.js')
 			->and($dashboardStyles)->toBe([]);
 
 		$launcherHtml = (string) $proc->execute();
@@ -158,10 +162,14 @@ test('UI Showcase isolates submodule scripts/styles from Workspace Dashboard and
 			->and($showcaseScripts)->toContain('InputfieldReactFile.js')
 			->and($showcaseScripts)->toContain('InputfieldReactLink.js')
 			->and($showcaseScripts)->toContain('InputfieldReactRelation.js')
+			->and($showcaseScripts)->toContain('InputfieldReactCondition.js')
 			->and($showcaseScripts)->toContain('MarkupReactTable.js')
 			->and($showcaseScripts)->toContain('MarkupReactCards.js')
+			->and($showcaseScripts)->toContain('ReactGrid.js')
 			->and($showcaseScripts)->toContain('TiptapCore.js')
 			->and($showcaseScripts)->toContain('TiptapEditor.js')
+			->and($showcaseScripts)->toContain('TiptapCanvas.js')
+			->and($showcaseScripts)->toContain('TiptapBlocks.js')
 			->and($showcaseStyles)->toContain('ReactMedia.css')
 			->and($showcaseStyles)->toContain('TiptapCore.css');
 

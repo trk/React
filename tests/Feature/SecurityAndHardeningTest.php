@@ -1276,10 +1276,14 @@ test('PagesDataProvider protects core system pages from destructive or status-di
 			$relToken = $ws->relationSigner()->sign(['cardinality' => 'm2o', 'resource' => 'page', 'creatable' => true], $currentUid);
 			$mediaToken = $ws->media()->sign(['kind' => 'page', 'pageId' => 1, 'fieldName' => 'images'], $currentUid);
 			expect($ws->handleViewportAction(['_requestMethod' => 'POST', 'action' => 'bulk_action', 'stateToken' => $vpToken], false)['status'])->toBe(403)
+				->and($ws->handleViewportAction(['_requestMethod' => 'POST', 'action' => 'export', 'stateToken' => $vpToken], false)['status'])->toBe(403)
+				->and($ws->handleViewportAction(['_requestMethod' => 'POST', 'action' => 'sort', 'stateToken' => $vpToken], false)['status'])->toBe(200)
 				->and($ws->handleRelationAction(['_requestMethod' => 'POST', 'action' => 'quick_create', 'relationToken' => $relToken], false, $superUser)['status'])->toBe(403)
 				->and($ws->media()->handleAction(['_requestMethod' => 'POST', 'action' => 'upload', 'mediaToken' => $mediaToken], false, $superUser)['status'])->toBe(403)
 				->and($ws->handleWorkspacePrefsAction(['_requestMethod' => 'POST', 'action' => 'reset'], false, $superUser)['status'])->toBe(403)
-				->and($ws->handlePresenceAction(['_requestMethod' => 'POST', 'action' => 'heartbeat', 'resourceKey' => 'page:1'], false, $superUser)['status'])->toBe(403);
+				->and($ws->handleWorkspacePrefsAction(['_requestMethod' => 'POST', 'action' => 'export_layout'], false, $superUser)['status'])->toBe(403)
+				->and($ws->handlePresenceAction(['_requestMethod' => 'POST', 'action' => 'heartbeat', 'resourceKey' => 'page:1'], false, $superUser)['status'])->toBe(403)
+				->and($ws->buildInertiaSharedContext()['demoMode'] ?? null)->toBeTrue();
 		} finally {
 			wire('config')->demo = $prevDemo;
 		}

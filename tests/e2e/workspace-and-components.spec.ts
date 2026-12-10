@@ -1359,6 +1359,57 @@ test.describe('ProcessReactWorkspace Launcher, Cross-Panel SPA Navigation & Stan
 		await mdArticleField.locator('[data-rw-md-tab="preview"]').click();
 		await expect(mdArticleField.locator('[data-rw-md-preview] h1')).toContainText('Release Highlights');
 
+		// Verify newly added Showcase controls & primitives cases
+		for (const caseId of [
+			'ctrl-condition-builder',
+			'ctrl-phone-intl',
+			'ctrl-heading-submit',
+			'ctrl-tiptap-presets',
+		]) {
+			await expect(ctrlSection.locator(`[data-rw-showcase-case="${caseId}"]`)).toBeVisible();
+		}
+
+		const primSection = directCanvas.locator('[data-rw-showcase-section="primitives"]');
+		for (const caseId of ['prim-patterns-extended', 'prim-datagrid-sortable']) {
+			await expect(primSection.locator(`[data-rw-showcase-case="${caseId}"]`)).toBeVisible();
+		}
+
+		// Verify populated M2M MultiSelect dropdown anchors directly to its trigger (not below SelectedItemsStack)
+		const relM2mCard = directCanvas.locator('[data-rw-showcase-case="rel-m2m-multiselect"]');
+		await relM2mCard.scrollIntoViewIfNeeded();
+		const m2mSecondTrigger = relM2mCard.locator('[role="combobox"]').nth(1);
+		await m2mSecondTrigger.click();
+		const m2mPortalPopup = page.locator('#_rw_portal_root [data-rw-portal-overlay]').first();
+		await expect(m2mPortalPopup).toBeVisible();
+		const m2mAnchorMetrics = await page.evaluate(() => {
+			const card = document.querySelector('[data-rw-showcase-case="rel-m2m-multiselect"]');
+			const trigger = card?.querySelectorAll('[role="combobox"]')[1] as HTMLElement | undefined;
+			const popup = document.querySelector('#_rw_portal_root [data-rw-portal-overlay]') as HTMLElement | null;
+			if (!trigger || !popup) return null;
+			const tr = trigger.getBoundingClientRect();
+			const pr = popup.getBoundingClientRect();
+			return {
+				trigTop: tr.top,
+				trigBottom: tr.bottom,
+				popTop: pr.top,
+				popBottom: pr.bottom,
+			};
+		});
+		expect(m2mAnchorMetrics).not.toBeNull();
+		const anchoredBelow = Math.abs(m2mAnchorMetrics!.popTop - (m2mAnchorMetrics!.trigBottom + 4)) <= 8;
+		const anchoredAbove = Math.abs(m2mAnchorMetrics!.popBottom - (m2mAnchorMetrics!.trigTop - 4)) <= 8;
+		expect(anchoredBelow || anchoredAbove).toBe(true);
+		await page.keyboard.press('Escape');
+
+		// Verify interactive DataViewport bulk selection toolbar on Table mode
+		const viewportTableCase = primSection.locator('[data-rw-showcase-case="prim-viewport-table"]');
+		await viewportTableCase.scrollIntoViewIfNeeded();
+		const firstRowCheckbox = viewportTableCase.locator('tbody input[type="checkbox"]').first();
+		await expect(firstRowCheckbox).toHaveAttribute('aria-label', 'Select ImageField Multi Grid');
+		await firstRowCheckbox.check();
+		await expect(viewportTableCase).toContainText('Mark Verified');
+		await firstRowCheckbox.uncheck();
+
 		// Scroll all visible sample SVG images into view (triggers loading="lazy") and verify naturalWidth > 0
 		const visibleSampleImgs = directCanvas.locator('img[src*="?sample="]:visible');
 		const visibleImgCount = await visibleSampleImgs.count();
